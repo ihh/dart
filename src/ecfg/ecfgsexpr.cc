@@ -377,6 +377,7 @@ void ECFG_builder::init_param_chain_alphabet (Alphabet& alph, ECFG_matrix_set*& 
   SymPVar sym2pvar;
 
   init_pgroups_and_rates (pscores, sym2pvar, alph_chain_param_sexpr, &mutable_pgroups);
+  pscores.normalise();  // as in init_grammar: a probability group must sum to 1
   init_pseudocounts (pcounts, pscores, sym2pvar, alph_chain_param_sexpr);
   init_chain (ems, term2chain, sym2pvar, alph_chain_param_sexpr.find_or_die (EG_CHAIN), DEFAULT_TIMEPOINT_RES, false);
 
@@ -931,6 +932,14 @@ ECFG_scores* ECFG_builder::init_ecfg (const Alphabet& alph, SExpr& grammar_sexpr
 
       // now the new style (pgroup, rate, const-pgroup, const-rate)
       init_pgroups_and_rates (ecfg->pscores, sym2pvar, grammar_sexpr, &ecfg->mutable_pgroups);
+
+      // A probability group whose members do not sum to 1 is not a
+      // probability distribution, and makes likelihoods wrong (the usual
+      // sign is a positive emit log-likelihood). Published parameter sets
+      // are often rounded to six figures, and so are the grammars xrate
+      // itself writes after training, so most grammars arrive a few parts
+      // in 10^4 away from 1. Rescale them before use.
+      ecfg->pscores.normalise();
 
       // initialise PCounts
       init_pseudocounts (ecfg->pcounts, ecfg->pscores, sym2pvar, grammar_sexpr);

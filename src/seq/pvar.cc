@@ -28,18 +28,39 @@ void PVar::show (ostream& o, const vector<vector<sstring> >* group_suffix, bool 
 Kronecker_score boolean_delta_no  (2, Boolean_group::No_index);
 Kronecker_score boolean_delta_yes (2, Boolean_group::Yes_index);
 
+// Rescales every probability group so that its members sum to 1. Groups of
+// one member are rate parameters, not probabilities (see
+// PFunc_builder::init_pgroup), and are left alone. An FScore is a scaled
+// log-probability, so dividing a group by its total is subtracting the
+// total's FScore from each member; that keeps the full precision of the
+// values, where going through Score (a thousandth of a bit) would round
+// every parameter in the grammar.
 void PScores::normalise()
 {
   for (int g = 0; g < groups(); ++g)
     if (group_size (g) > 1)
       {
-	// too lazy to write a NormaliseFSc right now - 4/29/2010
-	vector<Score> sc (group_size(g));
+	Prob total = 0.;
 	for (int v = 0; v < group_size(g); ++v)
-	  sc[v] = FScore2Score (group[g][v]);
-	NormaliseSc (sc);
+	  total += FScore2Prob (group[g][v]);
+	// a group that is all zero, or has an infinite member, cannot be
+	// rescaled; leave it for the model to complain about
+	if (total <= 0. || total >= InfinityProb)
+	  continue;
+	// A group that is a few parts in 10^4 from 1 has simply been rounded
+	// on the way to or from a file. A group that is far from 1 was not
+	// written as a distribution at all (a template grammar that seeds
+	// every member with the same placeholder, say); rescaling keeps the
+	// members' proportions, which is what such a grammar means, but say
+	// so, because it changes the numbers the grammar was written with.
+	if (fabs (total - 1.) > .01)
+	  CLOGERR << "Warning: probability group (" << group_suffix[g][0]
+		  << " ... " << group_suffix[g][group_size(g)-1]
+		  << ") sums to " << total << ", not 1; rescaling it\n";
+	const FScore total_fsc = Prob2FScore (total);
 	for (int v = 0; v < group_size(g); ++v)
-	  group[g][v] = Score2FScore (sc[v]);
+	  if (group[g][v] > -InfinityScore)
+	    group[g][v] -= total_fsc;
       }
 }
 

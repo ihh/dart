@@ -70,6 +70,18 @@ reference where one is known. The structural terms are those of the
   express probabilities and rates as functions of named parameters, which
   training estimates; `rev` and `irrev` chains have every rate free.
 
+A `pgroup` or `const-pgroup` is a probability distribution, and `xrate`
+rescales each one to sum to 1 when it loads a grammar. Published parameter
+sets, and the grammars `xrate` itself writes after training, are rounded to
+six figures, so most arrive a few parts in 10^4 away from 1; left alone they
+make likelihoods slightly wrong, which shows up as the warning about a
+positive emit log-likelihood. A group that is far from 1 is rescaled too,
+keeping its members' proportions, but `xrate` says so: that usually means a
+template grammar whose parameters are all seeded with the same placeholder
+value (`rnadecoder.eg` seeds each `nulprob` with `SEED`), in which case the
+rescaled group is the uniform distribution the seed implies. A `rate` or
+`const-rate` is a single value, not a distribution, and is never rescaled.
+
 Most DNA grammars accept `u` as a synonym for `t`, and RNA grammars accept `t`
 for `u` (through `extend` in the alphabet), so either kind of sequence can be
 used. Unless an entry says otherwise, the grammar loads with the current

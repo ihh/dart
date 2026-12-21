@@ -3,8 +3,8 @@
 # Update with: tests/run-tests.pl --update grammars
 grammars/2rate_hky85.eg:expand exit=0 lines=84 text=52d9de7fd3df51bfed44ca5d4b2ad922 numbers=10 sum=6 abs=6 weighted=7.617647059
 grammars/2rate_hky85.eg:expand-with-tree exit=0 lines=84 text=52d9de7fd3df51bfed44ca5d4b2ad922 numbers=10 sum=6 abs=6 weighted=7.617647059
-grammars/XDecoder.eg:expand exit=0 lines=3682 text=01cab0171f5f1c586878ddfc981bde83 numbers=2732 sum=1823.951955 abs=1823.951955 weighted=2674.269734
-grammars/XDecoder.eg:expand-with-tree exit=0 lines=3682 text=01cab0171f5f1c586878ddfc981bde83 numbers=2732 sum=1823.951955 abs=1823.951955 weighted=2674.269734
+grammars/XDecoder.eg:expand exit=0 lines=3682 text=01cab0171f5f1c586878ddfc981bde83 numbers=2732 sum=1823.949433 abs=1823.949433 weighted=2674.266009
+grammars/XDecoder.eg:expand-with-tree exit=0 lines=3682 text=01cab0171f5f1c586878ddfc981bde83 numbers=2732 sum=1823.949433 abs=1823.949433 weighted=2674.266009
 grammars/akaksgc.eg:expand exit=0 lines=697 text=376a79a458ea83bfe788a008ca200d89 numbers=20 sum=10 abs=10 weighted=13
 grammars/akaksgc.eg:expand-with-tree exit=0 lines=697 text=376a79a458ea83bfe788a008ca200d89 numbers=20 sum=10 abs=10 weighted=13
 grammars/analyses/conservation-acceleration.eg:expand exit=0 lines=288 text=ea6e094749a5da7c04553f84d498403d numbers=37 sum=42.4 abs=42.4 weighted=67.68700006
@@ -123,14 +123,14 @@ grammars/rgene.eg:expand exit=1
 grammars/rgene.eg:expand-with-tree exit=1
 grammars/rna_alphabet.eg:expand exit=0 lines=22 text=9baaec2d6fdc944f07133ef142a5aab3 numbers=0 sum=0 abs=0 weighted=0
 grammars/rna_alphabet.eg:expand-with-tree exit=0 lines=22 text=9baaec2d6fdc944f07133ef142a5aab3 numbers=0 sum=0 abs=0 weighted=0
-grammars/rnadecoder.eg:expand exit=0 lines=3822 text=f6370ecfa7617d4f08f90aaafc5dee5e numbers=520 sum=154.8832333 abs=154.8832333 weighted=221.8370639
-grammars/rnadecoder.eg:expand-with-tree exit=0 lines=3822 text=f6370ecfa7617d4f08f90aaafc5dee5e numbers=520 sum=154.8832333 abs=154.8832333 weighted=221.8370639
-grammars/simgenome-12fly-ncrna-pipeline.eg:expand exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.819714 abs=4364.819714 weighted=5073.355182
-grammars/simgenome-12fly-ncrna-pipeline.eg:expand-with-tree exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.819714 abs=4364.819714 weighted=5073.355182
-grammars/simgenome-original.eg:expand exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.759914 abs=4364.759914 weighted=5073.262241
-grammars/simgenome-original.eg:expand-with-tree exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.759914 abs=4364.759914 weighted=5073.262241
-grammars/simgenome.eg:expand exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.819714 abs=4364.819714 weighted=5073.355182
-grammars/simgenome.eg:expand-with-tree exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.819714 abs=4364.819714 weighted=5073.355182
+grammars/rnadecoder.eg:expand exit=0 lines=3822 text=f6370ecfa7617d4f08f90aaafc5dee5e numbers=520 sum=156.8752333 abs=156.8752333 weighted=224.9422404
+grammars/rnadecoder.eg:expand-with-tree exit=0 lines=3822 text=f6370ecfa7617d4f08f90aaafc5dee5e numbers=520 sum=156.8752333 abs=156.8752333 weighted=224.9422404
+grammars/simgenome-12fly-ncrna-pipeline.eg:expand exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.754355 abs=4364.754355 weighted=5073.237761
+grammars/simgenome-12fly-ncrna-pipeline.eg:expand-with-tree exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.754355 abs=4364.754355 weighted=5073.237761
+grammars/simgenome-original.eg:expand exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.754354 abs=4364.754354 weighted=5073.253482
+grammars/simgenome-original.eg:expand-with-tree exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.754354 abs=4364.754354 weighted=5073.253482
+grammars/simgenome.eg:expand exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.754355 abs=4364.754355 weighted=5073.237761
+grammars/simgenome.eg:expand-with-tree exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.754355 abs=4364.754355 weighted=5073.237761
 grammars/site_specific.eg:expand exit=1
 grammars/site_specific.eg:expand-with-tree exit=0 lines=1943 text=d1edd9391ef6cc19076ef9e5e0a1ab8a numbers=646 sum=2578 abs=2578 weighted=3765.441176
 grammars/site_specific_protein.eg:expand exit=1

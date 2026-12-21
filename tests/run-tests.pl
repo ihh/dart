@@ -287,6 +287,38 @@ sub update_regression_outputs {
 # alignment and with tests/data/tree.stk. The exit status and the
 # fingerprint of the expanded grammar must match tests/grammars/expected.txt.
 
+# Returns a description of every probability group in an expanded grammar
+# whose members do not sum to 1. xrate normalizes probability groups when it
+# loads a grammar (PScores::normalise), so a group that is still off in the
+# grammar xrate writes back out is a bug. Single-member groups are rate
+# parameters, not probabilities, and are skipped.
+sub unnormalised_pgroups {
+    my ($file) = @_;
+    my $text = join ('', read_file_lines ($file));
+    $text =~ s/;[^\n]*//g;  # strip comments
+    my @bad;
+    while ($text =~ /\((?:const-)?pgroup\b/g) {
+        my $start = $-[0];
+        # find the end of this (const-)pgroup form
+        my ($depth, $pos) = (0, $start);
+        while ($pos < length $text) {
+            my $c = substr ($text, $pos, 1);
+            ++$depth if $c eq '(';
+            if ($c eq ')') { last unless --$depth; }
+            ++$pos;
+        }
+        my $form = substr ($text, $start, $pos - $start + 1);
+        # each argument of the form is one group: a list of (name value) pairs
+        while ($form =~ /\(((?:\s*\(\s*[^\s()]+\s+[-+0-9.eE]+\s*\)){2,})\s*\)/g) {
+            my @v = $1 =~ /\(\s*[^\s()]+\s+([-+0-9.eE]+)\s*\)/g;
+            my $sum = 0; $sum += $_ for @v;
+            push @bad, sprintf ("%d members sum to %.10g", scalar @v, $sum)
+                if abs ($sum - 1) > 1e-6;
+        }
+    }
+    return @bad;
+}
+
 sub grammar_tests {
     for my $line (-e $grammar_expected_file ? read_file_lines ($grammar_expected_file) : ()) {
         next if $line =~ /^\s*(#|$)/;
@@ -308,8 +340,11 @@ sub grammar_tests {
                     my $status = run_xrate ($test, $args);
                     return (0, status_message ($test, $status, 'an error message')) if $status < 0;
                     my $actual = "exit=$status";
-                    $actual .= ' ' . fingerprint_file ("$test->{dir}/expanded.eg")
-                        if $status == 0 && -e "$test->{dir}/expanded.eg";
+                    if ($status == 0 && -e "$test->{dir}/expanded.eg") {
+                        $actual .= ' ' . fingerprint_file ("$test->{dir}/expanded.eg");
+                        my @bad = unnormalised_pgroups ("$test->{dir}/expanded.eg");
+                        return (0, join ("\n", "probability groups are not normalized:", @bad)) if @bad;
+                    }
                     write_file ("$test->{dir}/fingerprint", "$actual\n");
                     return (1, '') if $update;
                     my $expected = $grammar_expected{$name};
