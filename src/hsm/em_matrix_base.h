@@ -82,6 +82,7 @@ struct EM_matrix_base : Irrev_diagonalised_matrix_factory, EM_matrix_params, Pip
   struct Timepoint_data
   {
     array2d<Loge> M;  // M(t)_{ij} = \log (exp(R*t)_{ij})
+    array2d<Prob> P;  // P(t)_{ij} = exp(M(t)_{ij}), the same matrix in probability space
     array2d<Complex> J;  // J(k,l)(t)
     Timepoint_data (int m = 0);
   };
@@ -220,13 +221,27 @@ struct EM_matrix_base : Irrev_diagonalised_matrix_factory, EM_matrix_params, Pip
     vector<Loge>          L;  // L[node] = log P(clique rooted at 'node')
     Loge tll;  // total log-likelihood
 
-    // workspace for accumulate_branch()
+    // exact_up is set if U, L and tll were filled exactly, in probability space (by Fast_prune), rather than by fill_up;
+    // fill_down then fills D exactly too, so that U, D and L agree with each other.
+    // (fill_up's log-space sums go through a lookup table, and are only approximate.)
+    bool exact_up = false;
+
+    // workspace for accumulate_branch() and the exact_ methods
     vector<Loge> branch_sum;
+    vector<Prob> exact_weight;
 
     // for each state i in allowed_p: dest[i] += log sum_{j in allowed_c} exp (M(i,j) + Uc[j]),
     // where the sum over j is taken in the order of allowed_c
     void accumulate_branch (vector<Loge>& dest, const array2d<Loge>& M,
 			    const vector<int>& allowed_p, const vector<int>& allowed_c, const vector<Loge>& Uc);
+
+    // exact versions, in probability space, for use when exact_up is set:
+    // exact_accumulate_branch: for each state i in allowed_p, dest[i] += log sum_{j in allowed_c} P(i,j) * exp(Uc[j])
+    // exact_project_branch: for each state j in allowed_c, dest[j] = log sum_{i in allowed_p} exp(Dp[i]) * P(i,j)
+    void exact_accumulate_branch (vector<Loge>& dest, const array2d<Prob>& P,
+				  const vector<int>& allowed_p, const vector<int>& allowed_c, const vector<Loge>& Uc);
+    void exact_project_branch (vector<Loge>& dest, const array2d<Prob>& P,
+			       const vector<int>& allowed_p, const vector<int>& allowed_c, const vector<Loge>& Dp);
 
     // inferred class label string
     sstring class_label;
@@ -245,6 +260,7 @@ struct EM_matrix_base : Irrev_diagonalised_matrix_factory, EM_matrix_params, Pip
 	    U[n][s] = D[n][s] = -InfinityLoge;
 	}
       tll = -InfinityLoge;
+      exact_up = false;
     }
 
     // four alternative initialise methods
