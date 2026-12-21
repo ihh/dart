@@ -30,7 +30,8 @@
 (define base-transition-table
   '((a g) (c t) (g a) (t c)))
 
-;; genetic code lookups
+;; genetic code lookups: the standard genetic code (NCBI translation table 1);
+;; ! marks a stop codon
 (define codon-translation-table
   '(((a a a) K)
     ((a a c) N)
@@ -92,10 +93,10 @@
     ((t g c) C)
     ((t g g) W)
     ((t g t) C)
-    ((t t a) M)
-    ((t t c) M)
-    ((t t g) M)
-    ((t t t) M)))
+    ((t t a) L)
+    ((t t c) F)
+    ((t t g) L)
+    ((t t t) F)))
 
 ;; (translation '(x y z)) returns the translation of codon xyz
 (define translation
