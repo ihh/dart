@@ -1,6 +1,6 @@
 # Makefile for xrate.
 #
-# Requires GNU make, a C++11 compiler, a C compiler and perl (used at build
+# Requires GNU make, a C++17 compiler, a C compiler and perl (used at build
 # time to generate the list of logging tags and to embed Scheme sources).
 #
 #   make              build bin/xrate (optimized)
@@ -69,7 +69,7 @@ CHIBI_CPPFLAGS := -I$(CHIBI_DIR)/include -DSEXP_USE_DL=0 -DSEXP_USE_MODULES=0 -D
 CHIBI_CFLAGS   ?= $(CHIBI_OPTFLAGS) -w
 
 CPPFLAGS += -Isrc $(CHIBI_CPPFLAGS) -DDARTDIR_DEFAULT='"$(DARTDIR_DEFAULT)"'
-CXXFLAGS += -std=c++11 $(OPTFLAGS) -Wall -Wno-overloaded-virtual
+CXXFLAGS += -std=c++17 $(OPTFLAGS) -Wall -Wno-overloaded-virtual
 LDLIBS   += -lm
 
 # Optional: link against libhmsbeagle for GPU-accelerated pruning (make BEAGLE=1).

@@ -155,8 +155,14 @@ public:
     }
 
   // iterators
-  struct xy_iterator : public iterator <forward_iterator_tag, T>
+  struct xy_iterator
   {
+    // iterator typedefs
+    typedef forward_iterator_tag iterator_category;
+    typedef T value_type;
+    typedef ptrdiff_t difference_type;
+    typedef T* pointer;
+    typedef T& reference;
     // data
     int x, y;
     array2d_type* a;

@@ -93,8 +93,14 @@ class Phylogeny
 
   // iterator for nodes
   //
-  struct Relative_iter : public iterator <bidirectional_iterator_tag, Node>
+  struct Relative_iter
   {
+    // iterator typedefs
+    typedef bidirectional_iterator_tag iterator_category;
+    typedef Node value_type;
+    typedef ptrdiff_t difference_type;
+    typedef Node* pointer;
+    typedef Node& reference;
     Branch_length_map::const_iterator  i;
     Branch_length_map::const_iterator  begin;
     Branch_length_map::const_iterator  end;
@@ -122,8 +128,15 @@ class Phylogeny
   //
   // Branch::first is the parent, Branch::second is the child
   //
-  class Branch_iter : public iterator <forward_iterator_tag, Branch>
+  class Branch_iter
     {
+    public:
+      // iterator typedefs
+      typedef forward_iterator_tag iterator_category;
+      typedef Branch value_type;
+      typedef ptrdiff_t difference_type;
+      typedef Branch* pointer;
+      typedef Branch& reference;
     private:
       const Phylogeny*   phylogeny;
       Node               dad;
