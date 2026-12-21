@@ -7,6 +7,8 @@
 - [Macros](macros.md) in grammar files
 - [Scheme](XrateScheme.md) in grammar files
 - [Grammar catalogue](grammars.md): the grammars in `grammars/`
+- [EM audit](EM-audit.md): whether each parameter update really maximizes the
+  expected complete-data log-likelihood, with the derivations and measurements
 - [File formats](formats.md): Stockholm, Newick, GFF, wiggle
 - [Scripts](scripts.md): the Perl and Python scripts in `perl/` and `python/`
 - [WebAssembly](WebAssembly.md): xrate in Node.js and web browsers; see also

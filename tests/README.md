@@ -95,6 +95,20 @@ script; `--size large` runs the bigger validation described in
 tests/tools/validate-analysis.pl --size large --out /tmp/validation all
 ```
 
+`tests/tools/em-audit.py` is a related but separate tool, not part of
+`make test`. It checks whether each of xrate's parameter updates really
+maximizes the expected complete-data log-likelihood, by running one E-step
+at a time (`xrate -t OUT.eg -mr 1`), reading the expected counts back out of
+`OUT.eg`, and comparing xrate's M-step with the exact maximizer computed
+from the same counts. It needs only Python 3 and a built `bin/xrate`:
+
+```sh
+tests/tools/em-audit.py                  # all experiments, a couple of minutes
+tests/tools/em-audit.py rind             # or: irrev rev rind pi groups updaterates ell
+```
+
+[../doc/EM-audit.md](../doc/EM-audit.md) records what it found.
+
 ### xrange and simulation
 
 These train grammars on alignments simulated from known models, and check
