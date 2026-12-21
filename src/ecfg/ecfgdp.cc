@@ -939,6 +939,7 @@ void ECFG_outside_matrix::fill()
   const Loge inside_final_ll = inside.final_loglike;
   vector<Subseq::Bifurc_out_l> bif_outl;
   vector<Subseq::Bifurc_out_r> bif_outr;
+  int bif_outl_subseq_idx = -1, bif_outr_subseq_idx = -1;  // the source subseqs of bif_outl and bif_outr
   const char* aa;
   sstring aa_str;
   bool aa_has_wildcards;
@@ -1000,20 +1001,32 @@ void ECFG_outside_matrix::fill()
 		    }
 		}
 
-	      // get bifurcation subseq indices
-	      // (doing this in the inner loop over outside_fill_states is criminally inefficient... should probably optimize... if gprof confirms this!)
-	      env.get_bif_outl (dest_emit_coords, bif_outl);
-	      env.get_bif_outr (dest_emit_coords, bif_outr);
-
 	      // loop over incoming bifurcations to left
-	      for_const_contents (vector<Subseq::Bifurc_out_l>, bif_outl, b)
-		for_const_contents (vector<int>, left_bifurc[*d], s)
-		NatsPSumAcc (ll, NatsPMul (cell (b->out, *s), inside.cell (b->l, ecfg.state_info[*s].ldest)));
+	      // (the bifurcation subseq indices depend only on the source subseq, so they are reused between states)
+	      if (!left_bifurc[*d].empty())
+		{
+		  if (bif_outl_subseq_idx != source_subseq_idx)
+		    {
+		      env.get_bif_outl (dest_emit_coords, bif_outl);
+		      bif_outl_subseq_idx = source_subseq_idx;
+		    }
+		  for_const_contents (vector<Subseq::Bifurc_out_l>, bif_outl, b)
+		    for_const_contents (vector<int>, left_bifurc[*d], s)
+		    NatsPSumAcc (ll, NatsPMul (cell (b->out, *s), inside.cell (b->l, ecfg.state_info[*s].ldest)));
+		}
 
 	      // loop over incoming bifurcations to right
-	      for_const_contents (vector<Subseq::Bifurc_out_r>, bif_outr, b)
-		for_const_contents (vector<int>, right_bifurc[*d], s)
-		NatsPSumAcc (ll, NatsPMul (cell (b->out, *s), inside.cell (b->r, ecfg.state_info[*s].rdest)));
+	      if (!right_bifurc[*d].empty())
+		{
+		  if (bif_outr_subseq_idx != source_subseq_idx)
+		    {
+		      env.get_bif_outr (dest_emit_coords, bif_outr);
+		      bif_outr_subseq_idx = source_subseq_idx;
+		    }
+		  for_const_contents (vector<Subseq::Bifurc_out_r>, bif_outr, b)
+		    for_const_contents (vector<int>, right_bifurc[*d], s)
+		    NatsPSumAcc (ll, NatsPMul (cell (b->out, *s), inside.cell (b->r, ecfg.state_info[*s].rdest)));
+		}
 
 	      // add emit score, *after* calculating post_prob
 	      const Prob post_prob = Nats2Prob (NatsPMul (ll, inside_minus_final_ll));
@@ -1152,17 +1165,23 @@ Loge ECFG_inside_outside_matrix::post_state_ll (int dest_state, int subseq_idx) 
   const Subseq_coords& subseq = inside.env.subseq[subseq_idx];
   Loge bif_ll = -InfinityLoge;
 
-  vector<Subseq::Bifurc_out_l> bif_outl;
-  inside.env.get_bif_outl (subseq, bif_outl);
-  for_const_contents (vector<Subseq::Bifurc_out_l>, bif_outl, b)
-    for_const_contents (vector<int>, inside.left_bifurc[dest_state], s)
-    NatsPSumAcc (bif_ll, NatsPMul (outside.cell (b->out, *s), inside.cell (b->l, inside.ecfg.state_info[*s].ldest)));
+  if (!inside.left_bifurc[dest_state].empty())
+    {
+      vector<Subseq::Bifurc_out_l> bif_outl;
+      inside.env.get_bif_outl (subseq, bif_outl);
+      for_const_contents (vector<Subseq::Bifurc_out_l>, bif_outl, b)
+	for_const_contents (vector<int>, inside.left_bifurc[dest_state], s)
+	NatsPSumAcc (bif_ll, NatsPMul (outside.cell (b->out, *s), inside.cell (b->l, inside.ecfg.state_info[*s].ldest)));
+    }
 
-  vector<Subseq::Bifurc_out_r> bif_outr;
-  inside.env.get_bif_outr (subseq, bif_outr);
-  for_const_contents (vector<Subseq::Bifurc_out_r>, bif_outr, b)
-    for_const_contents (vector<int>, inside.right_bifurc[dest_state], s)
-    NatsPSumAcc (bif_ll, NatsPMul (outside.cell (b->out, *s), inside.cell (b->r, inside.ecfg.state_info[*s].rdest)));
+  if (!inside.right_bifurc[dest_state].empty())
+    {
+      vector<Subseq::Bifurc_out_r> bif_outr;
+      inside.env.get_bif_outr (subseq, bif_outr);
+      for_const_contents (vector<Subseq::Bifurc_out_r>, bif_outr, b)
+	for_const_contents (vector<int>, inside.right_bifurc[dest_state], s)
+	NatsPSumAcc (bif_ll, NatsPMul (outside.cell (b->out, *s), inside.cell (b->r, inside.ecfg.state_info[*s].rdest)));
+    }
 
   NatsPSumAcc (state_ll, NatsPMul3 (bif_ll, inside.cell (subseq_idx, dest_state), -inside.final_loglike));
 
