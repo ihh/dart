@@ -220,6 +220,7 @@ jbrowse: wasm
 	cd jbrowse && pnpm install && pnpm build
 
 test-web: web
+	$(NODE) tests/web/test-bubbles.mjs
 	$(NODE) tests/web/test-site.mjs $(WEBDIR)
 	$(NODE) tests/web/test-browser.mjs $(WEBDIR)
 
