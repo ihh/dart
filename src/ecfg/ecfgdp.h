@@ -400,6 +400,9 @@ void ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx)
     compute_emit_ll (subseq_idx, state_idx, *emit_ll);
 }
 
+// tolerance for the positive emit log-likelihood warning (0.001 bits)
+#define ECFG_POSITIVE_EMIT_TOLERANCE (.001 * Loge2)
+
 bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_ll, bool condition_on_context, bool fill_colmat)
 {
   // make refs to key variables
@@ -516,8 +519,11 @@ bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_
 	  else
 	    CL << "Emit log likelihood: " << Nats2Bits(emit_ll) << " bits\n";
 	}
-      // check that emit log-likelihood is negative; if not, something's pretty damn wrong
-      if (emit_ll > 0.)
+      // check that emit log-likelihood is negative; if not, something's pretty damn wrong.
+      // Allow a small excess: exact (probability-space) pruning gives excesses of order 1e-14 from rounding,
+      // and of order 1e-5 bits from probability parameters written to six digits, which are harmless.
+      // Log-space pruning rounds to multiples of 0.001 bits, so it never reported excesses below that either.
+      if (emit_ll > ECFG_POSITIVE_EMIT_TOLERANCE)
 	CLOGERR << "Warning: positive emit log-likelihood (" << Nats2Bits(emit_ll)
 		<< " bits at subseq [" << subseq.start << ".." << subseq.end() << "] state " << info.name
 		<< ") - this is usually a sign that something has gone wrong (e.g. parameters are not normalized, there has been a rounding error, etc.)\n";
