@@ -13,22 +13,20 @@ The pairs can come from
 - the secondary structures of another adapter's features (a GFF file, say),
   in dot-bracket, WUSS or xrate notation.
 
-The plugin adds no display of its own. Its adapter, `BasePairAdapter`, makes
-one feature per base pair in the form that JBrowse's own
-`LinearPairedArcDisplay` (the display for BEDPE files and structural-variant
-breakends) draws, and a jexl function, `basePairColor`, colors the arcs by
-probability. It does not depend on the xrate plugin or on the RNA structure
-plugin.
+The plugin adds an adapter, `BasePairAdapter`, which makes one feature per
+base pair; a display, `LinearBasePairArcDisplay`, which draws each as an
+arc joining the centres of its two bases; and a jexl function,
+`basePairColor`, which colors the arcs by probability. It does not depend
+on the xrate plugin or on the RNA structure plugin.
 
 ## Base pairs tracks
 
-A track of base pairs is a `VariantTrack` (the track type that
-`LinearPairedArcDisplay` belongs to) with a `BasePairAdapter` and that
+A track of base pairs is a `FeatureTrack` with a `BasePairAdapter` and that
 display:
 
 ```json
 {
-  "type": "VariantTrack",
+  "type": "FeatureTrack",
   "trackId": "xrate-pfold-pairs",
   "name": "Base pairs (xrate pfold)",
   "assemblyNames": ["hg38"],
@@ -40,25 +38,26 @@ display:
   },
   "displays": [
     {
-      "type": "LinearPairedArcDisplay",
-      "displayId": "xrate-pfold-pairs-LinearPairedArcDisplay",
-      "color": "jexl:basePairColor(feature)",
+      "type": "LinearBasePairArcDisplay",
+      "displayId": "xrate-pfold-pairs-LinearBasePairArcDisplay",
       "height": 150
     }
   ]
 }
 ```
 
-- `color: "jexl:basePairColor(feature)"` shades each arc by its pair's
-  probability, from pale blue (near 0) to dark blue (1); pairs without a
-  probability are drawn in a mid blue. `basePairColor(feature, 'darkred')`
-  draws those in the given color instead. Without the `color` setting, the
-  display's own default makes every arc brown.
-- `height` is the track's height in pixels. An arc's height is half its
-  width on screen, up to the track's height, so a taller track keeps long
-  pairs round when zoomed in. The default is 100.
+- `color` defaults to `jexl:basePairColor(feature)`, which shades each arc
+  by its pair's probability, from pale blue (near 0) to dark blue (1);
+  pairs without a probability are drawn in a mid blue.
+  `"color": "jexl:basePairColor(feature, 'darkred')"` draws those in the
+  given color instead, and any other color or jexl expression may be given.
+- `height` is the track's height in pixels (default 100). Short arcs are
+  close to semicircles; longer ones deepen as the square root of their
+  width, so that an arc eight times as wide as the track is deep just
+  reaches its bottom, and wider ones run off it. A taller track keeps more
+  of the long pairs in view.
 - The `displays` entry comes first so that it is the display the track opens
-  with; the track's other displays (the variant displays) still appear in
+  with; the track's other displays (the feature displays) still appear in
   its menu.
 
 Hovering over an arc shows the pair's positions and probability; clicking it
@@ -97,7 +96,7 @@ Each base pair is a feature with
 - `start` = i and `end` = j + 1, so that it is fetched whenever its arc
   crosses the view, even when both bases are off screen;
 - `mate` = `{ refName, start: j, end: j + 1 }`, the second base, which is
-  where `LinearPairedArcDisplay` ends the arc;
+  where the arc ends;
 - `left_base` and `right_base`, the 1-based positions of the two bases;
 - `score`, the probability, if there is one;
 - `name`, for the tooltip: for example `base pair 101–141, p = 0.98`, or
@@ -158,15 +157,18 @@ An unbalanced structure, an unexpected character, or a structure whose length
 is not the feature's, is an error naming the feature and the position, such
 as `tRNA-Phe (chr1:1001-1072): unmatched '(' at position 3 of the structure`.
 
-## Why `LinearPairedArcDisplay`
+## Why a display of its own
 
 JBrowse 4.3 has two arc displays, both in JBrowse Web's standard build:
 
 - `LinearPairedArcDisplay` draws an arc from each feature to its `mate`,
-  over the whole view at once. An arc's height is half its width on screen,
-  up to the track's height, at any zoom level; arcs are colored by a jexl
-  setting; hovering shows the feature's name and both ends; clicking opens
-  the feature's details.
+  over the whole view at once, colored by a jexl setting; hovering shows
+  the feature's name and clicking opens its details. But an arc runs from
+  the left edge of one base to the left edge of the other, so at base level
+  arcs sit half a base left of the bases they join; and an arc's depth is
+  half its width on screen, capped at the track's height, so that a long
+  pair nested inside a longer one (the next pair of a stem) is as deep as
+  it but narrower, falls faster near its ends, and crosses it.
 - `LinearArcDisplay` (with `ArcRenderer`) draws an arc from each feature's
   start to its end, block by block. Its arc height is a jexl function of the
   feature alone, with no access to the zoom level, so arcs are tall and thin
@@ -175,16 +177,23 @@ JBrowse 4.3 has two arc displays, both in JBrowse Web's standard build:
   cut off into two vertical lines. Its default line width (the logarithm of
   1 + score) also makes arcs with probabilities hairline-thin.
 
-So this plugin uses `LinearPairedArcDisplay` and gives each base pair a
-`mate`. (`LinearArcDisplay` would draw the same features, as it needs only a
-start and an end; it would need a zoom-dependent arc height to draw base
-pairs well.) Two limitations of `LinearPairedArcDisplay` remain:
+`LinearBasePairArcDisplay` extends `LinearPairedArcDisplay`'s model (feature
+fetching, the jexl `color` setting, the feature details on click, SVG
+export) and draws the arcs itself, in `src/LinearBasePairArcDisplay/geometry.ts`:
 
-- an arc runs from the left edge of base i to the left edge of base j, so
-  when zoomed in to single bases it is half a base left of the bases'
-  centers;
-- arcs narrower than 2 pixels are not drawn, and, as for every feature
-  display, a view of more than 20 kb with many features asks to zoom in.
+- each arc joins the centres of its two bases (0-based position p is drawn
+  at p + 0.5), whichever way the view runs;
+- where a semicircle on the arc's ends would be r below the top of the
+  track, the arc is K (√(1 + 2r/K) − 1) below it, with K a sixth of the
+  track's height: about r for short arcs, growing as √r for long ones. As
+  the depth at every point grows with the distance to both ends, a pair
+  nested inside another is drawn inside it at every point, so arcs cross
+  only where the pairs cross (pseudoknots).
+
+Arcs 1 pixel wide or less are not drawn, and, as for every feature
+display, a view of more than 20 kb with many features asks to zoom in.
+Tracks written for `LinearPairedArcDisplay` (a `VariantTrack` with a
+`BasePairAdapter`) still work, with that display's drawing.
 
 ## Building and testing
 
@@ -193,13 +202,13 @@ From this directory (with the workspace installed, `pnpm install` in
 
 ```sh
 pnpm build       # dist/jbrowse-plugin-rna-arcs.js, an ES module plugin
-pnpm test        # unit tests (Node.js): notations, BEDPE, the adapter, colors
+pnpm test        # unit tests (Node.js): notations, BEDPE, the adapter, colors, arc shapes
 pnpm test:e2e    # JBrowse Web 4.3.0 in headless Chromium (needs Playwright)
 pnpm demo        # serves the end-to-end test's demo, for trying it by hand
 ```
 
 The end-to-end test serves JBrowse Web with the built plugin and a demo
-genome holding two purine riboswitches from `data/xrate/Purine.stock` (the
+genome holding two purine riboswitches from `test/data/purine.stock` (the
 B. subtilis xpt guanine riboswitch on the plus strand, a second one on the
 minus strand), with three tracks of base pairs: inline pairs with made-up
 probabilities, a BEDPE file, and features with dot-bracket and WUSS

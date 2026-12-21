@@ -94,8 +94,9 @@ function formatProbability(p: number) {
 
 // The data of the feature that shows one base pair: it spans both bases
 // (start = i, end = j + 1), so that it is fetched whenever its arc crosses
-// the view; "mate" is the second base, for LinearPairedArcDisplay, which
-// draws an arc from the feature's start to its mate's start.
+// the view; "mate" is the second base (LinearBasePairArcDisplay joins the
+// centres of the feature's first base and its mate's; LinearPairedArcDisplay
+// joins their starts).
 export function basePairFeatureData(pair: BasePair, uniqueId: string) {
   const { refName, i, j, p, source, strand } = pair
   const label = `${i + 1}–${j + 1}${p === undefined ? '' : `, p = ${formatProbability(p)}`}`

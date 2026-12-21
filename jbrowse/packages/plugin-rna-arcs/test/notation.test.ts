@@ -5,8 +5,6 @@ import { describe, expect, it } from 'vitest'
 
 import { parseStructure, structureGenomePairs } from '../src/notation'
 
-const repo = path.resolve(__dirname, '../../../..')
-
 describe('parseStructure', () => {
   it('reads dot-bracket', () => {
     expect(parseStructure('((..))')).toEqual([
@@ -46,7 +44,7 @@ describe('parseStructure', () => {
   })
 
   it("reads Rfam's SS_cons for the purine riboswitch", () => {
-    const stockholm = fs.readFileSync(path.join(repo, 'data/xrate/Purine.stock'), 'utf8')
+    const stockholm = fs.readFileSync(path.join(__dirname, 'data/purine.stock'), 'utf8')
     const ss = /^#=GC SS_cons\s+(\S+)/m.exec(stockholm)![1]!
     const pairs = parseStructure(ss)
     expect(pairs).toHaveLength(22)

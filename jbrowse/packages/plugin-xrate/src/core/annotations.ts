@@ -69,6 +69,9 @@ export interface WiggleTrack {
 }
 
 // Parses the fixedStep wiggle files that xrate writes (with -wig).
+// xrate writes each track from the alignment's first column (as start=1;
+// earlier versions wrote start=0 for the same column), so the start line is
+// not needed: the k-th value is for column k, counting from 0.
 export function parseWiggle(text: string): WiggleTrack[] {
   const tracks: WiggleTrack[] = []
   let name = ''

@@ -1,4 +1,4 @@
-// Demo data: a purine riboswitch (the first row of data/xrate/Purine.stock)
+// Demo data: a purine riboswitch (the first row of test/data/purine.stock)
 // on a small genome, with its consensus structure (SS_cons) as base pairs of
 // made-up probabilities, plus some weaker alternative pairs.
 
@@ -6,11 +6,11 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
+const here = path.dirname(fileURLToPath(import.meta.url))
 export const FLANK = 2450
 
 export function purine() {
-  const stockholm = fs.readFileSync(path.join(repo, 'data/xrate/Purine.stock'), 'utf8')
+  const stockholm = fs.readFileSync(path.join(here, 'data/purine.stock'), 'utf8')
   const [, name, row] = /^(X83878\.1\/168-267)\s+(\S+)/m.exec(stockholm)
   const ss = /^#=GC SS_cons\s+(\S+)/m.exec(stockholm)[1]
 

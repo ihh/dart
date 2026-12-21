@@ -3,8 +3,9 @@
 // session shows them again without rerunning xrate.
 //
 // Base pairs are shown with the RNA arcs plugin (plugin-rna-arcs:
-// BasePairAdapter in a VariantTrack, drawn by JBrowse's LinearPairedArcDisplay)
-// and the RNA dot plot plugin (plugin-rna-dotplot: BasePairProbabilityAdapter
+// BasePairAdapter in a FeatureTrack, drawn by its LinearBasePairArcDisplay,
+// or by JBrowse's LinearPairedArcDisplay in a VariantTrack with versions of
+// the plugin that have no display of their own) and the RNA dot plot plugin (plugin-rna-dotplot: BasePairProbabilityAdapter
 // in a HicTrack, a Hi-C-style triangle) when they are installed. Both take
 // the same data: refName, and pairs as [i, j] or [i, j, probability], 0-based
 // genome positions, i < j. Without them, base pairs are features drawn by
@@ -23,6 +24,8 @@ export interface TrackContext {
   metadata: Record<string, unknown>
   // whether an adapter type is available (i.e. its plugin is installed)
   hasAdapter: (type: string) => boolean
+  // whether a display type is available (if not given, any display is)
+  hasDisplay?: (type: string) => boolean
 }
 
 export type TrackConfiguration = Record<string, unknown> & { trackId: string; type: string; name: string }
@@ -87,6 +90,15 @@ export function trackConfiguration(track: ResultTrack, context: TrackContext): T
       type: 'HicTrack',
       adapter: { type: 'BasePairProbabilityAdapter', refName: track.refName, pairs: track.pairs },
       displays: [{ type: 'LinearHicDisplay', displayId: `${trackId}-LinearHicDisplay` }],
+    }
+  }
+  if (context.hasAdapter('BasePairAdapter') && (context.hasDisplay?.('LinearBasePairArcDisplay') ?? true)) {
+    return {
+      ...common,
+      type: 'FeatureTrack',
+      adapter: { type: 'BasePairAdapter', refName: track.refName, pairs: track.pairs },
+      // arcs joining the centres of the paired bases, shaded by probability
+      displays: [{ type: 'LinearBasePairArcDisplay', displayId: `${trackId}-LinearBasePairArcDisplay`, height: 150 }],
     }
   }
   if (context.hasAdapter('BasePairAdapter')) {

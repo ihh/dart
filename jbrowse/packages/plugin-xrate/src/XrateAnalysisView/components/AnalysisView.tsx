@@ -128,6 +128,13 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
       return false
     }
   }
+  const hasDisplay = (type: string) => {
+    try {
+      return Boolean(pluginManager.getDisplayType(type))
+    } catch {
+      return false
+    }
+  }
   const runId = `xrate-${analysis.id}-${Date.now()}`
   // the tracks added so far, by id
   const added = new Map<string, TrackConf>()
@@ -138,6 +145,7 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
       analysisName: analysis.name,
       metadata: { analysis: analysis.id, parameters: model.params, plugin: version, commands: result.commands.map((c) => c.command) },
       hasAdapter,
+      hasDisplay,
     })
     if (!isSessionWithAddTracks(session)) return tracks
     const fresh = tracks.filter((track) => !added.has(track.trackId))

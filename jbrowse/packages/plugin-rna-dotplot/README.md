@@ -211,7 +211,7 @@ binning and resolutions, the adapter as the Hi-C track calls it, and the
 track configuration. The end-to-end test downloads JBrowse Web 4.3.0 into
 `jbrowse/.jbrowse/` the first time (or set `JBROWSE_WEB` to a copy). Its
 demo genome, `chrT`, is a purine riboswitch (the first row of
-`data/xrate/Purine.stock`, at 2451–2550) between stretches of pseudo-random
+`test/data/purine.stock`, at 2451–2550) between stretches of pseudo-random
 sequence, with the consensus structure (`SS_cons`) as pairs of made-up
 probabilities and some weaker alternative pairs (`test/purine.mjs`). It
 shows the pairs inline, from a BEDPE file, and in a track added at run time,

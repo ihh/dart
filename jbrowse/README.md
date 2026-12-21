@@ -13,6 +13,9 @@ This directory is a [pnpm](https://pnpm.io) workspace of plugins for
 The xrate analyses draw base pairs with the two RNA plugins when they are
 installed; the RNA plugins do not need xrate.
 
+[UPSTREAMING.md](UPSTREAMING.md) describes how the RNA plugins could move
+into the jbrowse-components monorepo.
+
 [DESIGN.md](DESIGN.md) describes where they are going: built-in analyses
 (conserved and accelerated regions, lineage-specific acceleration, dN/dS,
 RNA structure prediction) and, ultimately, XDecoder in the browser.

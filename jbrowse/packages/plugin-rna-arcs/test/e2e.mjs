@@ -18,7 +18,8 @@ import { fileURLToPath } from 'node:url'
 const JBROWSE_VERSION = '4.3.0'
 const plugin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const workspace = path.resolve(plugin, '../..')
-const repo = path.resolve(workspace, '..')
+// the test data (test/data)
+const here = path.join(plugin, 'test')
 const serveOnly = process.argv[2] === '--serve'
 const screenshots = serveOnly ? undefined : process.argv[2]
 
@@ -43,7 +44,7 @@ async function jbrowseWeb() {
 // consensus structure (SS_cons) restricted to the pairs both of whose bases
 // it has: X83878.1 is the xpt-pbuX guanine riboswitch of B. subtilis.
 function riboswitch(name) {
-  const stockholm = fs.readFileSync(path.join(repo, 'data/xrate/Purine.stock'), 'utf8')
+  const stockholm = fs.readFileSync(path.join(here, 'data/purine.stock'), 'utf8')
   const ss = /^#=GC SS_cons\s+(\S+)/m.exec(stockholm)[1]
   const row = stockholm
     .split('\n')
@@ -165,24 +166,16 @@ function structureFeatures() {
   ]
 }
 
-// The track configuration for base pairs: a VariantTrack (the track type
-// that LinearPairedArcDisplay belongs to), shown with arcs colored by
-// probability.
+// The track configuration for base pairs: a FeatureTrack shown with the
+// plugin's display (whose default color shades arcs by probability).
 const basePairTrack = (trackId, name, adapter) => ({
-  type: 'VariantTrack',
+  type: 'FeatureTrack',
   trackId,
   name,
   category: ['RNA base pairs'],
   assemblyNames: ['demo'],
   adapter: { type: 'BasePairAdapter', ...adapter },
-  displays: [
-    {
-      type: 'LinearPairedArcDisplay',
-      displayId: `${trackId}-LinearPairedArcDisplay`,
-      color: 'jexl:basePairColor(feature)',
-      height: 150,
-    },
-  ],
+  displays: [{ type: 'LinearBasePairArcDisplay', displayId: `${trackId}-LinearBasePairArcDisplay`, height: 150 }],
 })
 
 function config(base) {
@@ -322,11 +315,14 @@ async function test() {
         .evaluateAll((paths) => paths.map((p) => ({ d: p.getAttribute('d'), stroke: p.getAttribute('stroke') })))
     // waits for a track to draw n arcs (the check that follows reports it if
     // it does not)
-    const waitForArcs = async (id, n) => {
+    const waitForArcs = async (id, n, atLeast = false) => {
       await page
         .waitForFunction(
-          ([selector, n]) => document.querySelectorAll(`${selector} svg path`).length === n,
-          [`[data-testid="trackRenderingContainer-demo-view-${id}"]`, n],
+          ([selector, n, atLeast]) => {
+            const found = document.querySelectorAll(`${selector} svg path`).length
+            return atLeast ? found >= n : found === n
+          },
+          [`[data-testid="trackRenderingContainer-demo-view-${id}"]`, n, atLeast],
           { timeout: 30000 },
         )
         .catch(() => {})
@@ -412,6 +408,57 @@ async function test() {
     await waitForArcs('pairs-structures', crossing)
     check('zoomed in, arcs crossing the view are drawn', ...(await countArcs('pairs-structures', crossing)))
     await shot('zoomed-in.png')
+
+    // at base level, each arc joins the centres of its two bases, whichever
+    // way the view runs; the centres are worked out here from the view's
+    // state, not with JBrowse's own conversion
+    const arcEndsOnScreen = (list) =>
+      list.map(({ d }) => {
+        const numbers = d.match(/-?[\d.]+(e-?\d+)?/g).map(Number)
+        return [numbers[0], numbers.at(-2)]
+      })
+    const baseCentres = async (pairs) => {
+      const v = await page.evaluate(() => {
+        const view = window.JBrowseSession.views[0]
+        const region = view.displayedRegions[0]
+        return { offsetPx: view.offsetPx, bpPerPx: view.bpPerPx, start: region.start, end: region.end, reversed: Boolean(region.reversed) }
+      })
+      const x = (p) => ((v.reversed ? v.end - (p + 0.5) : p + 0.5 - v.start) / v.bpPerPx) - v.offsetPx
+      return { pairs: pairs.map(([i, j]) => [x(i), x(j)]), bpPerPx: v.bpPerPx, reversed: v.reversed }
+    }
+    const key = ([a, b]) => [Math.min(a, b), Math.max(a, b)].map((n) => n.toFixed(1)).join(',')
+    // the display draws every pair it fetched, which can reach beyond the
+    // view: each arc drawn must join the centres of some pair's bases, and
+    // every pair crossing the view must be drawn
+    const centred = (drawn, all, near) => {
+      const d = new Set(drawn.map(key))
+      const a = new Set(all.map(key))
+      return [...d].every((k) => a.has(k)) && near.every((p) => d.has(key(p)))
+    }
+    const difference = (drawn, all, near) => {
+      const d = drawn.map(key)
+      const a = new Set(all.map(key))
+      return JSON.stringify({ drawn: d.length, crossing: near.length, notCentred: d.filter((k) => !a.has(k)).slice(0, 4), missing: near.map(key).filter((k) => !d.includes(k)).slice(0, 4) })
+    }
+    await goTo('chrT:331-350')
+    const near = inline.filter(([i, j]) => i < 350 && j >= 330)
+    await waitForArcs('pairs-inline', near.length, true)
+    const atBaseLevel = async () => {
+      const all = await baseCentres(inline)
+      const crossing = await baseCentres(near)
+      const drawn = arcEndsOnScreen(await arcs('pairs-inline'))
+      return { ...all, ok: centred(drawn, all.pairs, crossing.pairs), details: difference(drawn, all.pairs, crossing.pairs) }
+    }
+    let base = await atBaseLevel()
+    check(`at base level (${(1 / base.bpPerPx).toFixed(0)} px per base), arcs join the centres of their bases`, base.ok, base.details)
+    await page.evaluate(() => window.JBrowseSession.views[0].horizontallyFlip())
+    await page.waitForTimeout(1500)
+    await waitForArcs('pairs-inline', near.length, true)
+    base = await atBaseLevel()
+    check('in a flipped view too', base.reversed && base.ok, base.details)
+    await shot('base-level-flipped.png')
+    await page.evaluate(() => window.JBrowseSession.views[0].horizontallyFlip())
+    await page.waitForTimeout(1000)
 
     // zoomed out to the whole sequence
     await goTo('chrT:1-1100')

@@ -266,9 +266,16 @@ describe('track configurations', () => {
   it('draws base pairs with plugin-rna-arcs when it is installed', () => {
     expect(trackConfiguration(pairsTrack('arcs'), both)).toMatchObject({
       trackId: 'run-arcs',
-      type: 'VariantTrack',
+      type: 'FeatureTrack',
       assemblyNames: ['asm'],
       adapter: { type: 'BasePairAdapter', refName: 'chr', pairs: [[100, 107, 0.9], [102, 104]] },
+      displays: [{ type: 'LinearBasePairArcDisplay', displayId: 'run-arcs-LinearBasePairArcDisplay' }],
+    })
+    // with versions of plugin-rna-arcs that have no display of their own,
+    // JBrowse's paired arc display
+    expect(trackConfiguration(pairsTrack('arcs'), { ...both, hasDisplay: () => false })).toMatchObject({
+      type: 'VariantTrack',
+      adapter: { type: 'BasePairAdapter' },
       displays: [{ type: 'LinearPairedArcDisplay', displayId: 'run-arcs-LinearPairedArcDisplay', color: 'jexl:basePairColor(feature)' }],
     })
   })
@@ -280,7 +287,7 @@ describe('track configurations', () => {
       displays: [{ type: 'LinearHicDisplay' }],
     })
     // without it, the same pairs as arcs
-    expect(trackConfiguration(pairsTrack('probabilities'), context(['BasePairAdapter']))).toMatchObject({ type: 'VariantTrack' })
+    expect(trackConfiguration(pairsTrack('probabilities'), context(['BasePairAdapter']))).toMatchObject({ displays: [{ type: 'LinearBasePairArcDisplay' }] })
   })
 
   it('falls back to JBrowse features and its arc display without the RNA plugins', () => {

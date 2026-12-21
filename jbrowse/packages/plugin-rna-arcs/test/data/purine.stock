@@ -1,0 +1,9 @@
+# STOCKHOLM 1.0
+#=GF ID   Purine
+#=GF AC   RF00167
+#=GF DE   Purine riboswitch: two rows of the Rfam seed alignment, with its
+#=GF DE   consensus structure (Rfam data are CC0). Test data for this plugin.
+X83878.1/168-267         UUACAAUAUAAUAGGAACACUCAUAUAAUCGCGUGGAUAUGG-CACGCAAGUUUCUACCGGGCA-CCGUAAA-UGUCCGACUAUGGGUGAGCAAUGGAACCGC-
+Z99107.2/86084-86183     ---GAAAUCAAAACACGACCUCAUAUAAUCUUGGGAAUAUGG-CCCAUAAGUUUCUACCCGGCAACCGUAAAUUGCCGGACUAUGCAGGAAAGUGAUCGAUAAA
+#=GC SS_cons             .................<<<<<<<<...<<<<<<<........>>>>>>>........<<<<<<<.......>>>>>>>..>>>>>>>>...............
+//
