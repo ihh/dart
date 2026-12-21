@@ -21,9 +21,24 @@ autodiscgamma            | -g grammars/autodiscgamma.eg -s -c tests/data/tree.st
 nielsen-yang-score       | -g grammars/nielsen-yang.eg -s tests/data/codon.stk
 ny-phylohmm-score        | -g grammars/ny_phylohmm.eg -s tests/data/codon.stk
 hybrid-chains            | -g tests/data/hybrid.eg tests/data/hybrid.stock
+# Wiggle tracks: components that add up, weighted sums, and a wiggle file
+# holding the tracks of two alignments
+wiggle-sum               | -g tests/regression/wiggle-sum.eg -wig $OUT/tracks.wig -x $OUT/expanded.eg tests/data/tree.stk tests/data/tree.stk
+
+# The analysis grammars (grammars/analyses); tests/tools/validate-analysis.pl
+# (the analyses suite) checks what they recover from simulated alignments
+analysis-neutral-train   | -g grammars/analyses/neutral-hky85.eg -t $OUT/trained.eg -noa tests/data/tree.stk
+analysis-conservation    | -g grammars/analyses/conservation-acceleration.eg -wig $OUT/tracks.wig tests/data/tree.stk
+analysis-lineage         | -g grammars/analyses/lineage-acceleration.eg -wig $OUT/tracks.wig tests/data/tree.stk
+analysis-dnds-m0         | -g grammars/analyses/dnds-m0.eg -t $OUT/trained.eg -s tests/data/codon.stk
+analysis-dnds-classes    | -g grammars/analyses/dnds-classes.eg -wig $OUT/tracks.wig tests/data/codon.stk
 
 # Training
 hky85-train              | -g grammars/hky85.eg -t $OUT/trained.eg tests/data/tree.stk
+# A grammar with an annotation row for each branch: the trained grammar must
+# give each rule only the rows it annotates (it once gained an empty
+# "(annotate (row ROW))" for every other row, which could not be read back)
+rescaled-branch-train    | -g grammars/rescaled_branch_phylohmm.eg -t $OUT/trained.eg -noa tests/data/tree.stk
 nielsen-yang-train       | -g grammars/nielsen-yang.eg -t $OUT/trained.eg -noa tests/data/codon.stk
 # bug1 once crashed in training. Most of its trained rates are vanishingly
 # small (1e-70 and less), and which of them underflow to zero depends on the
@@ -40,6 +55,14 @@ scheme-alignment         | -g tests/regression/scheme-alignment.eg -x $OUT/expan
 scheme-no-alignment      | -g tests/regression/scheme-alignment.eg -x $OUT/expanded.eg -noa
 scheme-error             | -g tests/regression/scheme-error.eg -noa tests/data/tree.stk | 1 | Scheme error while evaluating.*\n.*car: not a pair
 scheme-not-data          | -g tests/regression/scheme-not-data.eg -noa tests/data/tree.stk | 1 | not plain data
+
+# Simulation (--simulate)
+simulate-strands         | -g tests/regression/simulate-strands.eg -sim tests/data/tree.nh -rndseed 1 -simmin 30 -simmax 60
+simulate-lineage         | -g tests/regression/simulate-lineage.eg -sim tests/data/tree4.nh -rndseed 2 -simmin 40 -simmax 40 -simanc
+simulate-pfold           | -g grammars/pfold.eg -sim tests/data/tree4.nh -rndseed 5 -simmin 40 -simmax 80
+simulate-counts          | -g tests/simulation/sim1.eg -sim tests/data/tree4.nh -rndseed 3 -simn 2 -simmin 20 -simmax 30 -simcounts
+simulate-no-tree         | -g grammars/hky85.eg -sim tests/no-such-tree.nh | 1 | Couldn't open tree file
+simulate-too-strict      | -g tests/regression/simulate-strands.eg -sim tests/data/tree.nh -simmin 10 -simmax 11 | 1 | none of which had between 10 and 11 columns
 
 # Errors
 missing-grammar          | -g tests/no-such-grammar.eg tests/data/tree.stk | 1 | not found

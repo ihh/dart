@@ -61,6 +61,13 @@ struct ECFG_main
   bool use_beagle;
   bool use_fast_prune;
 
+  sstring simulate_tree_filename;  // if nonempty, simulate alignments along this tree instead of reading alignments
+  int simulate_count;
+  int simulate_min_len, simulate_max_len;
+  bool simulate_ancestors;
+  bool simulate_counts;
+  Stockade simulate_tree_stockade;  // an alignment with no columns, holding the tree, so that the grammar's tree macros can be expanded
+
   // alphabet & grammar data
   const Alphabet* alph;
   Empty_alphabet user_alphabet;
@@ -115,6 +122,9 @@ struct ECFG_main
   // top-level run method for xrate
   // note that none of the run methods catch exceptions...
   void run_xrate (ostream& alignment_output_stream);
+
+  // top-level method for simulation (--simulate)
+  void run_simulation (ostream& alignment_output_stream);
 
   // alternate top-level run methods for embedded invocation
   // note that none of these run methods catch exceptions.

@@ -1,0 +1,152 @@
+;; Grammar NeutralHKY85
+;;
+(grammar
+ (name NeutralHKY85)
+ (transient-meta
+  (training-info (unix-time 1797887807) (final-bits -144.741) (alignment-filename tests/data/tree.stk)))
+ (parametric)
+ (update-rates 1)
+ (update-rules 1)
+
+ ;; Nonterminal declarations and modifiers
+
+ (nonterm (name START))
+ (nonterm (name S))
+
+ ;; Transformation rules for grammar symbols
+
+ ;; Nonterminal START
+ ;;
+ (transform (from (START)) (to ()) (prob pEnd))
+ (transform (from (START)) (to (S)) (prob pCont))
+
+ ;; Nonterminal S
+ ;;
+ (transform (from (S)) (to (X S*)) (gaps-ok))
+ (transform (from (S*)) (to ()) (prob pEnd))
+ (transform (from (S*)) (to (S)) (prob pCont))
+
+ ;; Probability and rate parameters
+
+ (pgroup
+  ((piA 0.267016)
+   (piC 0.230526)
+   (piG 0.246217)
+   (piT 0.256672))
+  ((pEnd 0.0212853)
+   (pCont 0.978742))
+  )  ;; end pgroup
+
+ (rate
+  (kappa 6.16884)
+  (mu 0.0801585)
+  )  ;; end rate
+
+ ;; Pseudocounts for probability and rate parameters
+
+ (pseudocounts
+  (piA 1e-09)
+  (piC 1e-09)
+  (piG 1e-09)
+  (piT 1e-09)
+  (pEnd 1e-09)
+  (pCont 1e-09)
+  (kappa 0 0.0001)
+  (mu 0 0.0001)
+  )  ;; end pseudocounts
+
+ ;; Expected counts and wait times for probability and rate parameters
+
+ (expected-counts
+  (piA 18.6437)
+  (piC 16.1044)
+  (piG 17.1964)
+  (piT 17.9239)
+  (pEnd 1)
+  (pCont 46)
+  (kappa 5.5483 0.899064)
+  (mu 6.56795 81.939)
+  )  ;; end expected-counts
+
+ ;; Expected counts and wait time for Markov chain substitution models
+
+ (expected-chain-counts
+  ((term (X))
+   (initial (state (a)) (count 12.9954))
+   (initial (state (c)) (count 10.2242))
+   (initial (state (g)) (count 12.0084))
+   (initial (state (t)) (count 10.777))
+   (wait (state (a)) (time 11.9539))
+   (mutate (from (a)) (to (c)) (count 0.00578398))
+   (mutate (from (a)) (to (g)) (count 1.03335))
+   (mutate (from (a)) (to (t)) (count 0.00287649))
+   (wait (state (c)) (time 8.75352))
+   (mutate (from (c)) (to (a)) (count 0.96766))
+   (mutate (from (c)) (to (g)) (count 0.0182249))
+   (mutate (from (c)) (to (t)) (count 2.52216))
+   (wait (state (g)) (time 11.1877))
+   (mutate (from (g)) (to (a)) (count 0.0817932))
+   (mutate (from (g)) (to (c)) (count 0.00179281))
+   (mutate (from (g)) (to (t)) (count 0.00210501))
+   (wait (state (t)) (time 10.4276))
+   (mutate (from (t)) (to (a)) (count 0.0190482))
+   (mutate (from (t)) (to (c)) (count 1.911))
+   (mutate (from (t)) (to (g)) (count 0.00216106))
+  )  ;; end chain X
+ )  ;; end expected-chain-counts
+
+ ;; Markov chain substitution models
+
+ (chain
+  (update-policy parametric)
+  (term (X))
+
+  ;; initial probability distribution
+  (initial (state (a)) (prob piA))
+  (initial (state (c)) (prob piC))
+  (initial (state (g)) (prob piG))
+  (initial (state (t)) (prob piT))
+
+  ;; mutation rates
+  (mutate (from (a)) (to (a)) (rate (piA + piG) * (const mu) + (piA + piC + piT) * (const mu) * (const kappa)))
+  (mutate (from (a)) (to (c)) (rate mu * piC))
+  (mutate (from (a)) (to (g)) (rate mu * kappa * piG))
+  (mutate (from (a)) (to (t)) (rate mu * piT))
+  (mutate (from (c)) (to (a)) (rate mu * piA))
+  (mutate (from (c)) (to (c)) (rate (piC + piT) * (const mu) + (piA + piC + piG) * (const mu) * (const kappa)))
+  (mutate (from (c)) (to (g)) (rate mu * piG))
+  (mutate (from (c)) (to (t)) (rate mu * kappa * piT))
+  (mutate (from (g)) (to (a)) (rate mu * kappa * piA))
+  (mutate (from (g)) (to (c)) (rate mu * piC))
+  (mutate (from (g)) (to (g)) (rate (piA + piG) * (const mu) + (piC + piG + piT) * (const mu) * (const kappa)))
+  (mutate (from (g)) (to (t)) (rate mu * piT))
+  (mutate (from (t)) (to (a)) (rate mu * piA))
+  (mutate (from (t)) (to (c)) (rate mu * kappa * piC))
+  (mutate (from (t)) (to (g)) (rate mu * piG))
+  (mutate (from (t)) (to (t)) (rate (piC + piT) * (const mu) + (piA + piG + piT) * (const mu) * (const kappa)))
+ )  ;; end chain X
+
+)  ;; end grammar NeutralHKY85
+
+;; Alphabet DNA
+;;
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (extend (to n) (from a) (from c) (from g) (from t))
+ (extend (to x) (from a) (from c) (from g) (from t))
+ (extend (to u) (from t))
+ (extend (to r) (from a) (from g))
+ (extend (to y) (from c) (from t))
+ (extend (to m) (from a) (from c))
+ (extend (to k) (from g) (from t))
+ (extend (to s) (from c) (from g))
+ (extend (to w) (from a) (from t))
+ (extend (to h) (from a) (from c) (from t))
+ (extend (to b) (from c) (from g) (from t))
+ (extend (to v) (from a) (from c) (from g))
+ (extend (to d) (from a) (from g) (from t))
+ (wildcard *)
+)  ;; end alphabet DNA
+

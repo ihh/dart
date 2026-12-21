@@ -7,6 +7,16 @@ grammars/XDecoder.eg:expand exit=0 lines=3682 text=01cab0171f5f1c586878ddfc981bd
 grammars/XDecoder.eg:expand-with-tree exit=0 lines=3682 text=01cab0171f5f1c586878ddfc981bde83 numbers=2732 sum=1823.951955 abs=1823.951955 weighted=2674.269734
 grammars/akaksgc.eg:expand exit=0 lines=697 text=376a79a458ea83bfe788a008ca200d89 numbers=20 sum=10 abs=10 weighted=13
 grammars/akaksgc.eg:expand-with-tree exit=0 lines=697 text=376a79a458ea83bfe788a008ca200d89 numbers=20 sum=10 abs=10 weighted=13
+grammars/analyses/conservation-acceleration.eg:expand exit=0 lines=288 text=ea6e094749a5da7c04553f84d498403d numbers=37 sum=42.4 abs=42.4 weighted=67.68700006
+grammars/analyses/conservation-acceleration.eg:expand-with-tree exit=0 lines=288 text=ea6e094749a5da7c04553f84d498403d numbers=37 sum=42.4 abs=42.4 weighted=67.68700006
+grammars/analyses/dnds-classes.eg:expand exit=0 lines=3848 text=da5735d36136ffda6eaca371734b2377 numbers=117 sum=105.7499977 abs=105.7499977 weighted=159.8222699
+grammars/analyses/dnds-classes.eg:expand-with-tree exit=0 lines=3848 text=da5735d36136ffda6eaca371734b2377 numbers=117 sum=105.7500006 abs=105.7500006 weighted=159.8219817
+grammars/analyses/dnds-m0.eg:expand exit=0 lines=725 text=9ca6a50b638a444c5a0c2e1cf68f8eab numbers=68 sum=35.99999766 abs=35.99999766 weighted=65.98533644
+grammars/analyses/dnds-m0.eg:expand-with-tree exit=0 lines=725 text=9ca6a50b638a444c5a0c2e1cf68f8eab numbers=68 sum=36.00000058 abs=36.00000058 weighted=66.05549259
+grammars/analyses/lineage-acceleration.eg:expand exit=1
+grammars/analyses/lineage-acceleration.eg:expand-with-tree exit=0 lines=373 text=c9e93740ac9b7c1df582b3d5f10c0d2b numbers=54 sum=38.3000002 abs=38.3000002 weighted=53.98739255
+grammars/analyses/neutral-hky85.eg:expand exit=0 lines=97 text=5231e5ef3c7eac077a67eea1dbb0c830 numbers=10 sum=7.000000001 abs=7.000000001 weighted=9.14700006
+grammars/analyses/neutral-hky85.eg:expand-with-tree exit=0 lines=97 text=5231e5ef3c7eac077a67eea1dbb0c830 numbers=10 sum=7.000000001 abs=7.000000001 weighted=9.14700006
 grammars/ancestral_codon_bias.eg:expand exit=1
 grammars/ancestral_codon_bias.eg:expand-with-tree exit=0 lines=25093 text=53f544086a137365ec839387fe73bb2e numbers=396 sum=18 abs=18 weighted=23.25827206
 grammars/ancestral_gc.eg:expand exit=1
@@ -103,8 +113,8 @@ grammars/prot4.eg:expand exit=0 lines=1985 text=c3cca508f036fe5ff7c67df6e86aa3e8
 grammars/prot4.eg:expand-with-tree exit=0 lines=1985 text=c3cca508f036fe5ff7c67df6e86aa3e8 numbers=1868 sum=73.36096985 abs=73.36096985 weighted=107.0735354
 grammars/protein_alphabet.eg:expand exit=0 lines=11 text=8351ce5afac1dc0ae2acf6edb80b30bc numbers=0 sum=0 abs=0 weighted=0
 grammars/protein_alphabet.eg:expand-with-tree exit=0 lines=11 text=8351ce5afac1dc0ae2acf6edb80b30bc numbers=0 sum=0 abs=0 weighted=0
-grammars/rescaled_branch_phylohmm.eg:expand exit=0 lines=117 text=d6ecfdbe3bb6488ee0ab8b97eefec741 numbers=12 sum=7.1 abs=7.1 weighted=8.905882353
-grammars/rescaled_branch_phylohmm.eg:expand-with-tree exit=0 lines=267 text=00807754e5393a73f8e1a3dce599ac25 numbers=84 sum=37.242871 abs=37.242871 weighted=54.14875824
+grammars/rescaled_branch_phylohmm.eg:expand exit=0 lines=118 text=301c6300a6c86e994c3039c5ec38df16 numbers=13 sum=8.1 abs=8.1 weighted=10.32352941
+grammars/rescaled_branch_phylohmm.eg:expand-with-tree exit=0 lines=268 text=d4477c985331c149e2ac2b4628640e54 numbers=85 sum=278.099999 abs=278.099999 weighted=413.3794104
 grammars/rev.eg:expand exit=0 lines=70 text=3d6fde15c760dee648852c1567349069 numbers=20 sum=5.12 abs=5.12 weighted=5.861764706
 grammars/rev.eg:expand-with-tree exit=0 lines=70 text=3d6fde15c760dee648852c1567349069 numbers=20 sum=5.12 abs=5.12 weighted=5.861764706
 grammars/rfam.eg:expand exit=0 lines=361 text=a54cdd3d40be37e18c2485ea19d61233 numbers=281 sum=54.87132988 abs=54.87132988 weighted=78.8181355

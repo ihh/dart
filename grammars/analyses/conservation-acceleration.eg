@@ -1,0 +1,183 @@
+;; Conserved and accelerated regions: a phylo-HMM in the manner of
+;; PhastCons, with rate classes on both sides of the neutral rate.
+;;
+;; Model
+;;   A hidden Markov model along the alignment whose states are rate
+;;   classes. In class k every column evolves by the neutral HKY85 model
+;;   with all rates multiplied by rho_k:
+;;     transversion i -> j   rate  rho_k * mu * pi_j
+;;     transition   i -> j   rate  rho_k * mu * kappa * pi_j
+;;   The classes are numbered from the slowest; class NEUTRAL has rho = 1,
+;;   the classes before it (rho < 1) are "conserved" and the classes after
+;;   it (rho > 1) "accelerated". The default classes are
+;;     class  1    2    3    4    5
+;;     rho    0.1  0.3  1    3    10
+;;   The first column's class is drawn from q1..qK; after each column the
+;;   class is kept with probability "stay", or redrawn from q1..qK (which
+;;   may give the same class again) with probability "jump". The number of
+;;   columns is geometric (pEnd).
+;;
+;; Use (two stages)
+;;   1. Train the neutral model, grammars/analyses/neutral-hky85.eg, on the
+;;      alignment (or on its neutral sites), and copy the trained
+;;      piA piC piG piT kappa mu into the &define lines below.
+;;   2. Train this grammar (which trains q1..qK, stay/jump and pEnd; the
+;;      neutral model and the class rates are fixed) and annotate:
+;;        xrate -g conservation-acceleration.eg -t trained.eg \
+;;              -wig tracks.wig ALIGNMENT.stk > annotated.stk
+;;      Leave out -t to annotate with the transition probabilities as given.
+;;   To train the class rates as well, move rho values other than the
+;;   neutral class's from the const-rate block to a rate block. They are
+;;   then free to cross 1, so check the trained values before reading the
+;;   wiggles as conserved and accelerated.
+;;
+;; Parameters
+;;   Fixed (const):  piA piC piG piT kappa mu  (the neutral model)
+;;                   rho1 .. rhoK             (class rates)
+;;   Trained by -t:  q1 .. qK                 (class frequencies)
+;;                   stay jump                (class persistence: mean
+;;                                             segment length of class k is
+;;                                             1 / (jump (1 - qk)))
+;;                   pEnd pCont               (alignment length)
+;;
+;; Outputs
+;;   Annotation row  #=GC RATE   the most likely (CYK) class of each
+;;                               column: '1' .. 'K' (1 = slowest; with the
+;;                               defaults 1-2 conserved, 3 neutral, 4-5
+;;                               accelerated)
+;;   Wiggle  Conserved     posterior probability of the classes with rho < 1
+;;   Wiggle  Accelerated   posterior probability of the classes with rho > 1
+;;   Wiggle  MeanRate      posterior mean of rho
+;;   (wiggles go to #=GF WIG lines, or to the file given with -wig; their
+;;   values are accurate to about 0.1%)
+;;
+;; Alphabet: DNA (a c g t; u is read as t; IUPAC codes are ambiguities).
+;; Needs a tree (#=GF NH); add -nj -obl to estimate one.
+
+;; ---- The parts an analysis fills in ----
+
+;; The neutral model: trained values from neutral-hky85.eg
+(&define PI_A 0.25)
+(&define PI_C 0.25)
+(&define PI_G 0.25)
+(&define PI_T 0.25)
+(&define KAPPA 2)
+(&define MU 1)
+
+;; The number of classes, and which one is neutral. The class rates
+;; themselves are in the const-rate block of the grammar (rho1 .. rhoK).
+(&define CLASSES 5)
+(&define NEUTRAL 3)
+
+;; Starting values of the transition probabilities
+(&define STAY 0.98)
+(&define EXPECTED_LENGTH 1000)
+
+(grammar
+ (name ConservationAcceleration)
+ (parametric)
+
+ ;; The neutral model
+ (const-pgroup
+  ((piA PI_A) (piC PI_C) (piG PI_G) (piT PI_T)))
+ (const-rate
+  (kappa KAPPA)
+  (mu MU))
+
+ ;; Class rates, slowest first: rho_NEUTRAL must be 1
+ (const-rate
+  (rho1 0.1)
+  (rho2 0.3)
+  (rho3 1)
+  (rho4 3)
+  (rho5 10))
+
+ ;; Class frequencies, persistence and length
+ (pgroup
+  ((q1 0.05) (q2 0.15) (q3 0.6) (q4 0.15) (q5 0.05))
+  ((stay STAY) (jump (&sub 1 STAY)))
+  ((pEnd (&div 1 (&sum EXPECTED_LENGTH 1))) (pCont (&sub 1 (&div 1 (&sum EXPECTED_LENGTH 1))))))
+
+ ;; Wiggle tracks
+ (wiggle
+  (name Conserved)
+  (&foreach-integer
+   CLASS (1 CLASSES)
+   (component (terminal (&cat X CLASS)) (weight (&if (&lt CLASS NEUTRAL) 1 0)))))
+ (wiggle
+  (name Accelerated)
+  (&foreach-integer
+   CLASS (1 CLASSES)
+   (component (terminal (&cat X CLASS)) (weight (&if (&gt CLASS NEUTRAL) 1 0)))))
+ (wiggle
+  (name MeanRate)
+  (&foreach-integer
+   CLASS (1 CLASSES)
+   (component (terminal (&cat X CLASS)) (weight (&cat rho CLASS)))))
+
+ (transform (from (START)) (to ()) (prob pEnd))
+
+ (&foreach-integer
+  CLASS (1 CLASSES)
+
+  ;; The substitution model of class CLASS
+  (chain
+   (update-policy parametric)
+   (terminal ((&cat X CLASS)))
+   (initial (state (a)) (prob piA))
+   (initial (state (c)) (prob piC))
+   (initial (state (g)) (prob piG))
+   (initial (state (t)) (prob piT))
+   ;; transversions
+   (mutate (from (a)) (to (c)) (rate (&cat rho CLASS) * mu * piC))
+   (mutate (from (a)) (to (t)) (rate (&cat rho CLASS) * mu * piT))
+   (mutate (from (c)) (to (a)) (rate (&cat rho CLASS) * mu * piA))
+   (mutate (from (c)) (to (g)) (rate (&cat rho CLASS) * mu * piG))
+   (mutate (from (g)) (to (c)) (rate (&cat rho CLASS) * mu * piC))
+   (mutate (from (g)) (to (t)) (rate (&cat rho CLASS) * mu * piT))
+   (mutate (from (t)) (to (a)) (rate (&cat rho CLASS) * mu * piA))
+   (mutate (from (t)) (to (g)) (rate (&cat rho CLASS) * mu * piG))
+   ;; transitions
+   (mutate (from (a)) (to (g)) (rate (&cat rho CLASS) * mu * kappa * piG))
+   (mutate (from (c)) (to (t)) (rate (&cat rho CLASS) * mu * kappa * piT))
+   (mutate (from (g)) (to (a)) (rate (&cat rho CLASS) * mu * kappa * piA))
+   (mutate (from (t)) (to (c)) (rate (&cat rho CLASS) * mu * kappa * piC)))
+
+  ;; Emit a column in class CLASS
+  (transform
+   (from (START)) (to ((&cat S CLASS)))
+   (prob pCont * (&cat q CLASS)))
+  (transform
+   (from ((&cat S CLASS))) (to ((&cat X CLASS) (&cat S CLASS *)))
+   (annotate (row RATE) (column (&cat X CLASS)) (label (&chr (&sum CLASS (&ord 0))))))
+
+  ;; Then stop, stay in the class, or jump
+  (transform (from ((&cat S CLASS *))) (to ()) (prob pEnd))
+  (&foreach-integer
+   DEST (1 CLASSES)
+   (transform
+    (from ((&cat S CLASS *))) (to ((&cat S DEST)))
+    (prob (&if (&eq CLASS DEST)
+	       (pCont * (stay + jump * (&cat q DEST)))
+	       (pCont * jump * (&cat q DEST)))))))
+ )  ;; end grammar
+
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (extend (to n) (from a) (from c) (from g) (from t))
+ (extend (to x) (from a) (from c) (from g) (from t))
+ (extend (to u) (from t))
+ (extend (to r) (from a) (from g))
+ (extend (to y) (from c) (from t))
+ (extend (to m) (from a) (from c))
+ (extend (to k) (from g) (from t))
+ (extend (to s) (from c) (from g))
+ (extend (to w) (from a) (from t))
+ (extend (to h) (from a) (from c) (from t))
+ (extend (to b) (from c) (from g) (from t))
+ (extend (to v) (from a) (from c) (from g))
+ (extend (to d) (from a) (from g) (from t))
+ (wildcard *)
+ )  ;; end alphabet DNA

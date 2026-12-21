@@ -72,6 +72,26 @@
  (check "xrate-NY-alphgram" (map car (xrate-NY-alphgram)) '(alphabet grammar))
  (check "NY grammar is valid" (map car (xrate-validate-grammar (xrate-NY-alphgram))) '(grammar alphabet))
 
+ ;; empirical codon frequencies
+ (define (codon-freq freqs codon) (cadr (assoc codon freqs)))
+ (check "codon frequencies without an alignment"
+        (map (lambda (method) (codon-freq (xrate-codon-frequencies #f method) '(a t g))) '(F61 F3x4)) '(1/61 1/61))
+ ;; complete sense codons: atg atg aaa gaa (the stop, the gapped and the
+ ;; ambiguous codons and the incomplete last codon are skipped; u is t)
+ (define codon-alignment (stockholm-from-string "# STOCKHOLM 1.0\nx ATGaaataa--a\ny auganganagaa\n//\n"))
+ (check "F61 codon frequencies" (map (lambda (c) (codon-freq (xrate-codon-frequencies codon-alignment 'F61) c)) '((a t g) (a a a) (c c c)))
+        '(3/65 2/65 1/65))
+ ;; F3x4, with pseudocounts: position 1 a4 c1 g2 t1, position 2 a3 c1 g1 t3,
+ ;; position 3 a3 c1 g3 t1; the stop codons take 9 + 9 + 3 of the 512
+ (check "F3x4 codon frequencies" (map (lambda (c) (codon-freq (xrate-codon-frequencies codon-alignment 'F3x4) c)) '((a t g) (c c c)))
+        '(36/491 1/491))
+ (check "codon frequencies sum to 1" (apply + (map cadr (xrate-codon-frequencies codon-alignment 'F3x4))) 1)
+ (check-error "codon frequency method" (xrate-codon-frequencies codon-alignment 'F1x4) "METHOD must be F61 or F3x4")
+ (check "xrate-codon-frequency-params"
+        (let ((block (xrate-codon-frequency-params 'const-pgroup 'pi_ (xrate-codon-frequencies #f 'F61))))
+          (list (car block) (length (cadr block)) (car (cadr block))))
+        (list 'const-pgroup 61 (list 'pi_aaa (exact->inexact 1/61))))
+
  (check-summary))
 
 (&include tests/scheme/minimal.eg)

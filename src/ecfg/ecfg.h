@@ -88,6 +88,13 @@ struct ECFG_matrix_set : ECFG_enum
   void eval_funcs (PScores& pscores);  // prepare parametric chains
   bool all_chains_use_default_alphabet() const;  // true if chain_uses_default_alphabet is true for all chains
   bool has_hybrid_chains() const;  // true if any models are lineage-dependent
+
+  // lineage_chain_index(c,tree,stock,warn)[n] is the index of the chain used by chain c on the branch above node n
+  // (and, at the root, for the initial distribution): c itself if c is not a hybrid chain; otherwise the component
+  // selected by the node's #=GS annotation. The implicit annotations (?, =NODE, :NODE) are computed from the tree,
+  // and others are read from stock (if stock is null, they are missing). Unnamed nodes, and named nodes whose label
+  // selects no component, get the first component; for the latter, a warning is printed if warn is true.
+  vector<int> lineage_chain_index (int chain_idx, const PHYLIP_tree& tree, const Stockholm* stock, bool warn) const;
 };
 
 // state type info for an emit state of an Evolutionary CFG
@@ -463,14 +470,23 @@ struct ECFG_auto_envelope : ECFG_envelope {
 };
 
 // class to sample a multiple alignment, given a tree
+// The constructor samples a parse tree from the grammar (choosing each nonterminal's rules in proportion to their
+// probabilities, which therefore need not sum to 1), rejecting parse trees with fewer than min_len or more than
+// max_len columns (max_len < 0: no maximum) until one is accepted, then samples each emitted column's states down the
+// tree. The rows are the tree's named leaves, and also its named internal nodes if want_ancestors is true. The #=GC
+// rows hold the annotations of the emitting nonterminals, and #=GF NH the tree.
 struct ECFG_simulation : Stockade, Grammar_state_enum
 {
   // data
   const ECFG_scores& ecfg;
-  ECFG_counts counts;
+  ECFG_counts counts;  // transition counts of the parse tree, and substitution counts of the chains
+  int parse_trees_sampled;  // number of parse trees sampled, including the rejected ones
 
   // constructor
-  ECFG_simulation (const ECFG_scores& ecfg, const PHYLIP_tree& tree);
+  // max_parse_trees is the number of parse trees to sample before giving up (with an exception)
+  ECFG_simulation (const ECFG_scores& ecfg, const PHYLIP_tree& tree,
+		   int min_len = 0, int max_len = -1, bool want_ancestors = true,
+		   int max_parse_trees = 1000000);
 
   // method to add the chain counts into the alignment as a #=GF field
   void add_counts_to_stockade();

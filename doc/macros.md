@@ -91,7 +91,7 @@ A definition is not scoped. It takes effect when the preprocessor reaches it and
 - A top-level `&define` applies to the whole file, including forms before it. Top-level definitions are the safest kind.
 - A `&define` nested inside a list applies only to the parts of the file the preprocessor has not yet entered. For example, `(test (a (b Y)) (c (&define Y blue)) (d Y))` expands to `(test (a (b Y)) (c) (d blue))`.
 - A name cannot usefully be redefined. The second `&define` of a name is itself rewritten by the first, so `(&define X 1) (&define X 2) (test X 1)` gives `(test 2 2)`.
-- Definitions also apply inside Scheme blocks, so a defined name should not be reused as a Scheme variable.
+- Definitions also apply inside Scheme blocks, so a defined name should not be reused as a Scheme variable. A quoted symbol such as `'X` is read as the single atom `'X`, so it is not replaced: to use a defined name as a Scheme symbol, write `(quote X)`.
 
 `&define` is static substitution only. For anything that needs computation, use [functions](#functions) or a [Scheme block](#scheme-blocks).
 

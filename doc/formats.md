@@ -264,16 +264,16 @@ name as the chromosome and one value per alignment column:
 
 ```text
 track type=wiggle_0 name=Conservation
-fixedStep chrom=Alignment1 start=0 step=1
+fixedStep chrom=Alignment1 start=1 step=1
 7.57177
 7.70891
 ...
 ```
 
 Without `-wig FILE` these lines are written into the alignment as
-`#=GF WIG` lines. With it they go to `FILE`; for an input with several
-alignments, the file holds only the tracks of the last one.
+`#=GF WIG` lines. With it they go to `FILE`, which holds the tracks of
+every alignment and grammar, in turn.
 
-Note that `xrate` writes `start=0`, but `fixedStep` coordinates count from
-1 in the UCSC specification; add 1 before loading a track into a genome
-browser.
+The first value is for column 1 (`start=1`), as in the UCSC specification.
+Versions of `xrate` before December 2026 wrote `start=0` for the same
+values, and wrote only the last alignment's tracks to a `-wig` file.

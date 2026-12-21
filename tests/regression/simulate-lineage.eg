@@ -1,0 +1,52 @@
+;; A grammar for testing the simulator (--simulate) with hybrid chains, whose
+;; components are selected by the implicit #=GS tags =NODE (the branch above
+;; NODE) and :NODE (the subtree rooted at NODE, including the branch above it).
+;; Chain STILL has no substitutions and chain FAST a high rate. In columns
+;; labelled h, only human can differ from the other rows; in columns labelled
+;; m, only mr, mouse and rat can differ from root, hc, human and chimp.
+(grammar
+ (name SimulateLineage)
+ (parametric)
+ (update-rules 0)
+ (const-rate (fast 10))
+ (const-pgroup ((pa .25) (pc .25) (pg .25) (pt .25)))
+
+ (chain
+  (update-policy parametric)
+  (terminal (STILL))
+  (&foreach-token TOK (initial (state (TOK)) (prob (&cat p TOK)))))
+
+ (chain
+  (update-policy parametric)
+  (terminal (FAST))
+  (&foreach-token TOK (initial (state (TOK)) (prob (&cat p TOK))))
+  (&foreach-token
+   SRC
+   (&foreach-token
+    DEST
+    (&if (&eq SRC DEST) () (mutate (from (SRC)) (to (DEST)) (rate fast * (&cat p DEST)))))))
+
+ (hybrid-chain
+  (terminal (HUMAN))
+  (row =human)
+  (components ((label 0) (terminal (STILL))) ((label 1) (terminal (FAST)))))
+
+ (hybrid-chain
+  (terminal (MR))
+  (row :mr)
+  (components ((label 0) (terminal (STILL))) ((label 1) (terminal (FAST)))))
+
+ (transform (from (START)) (to (H)) (prob .5))
+ (transform (from (START)) (to (M)) (prob .5))
+ (transform (from (H)) (to (HUMAN H*)) (annotate (row BRANCH) (column HUMAN) (label h)))
+ (transform (from (M)) (to (MR M*)) (annotate (row BRANCH) (column MR) (label m)))
+ (transform (from (H*)) (to (START)) (prob .95))
+ (transform (from (H*)) (to ()) (prob .05))
+ (transform (from (M*)) (to (START)) (prob .95))
+ (transform (from (M*)) (to ()) (prob .05)))
+
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (wildcard *))

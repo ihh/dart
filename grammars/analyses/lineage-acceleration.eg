@@ -1,0 +1,216 @@
+;; Lineage-specific acceleration: a phylo-HMM in the manner of DLESS
+;; (Siepel et al. 2006), for finding regions that are conserved on most of
+;; the tree but evolve faster on one branch (or in one clade).
+;;
+;; Model
+;;   A hidden Markov model along the alignment, with these states:
+;;     CONSERVED         every branch at rate rho_conserved
+;;     NEUTRAL           every branch at rate rho_neutral (1, the rate of
+;;                       the neutral model, before training)
+;;     ACCEL_NODE        (one state for each named non-root node NODE) the
+;;                       branch leading to NODE at rate rho_accelerated,
+;;                       every other branch at rate rho_conserved. With
+;;                       SELECT set to ':' below, the whole clade below NODE
+;;                       (including the branch leading to it) is accelerated
+;;                       instead of the one branch.
+;;   Each rate multiplies a neutral HKY85 model:
+;;     transversion i -> j   rate  rho * mu * pi_j
+;;     transition   i -> j   rate  rho * mu * kappa * pi_j
+;;   The first column's state is drawn from q_C (CONSERVED), q_N (NEUTRAL)
+;;   and q_A_NODE (ACCEL_NODE: QA divided equally between the branches); after
+;;   each column the state is kept with probability "stay", or redrawn from
+;;   the same distribution with probability "jump". The number of columns is
+;;   geometric (pEnd). The grammar is generated from the alignment's tree
+;;   (#=GF NH), with tree macros; every node of the tree should be named
+;;   (trees estimated by xrate are), because &BRANCHES counts unnamed nodes,
+;;   which get no state. There are B + 2 states for B branches.
+;;
+;; Use (two stages)
+;;   1. Train the neutral model, grammars/analyses/neutral-hky85.eg, on the
+;;      alignment (or on its neutral sites), and copy the trained
+;;      piA piC piG piT kappa mu into the &define lines below.
+;;   2. Train this grammar (the three rates, the state frequencies,
+;;      stay/jump and pEnd; the neutral model is fixed) and annotate:
+;;        xrate -g lineage-acceleration.eg -t trained.eg \
+;;              -wig tracks.wig ALIGNMENT.stk > annotated.stk
+;;   The rates are trained because a neutral model trained on the whole
+;;   alignment is biased by its conserved columns (its mu is too low), and
+;;   fixed rates then misclassify them; check that the trained
+;;   rho_accelerated is larger than rho_conserved before reading the
+;;   results. To fix the rates, move them to a const-rate block. For
+;;   lineage-specific slowing down instead (a region neutral elsewhere but
+;;   conserved on one lineage), make RHO_ACCELERATED smaller than
+;;   RHO_CONSERVED.
+;;
+;; Parameters
+;;   Fixed (const):  piA piC piG piT kappa mu    (the neutral model)
+;;   Trained by -t:  rho_conserved rho_neutral   (rates relative to the
+;;                   rho_accelerated              neutral model, starting at
+;;                                                RHO_CONSERVED, 1 and
+;;                                                RHO_ACCELERATED)
+;;                   q_C q_N q_A_NODE ...        (state frequencies)
+;;                   stay jump                   (state persistence)
+;;                   pEnd pCont                  (alignment length)
+;;
+;; Outputs
+;;   Annotation row  #=GC CLASS        the most likely (CYK) state of each
+;;                                     column: 'c' conserved, 'n' neutral,
+;;                                     'a' accelerated on some branch
+;;   Annotation rows #=GC ACC_NODE     (one for each branch) '1' where the
+;;                                     most likely state is ACCEL_NODE, '.'
+;;                                     elsewhere
+;;   Wiggle  Conserved      posterior probability of CONSERVED
+;;   Wiggle  Accelerated    posterior probability of acceleration on any
+;;                          branch
+;;   Wiggle  ACC_NODE       (one for each branch) posterior probability of
+;;                          ACCEL_NODE
+;;   (wiggles go to #=GF WIG lines, or to the file given with -wig; their
+;;   values are accurate to about 0.1%)
+;;
+;; Alphabet: DNA (a c g t; u is read as t; IUPAC codes are ambiguities).
+;; Needs a tree with named nodes (#=GF NH); add -nj -obl to estimate one,
+;; and give a grammar without tree macros, such as neutral-hky85.eg, for
+;; the estimation with -e.
+
+;; ---- The parts an analysis fills in ----
+
+;; The neutral model: trained values from neutral-hky85.eg
+(&define PI_A 0.25)
+(&define PI_C 0.25)
+(&define PI_G 0.25)
+(&define PI_T 0.25)
+(&define KAPPA 2)
+(&define MU 1)
+
+;; Starting values of the rates, relative to the neutral model
+(&define RHO_CONSERVED 0.3)
+(&define RHO_ACCELERATED 3)
+
+;; = to accelerate one branch in each ACCEL state, : for a whole clade
+(&define SELECT =)
+
+;; Starting values of the state frequencies (QC + QN + QA = 1) and of the
+;; transition probabilities
+(&define QC 0.4)
+(&define QN 0.5)
+(&define QA 0.1)
+(&define STAY 0.98)
+(&define EXPECTED_LENGTH 1000)
+
+(grammar
+ (name LineageAcceleration)
+ (parametric)
+
+ ;; The neutral model
+ (const-pgroup
+  ((piA PI_A) (piC PI_C) (piG PI_G) (piT PI_T)))
+ (const-rate
+  (kappa KAPPA)
+  (mu MU))
+
+ ;; Rates
+ (rate
+  (rho_conserved RHO_CONSERVED)
+  (rho_neutral 1)
+  (rho_accelerated RHO_ACCELERATED))
+
+ ;; State frequencies, persistence and length
+ (pgroup
+  ((q_C QC) (q_N QN) (&foreach-branch NODE ((&cat q_A_ NODE) (&div QA &BRANCHES))))
+  ((stay STAY) (jump (&sub 1 STAY)))
+  ((pEnd (&div 1 (&sum EXPECTED_LENGTH 1))) (pCont (&sub 1 (&div 1 (&sum EXPECTED_LENGTH 1))))))
+
+ ;; Wiggle tracks
+ (wiggle (name Conserved) (nonterminal S_C))
+ (wiggle
+  (name Accelerated)
+  (&foreach-branch NODE (component (nonterminal (&cat S_A_ NODE)) (weight 1))))
+ (&foreach-branch
+  NODE
+  (wiggle (name (&cat ACC_ NODE)) (nonterminal (&cat S_A_ NODE))))
+
+ ;; The substitution models: XC (conserved), XN (neutral), XA (accelerated)
+ (&foreach
+  TYPE (conserved neutral accelerated)
+  (chain
+   (update-policy parametric)
+   (terminal ((&cat X (&if (&eq TYPE conserved) C (&if (&eq TYPE neutral) N A)))))
+   (initial (state (a)) (prob piA))
+   (initial (state (c)) (prob piC))
+   (initial (state (g)) (prob piG))
+   (initial (state (t)) (prob piT))
+   ;; transversions
+   (mutate (from (a)) (to (c)) (rate (&cat rho_ TYPE) * mu * piC))
+   (mutate (from (a)) (to (t)) (rate (&cat rho_ TYPE) * mu * piT))
+   (mutate (from (c)) (to (a)) (rate (&cat rho_ TYPE) * mu * piA))
+   (mutate (from (c)) (to (g)) (rate (&cat rho_ TYPE) * mu * piG))
+   (mutate (from (g)) (to (c)) (rate (&cat rho_ TYPE) * mu * piC))
+   (mutate (from (g)) (to (t)) (rate (&cat rho_ TYPE) * mu * piT))
+   (mutate (from (t)) (to (a)) (rate (&cat rho_ TYPE) * mu * piA))
+   (mutate (from (t)) (to (g)) (rate (&cat rho_ TYPE) * mu * piG))
+   ;; transitions
+   (mutate (from (a)) (to (g)) (rate (&cat rho_ TYPE) * mu * kappa * piG))
+   (mutate (from (c)) (to (t)) (rate (&cat rho_ TYPE) * mu * kappa * piT))
+   (mutate (from (g)) (to (a)) (rate (&cat rho_ TYPE) * mu * kappa * piA))
+   (mutate (from (t)) (to (c)) (rate (&cat rho_ TYPE) * mu * kappa * piC))))
+
+ ;; For each branch, a hybrid chain: accelerated on the branch (or clade),
+ ;; conserved elsewhere
+ (&foreach-branch
+  NODE
+  (hybrid-chain
+   (terminal ((&cat H_ NODE)))
+   (row (&cat SELECT NODE))
+   (components
+    ((label 0) (terminal (XC)))
+    ((label 1) (terminal (XA))))))
+
+ ;; The states: S_C (CONSERVED), S_N (NEUTRAL) and S_A_NODE (ACCEL_NODE),
+ ;; with frequencies q_C, q_N and q_A_NODE
+ (transform
+  (from (S_C)) (to (XC S_C*))
+  (annotate (row CLASS) (column XC) (label c)))
+ (transform
+  (from (S_N)) (to (XN S_N*))
+  (annotate (row CLASS) (column XN) (label n)))
+ (&foreach-branch
+  NODE
+  (transform
+   (from ((&cat S_A_ NODE))) (to ((&cat H_ NODE) (&cat S_A_ NODE *)))
+   (annotate (row CLASS) (column (&cat H_ NODE)) (label a))
+   (annotate (row (&cat ACC_ NODE)) (column (&cat H_ NODE)) (label 1))))
+
+ ;; Start, stop, stay or jump. The states are named S_ followed by a
+ ;; suffix (C, N or A_NODE), and their frequencies q_ followed by the same
+ ;; suffix.
+ (transform (from (START)) (to ()) (prob pEnd))
+ (&foreach
+  SRC (C N (&foreach-branch NODE (&cat A_ NODE)))
+  (transform (from (START)) (to ((&cat S_ SRC))) (prob pCont * (&cat q_ SRC)))
+  (transform (from ((&cat S_ SRC *))) (to ()) (prob pEnd))
+  (&foreach
+   DEST (C N (&foreach-branch NODE (&cat A_ NODE)))
+   (transform
+    (from ((&cat S_ SRC *))) (to ((&cat S_ DEST)))
+    (prob pCont * (&if (&eq SRC DEST) (stay + jump * (&cat q_ DEST)) (jump * (&cat q_ DEST)))))))
+ )  ;; end grammar
+
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (extend (to n) (from a) (from c) (from g) (from t))
+ (extend (to x) (from a) (from c) (from g) (from t))
+ (extend (to u) (from t))
+ (extend (to r) (from a) (from g))
+ (extend (to y) (from c) (from t))
+ (extend (to m) (from a) (from c))
+ (extend (to k) (from g) (from t))
+ (extend (to s) (from c) (from g))
+ (extend (to w) (from a) (from t))
+ (extend (to h) (from a) (from c) (from t))
+ (extend (to b) (from c) (from g) (from t))
+ (extend (to v) (from a) (from c) (from g))
+ (extend (to d) (from a) (from g) (from t))
+ (wildcard *)
+ )  ;; end alphabet DNA

@@ -1,0 +1,121 @@
+;; dN/dS for a whole coding sequence: the Nielsen-Yang codon model M0,
+;; with omega = dN/dS on nonsynonymous changes (the usual convention, as in
+;; PAML).
+;;
+;; Model
+;;   Each codon column evolves by a continuous-time Markov chain on the 61
+;;   sense codons of the standard genetic code. Codons that differ at one
+;;   position substitute at rate
+;;     Rs * pi_j            synonymous transversion
+;;     Rs * kappa * pi_j    synonymous transition
+;;     Rn * pi_j            nonsynonymous transversion
+;;     Rn * kappa * pi_j    nonsynonymous transition
+;;   and codons that differ at more than one position do not substitute.
+;;   This is M0 with omega = Rn / Rs, written with a separate synonymous and
+;;   nonsynonymous rate instead of an overall rate times omega, because
+;;   xrate's EM updates all rate parameters at once and oscillates when a
+;;   rate is the product of three of them (mu * kappa * omega). The tree's
+;;   branch lengths are not trained, so Rs and Rn absorb their scale.
+;;   Stop codons are not states. The number of codons is geometric (pEnd).
+;;   Note that grammars/ny_phylohmm.eg and the Scheme library function
+;;   xrate-NY-grammar put their omega on synonymous changes instead.
+;;
+;; Parameters (trained by EM with -t)
+;;   Rs Rn               synonymous and nonsynonymous rates:
+;;                       omega (dN/dS) = Rn / Rs
+;;   kappa               transition/transversion rate ratio
+;;   pi_aaa .. pi_ttt    codon frequencies (F61: a free frequency for each of
+;;                       the 61 sense codons), also the root distribution
+;;   pEnd pCont          alignment length
+;;
+;; The null model (omega = 1)
+;;   Set NULL_MODEL to 1 below: nonsynonymous changes then have rate Rs too,
+;;   and there is no Rn. Train both versions on the same alignment. Twice
+;;   the difference of their log-likelihoods in nats (xrate reports bits:
+;;   multiply the difference in bits by 2 ln 2 = 1.386) is the
+;;   likelihood-ratio statistic, approximately chi-squared with one degree
+;;   of freedom (3.84 at p = 0.05).
+;;
+;; Outputs
+;;   The trained grammar (-t FILE): Rs, Rn, kappa and the codon
+;;   frequencies. With -s, the log-likelihood (in bits) as the line
+;;   #=GF SC_sum_DNDS_M0 of the output alignment. No annotation rows or
+;;   wiggles.
+;;
+;; Recommended options
+;;   xrate -g dnds-m0.eg -t trained.eg -mi 1e-5 -s CODING.stk > scored.stk
+;;   and the same with NULL_MODEL 1. EM converges slowly (about 15 rounds
+;;   from the default starting values); xrate's default stopping rule
+;;   (-mi 0.001) can stop it several bits short of the maximum, which
+;;   matters for the likelihood-ratio test. The alignment must be in frame,
+;;   with a multiple of 3 columns, starting at the first position of a
+;;   codon, and must have a tree (#=GF NH). A gap in a codon is missing
+;;   data (the codon is summed over the bases it could be); an ambiguous
+;;   base (n, r, y ...) is a mixture of the bases it stands for. Stop codons
+;;   are not states, so a stop codon in a sequence makes the likelihood
+;;   (nearly) zero: replace stop codons with gaps first.
+;;
+;; Alphabet: DNA (a c g t; u is read as t; IUPAC codes are ambiguities).
+
+;; ---- The parts an analysis fills in ----
+(&define NULL_MODEL 0)     ;; 1 for the null model (omega = 1)
+;; Codon frequencies: F3x4 or F61, counted in the (first) alignment, and
+;; fixed (const-pgroup) or trained from there (pgroup)
+(&define CODON_FREQUENCIES F3x4)
+(&define FREQUENCY_BLOCK const-pgroup)
+;; Starting values. RS 20 suits a tree whose branch lengths are in
+;; substitutions per nucleotide.
+(&define RS 20)
+(&define OMEGA 0.5)
+(&define KAPPA 2)
+(&define EXPECTED_LENGTH 300)  ;; number of codons
+
+(&scheme-discard
+ (load-from-path "xrate-stdlib.scm")
+ ;; The rate of substitution from codon src to codon dest
+ (define (dnds-rate src dest)
+   (if (any-one-mismatch? src dest)
+       (append (if (or (synonymous? src dest) (= NULL_MODEL 1)) '(Rs) '(Rn))
+	       (if (transition? src dest) '(* kappa) '())
+	       (list '* (xrate-codon-param 'pi_ dest)))
+       #f)))
+
+(grammar
+ (name DNDS_M0)
+ (parametric)
+
+ (&scheme (xrate-codon-frequency-params (quote FREQUENCY_BLOCK) 'pi_ (xrate-codon-frequencies alignment (quote CODON_FREQUENCIES))))
+ (&if NULL_MODEL
+      (rate (kappa KAPPA) (Rs RS))
+      (rate (kappa KAPPA) (Rs RS) (Rn (&mul RS OMEGA))))
+ (pgroup
+  ((pEnd (&div 1 (&sum EXPECTED_LENGTH 1))) (pCont (&sub 1 (&div 1 (&sum EXPECTED_LENGTH 1))))))
+
+ (transform (from (START)) (to ()) (prob pEnd))
+ (transform (from (START)) (to (CODON)) (prob pCont))
+ (transform (from (CODON)) (to (C1 C2 C3 CODON*)))
+ (transform (from (CODON*)) (to ()) (prob pEnd))
+ (transform (from (CODON*)) (to (CODON)) (prob pCont))
+
+ (&scheme (xrate-codon-chain '(C1 C2 C3) (lambda (codon) (xrate-codon-param 'pi_ codon)) dnds-rate))
+ )  ;; end grammar
+
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (extend (to n) (from a) (from c) (from g) (from t))
+ (extend (to x) (from a) (from c) (from g) (from t))
+ (extend (to u) (from t))
+ (extend (to r) (from a) (from g))
+ (extend (to y) (from c) (from t))
+ (extend (to m) (from a) (from c))
+ (extend (to k) (from g) (from t))
+ (extend (to s) (from c) (from g))
+ (extend (to w) (from a) (from t))
+ (extend (to h) (from a) (from c) (from t))
+ (extend (to b) (from c) (from g) (from t))
+ (extend (to v) (from a) (from c) (from g))
+ (extend (to d) (from a) (from g) (from t))
+ (wildcard *)
+ )  ;; end alphabet DNA

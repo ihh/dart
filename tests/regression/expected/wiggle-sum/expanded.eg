@@ -1,0 +1,130 @@
+;; Grammar WiggleSum
+;;
+(grammar
+ (name WiggleSum)
+ (parametric)
+ (update-rates 1)
+ (update-rules 1)
+
+ ;; Wiggle tracks
+
+ (wiggle (name Slow)
+  (component (nonterm SLOW) (term X_SLOW) (weight 1)))
+
+ (wiggle (name Triple)
+  (component (nonterm SLOW) (term X_SLOW) (weight 1 + 2)))
+
+ (wiggle (name Mean)
+  (component (nonterm SLOW) (term X_SLOW) (weight slow))
+  (component (nonterm FAST) (term X_FAST) (weight fast)))
+
+ ;; Nonterminal declarations and modifiers
+
+ (nonterm (name START))
+ (nonterm (name SLOW))
+ (nonterm (name FAST))
+
+ ;; Transformation rules for grammar symbols
+
+ ;; Nonterminal START
+ ;;
+ (transform (from (START)) (to (SLOW)) (prob 0.5))
+ (transform (from (START)) (to (FAST)) (prob 0.5))
+
+ ;; Nonterminal SLOW
+ ;;
+ (transform (from (SLOW)) (to (X_SLOW SLOW*)) (gaps-ok)
+  (annotate (row RATE) (column X_SLOW) (label s)))
+ (transform (from (SLOW*)) (to ()) (prob 1))
+ (transform (from (SLOW*)) (to (SLOW)) (prob stay))
+ (transform (from (SLOW*)) (to (FAST)) (prob leave))
+
+ ;; Nonterminal FAST
+ ;;
+ (transform (from (FAST)) (to (X_FAST FAST*)) (gaps-ok)
+  (annotate (row RATE) (column X_FAST) (label f)))
+ (transform (from (FAST*)) (to ()) (prob 1))
+ (transform (from (FAST*)) (to (SLOW)) (prob leave))
+ (transform (from (FAST*)) (to (FAST)) (prob stay))
+
+ ;; Probability and rate parameters
+
+ (const-pgroup
+  ((pa 0.25)
+   (pc 0.25)
+   (pg 0.25)
+   (pt 0.25))
+  ((stay 0.9)
+   (leave 0.1))
+  )  ;; end const-pgroup
+
+ (const-rate
+  (slow 0.2)
+  (fast 2)
+  )  ;; end const-rate
+
+ ;; Markov chain substitution models
+
+ (chain
+  (update-policy parametric)
+  (term (X_SLOW))
+
+  ;; initial probability distribution
+  (initial (state (a)) (prob pa))
+  (initial (state (c)) (prob pc))
+  (initial (state (g)) (prob pg))
+  (initial (state (t)) (prob pt))
+
+  ;; mutation rates
+  (mutate (from (a)) (to (c)) (rate slow * pc))
+  (mutate (from (a)) (to (g)) (rate slow * pg))
+  (mutate (from (a)) (to (t)) (rate slow * pt))
+  (mutate (from (c)) (to (a)) (rate slow * pa))
+  (mutate (from (c)) (to (g)) (rate slow * pg))
+  (mutate (from (c)) (to (t)) (rate slow * pt))
+  (mutate (from (g)) (to (a)) (rate slow * pa))
+  (mutate (from (g)) (to (c)) (rate slow * pc))
+  (mutate (from (g)) (to (t)) (rate slow * pt))
+  (mutate (from (t)) (to (a)) (rate slow * pa))
+  (mutate (from (t)) (to (c)) (rate slow * pc))
+  (mutate (from (t)) (to (g)) (rate slow * pg))
+ )  ;; end chain X_SLOW
+
+ (chain
+  (update-policy parametric)
+  (term (X_FAST))
+
+  ;; initial probability distribution
+  (initial (state (a)) (prob pa))
+  (initial (state (c)) (prob pc))
+  (initial (state (g)) (prob pg))
+  (initial (state (t)) (prob pt))
+
+  ;; mutation rates
+  (mutate (from (a)) (to (c)) (rate fast * pc))
+  (mutate (from (a)) (to (g)) (rate fast * pg))
+  (mutate (from (a)) (to (t)) (rate fast * pt))
+  (mutate (from (c)) (to (a)) (rate fast * pa))
+  (mutate (from (c)) (to (g)) (rate fast * pg))
+  (mutate (from (c)) (to (t)) (rate fast * pt))
+  (mutate (from (g)) (to (a)) (rate fast * pa))
+  (mutate (from (g)) (to (c)) (rate fast * pc))
+  (mutate (from (g)) (to (t)) (rate fast * pt))
+  (mutate (from (t)) (to (a)) (rate fast * pa))
+  (mutate (from (t)) (to (c)) (rate fast * pc))
+  (mutate (from (t)) (to (g)) (rate fast * pg))
+ )  ;; end chain X_FAST
+
+)  ;; end grammar WiggleSum
+
+;; Alphabet DNA
+;;
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (extend (to u) (from t))
+ (extend (to n) (from a) (from c) (from g) (from t))
+ (wildcard *)
+)  ;; end alphabet DNA
+

@@ -286,6 +286,8 @@ especially codon models. The main ones:
 | `(xrate-chain TOKENS INITFUN MUTFUN)` | a substitution chain over `TOKENS`, with initial probabilities `(INITFUN x)` and rates `(MUTFUN x y)` (pairs with a zero, `#f` or empty rate are left out) |
 | `(xrate-codon-chain INITFUN MUTFUN)` | the same over the 61 sense codons |
 | `(xrate-NY-grammar)`, `(xrate-NY-alphgram)` | the Nielsen-Yang codon model, as a grammar (and, for the second, with its alphabet) |
+| `(xrate-codon-frequencies ALIGNMENT METHOD)` | empirical codon frequencies: a list of `(CODON FREQUENCY)` for the 61 sense codons, counted from the complete sense codons (no gap, ambiguity or stop) at columns 1, 4, 7 ... of every row of `ALIGNMENT`. `METHOD` is `'F61` (the frequency of each codon) or `'F3x4` (products of the base frequencies at each codon position, normalized over the sense codons), each with a pseudocount of 1. Uniform (1/61) if `ALIGNMENT` is `#f` or has no complete codons |
+| `(xrate-codon-frequency-params BLOCK PREFIX FREQUENCIES)` | a parameter block of codon frequencies, `(BLOCK ((PREFIXaaa F) ...))`, from such a list; `BLOCK` is `'pgroup` (trained) or `'const-pgroup` (fixed) |
 | `xrate-dna-alphabet` | a DNA alphabet form |
 | `all-codons`, `all-sense-codons`, `all-stop-codons` | lists of codons, each a list such as `(a t g)` |
 | `(translation CODON)` | the amino acid encoded (standard genetic code), or `!` for a stop codon |
@@ -306,6 +308,13 @@ In the Nielsen-Yang model built by this library, `omega` multiplies the
 rates of *synonymous* changes, not nonsynonymous ones as in the usual
 parameterization (`grammars/ny_phylohmm.eg` does the same). So the
 conventional dN/dS ratio is `1/omega` here.
+`grammars/analyses/dnds-m0.eg` builds the conventional model with
+`xrate-codon-chain` and its own rate function, and fixes the codon
+frequencies at their empirical values with `xrate-codon-frequencies`:
+
+```scheme
+ (&scheme (xrate-codon-frequency-params 'const-pgroup 'pi_ (xrate-codon-frequencies alignment 'F3x4)))
+```
 
 `tests/scheme/stdlib.eg` checks the library.
 

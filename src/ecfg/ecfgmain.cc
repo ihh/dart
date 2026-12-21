@@ -188,6 +188,16 @@ void ECFG_main::init_opts (const char* desc)
   opts.add ("arpp -ancrec-postprob", ancrec_postprob = false, "report posterior probabilties of alternate reconstructions on CYK parse tree");
   opts.add ("marp -min-ancrec-prob", min_ancrec_postprob = .01, "minimum probability to report for --ancrec-postprob option");
 
+  opts.newline();
+  opts.print_title ("Simulation");
+
+  opts.add ("sim -simulate", simulate_tree_filename = "", "simulate alignments from the grammar along the Newick tree in this file, write them, and stop (no input alignments are read)", false);
+  opts.add ("simn -sim-count", simulate_count = 1, "number of alignments to simulate");
+  opts.add ("simmin -sim-min-length", simulate_min_len = 0, "minimum number of columns of a simulated alignment (shorter parse trees are rejected and sampled again)");
+  opts.add ("simmax -sim-max-length", simulate_max_len = -1, "maximum number of columns of a simulated alignment (longer parse trees are rejected and sampled again)", false);
+  opts.add ("simanc -sim-ancestors", simulate_ancestors = false, "include the sequences of the tree's named internal nodes in simulated alignments");
+  opts.add ("simcounts -sim-counts", simulate_counts = false, "add the transition and substitution counts of each simulation as #=GF " EG_CHAIN_COUNTS " lines");
+
 }
 
 void ECFG_main::annotate_loglike (Stockholm& stock, const char* tag, const sstring& ecfg_name, Loge loglike) const
@@ -580,6 +590,9 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
       created_gff_stream = true;
     }
 
+  // wiggle file stream (opened when the first track is written, so that it holds the tracks of every alignment and grammar)
+  ofstream* wiggle_stream = 0;
+
   // annotation loop over alignments
   for (int n_align = 0; n_align < align_db.size(); n_align++)
     {
@@ -795,8 +808,13 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 	    {
 	      if (wiggle_filename.size())
 		{
-		  ofstream wiggle_file (wiggle_filename.c_str());
-		  ecfg.make_wiggle (wiggle_file, env, *inout_mx, align_id.c_str());
+		  if (!wiggle_stream)
+		    {
+		      wiggle_stream = new ofstream (wiggle_filename.c_str());
+		      if (!*wiggle_stream)
+			THROWEXPR ("Couldn't open wiggle file '" << wiggle_filename << "'");
+		    }
+		  ecfg.make_wiggle (*wiggle_stream, env, *inout_mx, align_id.c_str());
 		}
 	      else
 		{
@@ -833,10 +851,14 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 
     } // end of annotation loop over alignments
   
-  // close the GFF stream
+  // close the GFF and wiggle streams
   if (created_gff_stream) {
     delete gff_stream;
     gff_stream = 0;
+  }
+  if (wiggle_stream) {
+    delete wiggle_stream;
+    wiggle_stream = 0;
   }
 }
 
@@ -857,6 +879,11 @@ bool ECFG_main::unattached_rows() const
 void ECFG_main::run_xrate (ostream& alignment_output_stream)
 {
   parse_opts();
+  if (simulate_tree_filename.size())
+    {
+      run_simulation (alignment_output_stream);
+      return;
+    }
   read_alignments();
   estimate_trees();
   read_grammars();
@@ -874,6 +901,63 @@ void ECFG_main::run_xrate (ostream& alignment_output_stream)
   // void return value
   // annotated alignments written to alignment_output_stream
   // trained grammars & GFF annotations written to files
+}
+
+void ECFG_main::run_simulation (ostream& alignment_output_stream)
+{
+  if (opts.args.size())
+    THROWEXPR ("With --simulate, no alignments are read; remove the alignment filename(s) from the command line");
+  if (train.size() || training_log_filename.size())
+    THROWEXPR ("--simulate cannot be combined with training");
+  if (simulate_max_len >= 0 && simulate_max_len < simulate_min_len)
+    THROWEXPR ("The maximum length of simulated alignments (" << simulate_max_len << ") is less than the minimum (" << simulate_min_len << ")");
+
+  // read the tree
+  ifstream tree_in (simulate_tree_filename.c_str());
+  if (!tree_in)
+    THROWEXPR ("Couldn't open tree file '" << simulate_tree_filename << "'");
+  PHYLIP_tree tree;
+  tree.read (tree_in);
+  if (tree.nodes() == 0)
+    THROWEXPR ("Couldn't read a Newick tree from '" << simulate_tree_filename << "'");
+  for (int n = 0; n < tree.nodes(); ++n)
+    if (tree.is_leaf (n) && tree.node_name[n].size() == 0)
+      THROWEXPR ("The tree in '" << simulate_tree_filename << "' has a leaf without a name");
+
+  // make an alignment with no columns, with a row for each leaf, and the tree as its #=GF NH line,
+  // so that the grammar's tree macros are expanded for this tree
+  simulate_tree_stockade = Stockade();
+  for (int n = 0; n < tree.nodes(); ++n)
+    if (tree.is_leaf (n))
+      {
+	Named_profile np;
+	np.name = tree.node_name[n];
+	simulate_tree_stockade.add_np (np);
+      }
+  sstring tree_string;
+  tree.write (tree_string, 0);
+  tree_string.chomp();
+  simulate_tree_stockade.align.add_gf_annot (sstring (Stockholm_New_Hampshire_tag), tree_string);
+  read_alignments (simulate_tree_stockade.align);
+  if (missing_trees())
+    THROWEXPR ("Couldn't use the tree in '" << simulate_tree_filename << "'");
+
+  // read the grammar
+  read_grammars();
+  if (grammar.size() > 1)
+    CLOGERR << "Warning: the grammar file contains " << grammar.size() << " grammars; simulating from the first, '" << grammar[0]->name << "'\n";
+
+  // simulate
+  const PHYLIP_tree& sim_tree = align_db.tree_align[0]->tree;
+  for (int n = 0; n < simulate_count; ++n)
+    {
+      ECFG_simulation sim (*grammar[0], sim_tree, simulate_min_len, simulate_max_len, simulate_ancestors);
+      CTAG(6,XRATE) << "Simulated alignment " << n+1 << " of " << simulate_count << ": " << sim.align.columns() << " columns ("
+		    << sim.parse_trees_sampled << " parse tree" << (sim.parse_trees_sampled == 1 ? "" : "s") << " sampled)\n";
+      if (simulate_counts)
+	sim.add_counts_to_stockade();
+      sim.align.write_Stockholm (alignment_output_stream);
+    }
 }
 
 Stockholm& ECFG_main::run_tree_estimation (Stockholm& stock, Sequence_database& stock_seq_db, SExpr& grammar_alphabet_sexpr)

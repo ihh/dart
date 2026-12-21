@@ -1061,6 +1061,17 @@ ECFG_scores* ECFG_builder::init_ecfg (const Alphabet& alph, SExpr& grammar_sexpr
 
 	  const PFunc weight = wiggle_weight_sexpr ? init_pfunc(sym2pvar,*wiggle_weight_sexpr,1) : PFunc(1.);
 
+	  // components that refer to the same nonterminal and emitted pseudoterminal add up
+	  auto add_component_weight = [&] (int state, int emit_pos)
+	    {
+	      const ECFG_wiggle_track::Nonterminal_position key (state, emit_pos);
+	      ECFG_wiggle_track::Component_weight_map::iterator cw_iter = wig.component_weight.find (key);
+	      if (cw_iter == wig.component_weight.end())
+		wig.component_weight[key] = weight;
+	      else
+		cw_iter->second += weight;
+	    };
+
 	  int nonterm_index = -1;
 	  if (wiggle_nonterm_sexpr != 0)
 	    {
@@ -1099,13 +1110,13 @@ ECFG_scores* ECFG_builder::init_ecfg (const Alphabet& alph, SExpr& grammar_sexpr
 	      const int emit_pos = find (pos2term.begin(), pos2term.end(), term_index) - pos2term.begin();
 	      if (emit_pos < info.l_context || emit_pos > info.l_context + info.l_emit + info.r_emit)
 		THROWEXPR ("In '" << **wiggle_component_sexpr << "': context pseudoterminals cannot be used for wiggle annotations");
-	      wig.component_weight[ECFG_wiggle_track::Nonterminal_position(nonterm_index,emit_pos)] = weight;
+	      add_component_weight (nonterm_index, emit_pos);
 	    }
 	  else if (wiggle_nonterm_sexpr != 0)
 	    {
 	      const ECFG_state_info& info = ecfg->state_info[nonterm_index];
 	      for (int emit_pos = info.l_context; emit_pos < info.l_context + info.emit_size(); ++emit_pos)
-		wig.component_weight[ECFG_wiggle_track::Nonterminal_position(nonterm_index,emit_pos)] = weight;
+		add_component_weight (nonterm_index, emit_pos);
 	    }
 	  else if (wiggle_term_sexpr != 0)
 	    {
@@ -1118,7 +1129,7 @@ ECFG_scores* ECFG_builder::init_ecfg (const Alphabet& alph, SExpr& grammar_sexpr
 		    const int emit_pos = find (pos2term.begin(), pos2term.end(), term_index) - pos2term.begin();
 		    if (emit_pos >= info.l_context && emit_pos < info.l_context + info.l_emit + info.r_emit)
 		      {
-			wig.component_weight[ECFG_wiggle_track::Nonterminal_position(state,emit_pos)] = weight;
+			add_component_weight (state, emit_pos);
 			found_emit_term = true;
 		      }
 		    else
@@ -1604,6 +1615,8 @@ void ECFG_builder::ecfg2stream (ostream& out, const Alphabet& alph, const ECFG_s
 	      for_const_contents (ECFG_state_info::ECFG_state_annotation, info.annot, row_annot)
 		{
 		  const sstring& row = row_annot->first;
+		  if (row_annot->second.empty())
+		    continue;  // no labels for this row: (annotate (row ROW)) could not be read back
 		  if (row_annot->second.size() == 1 && row_annot->second.begin()->second.is_one()) {
 		    // deterministic
 		    const sstring& label = row_annot->second.begin()->first;

@@ -101,6 +101,13 @@ xrate -g GRAMMAR.eg -t TRAINED.eg -noa ALIGNMENTS.stk  # train
 If no grammar is given with `-g`, the built-in preset named by `-p` is used
 (default `rev`).
 
+`xrate` can also simulate alignments from a grammar, along a given tree,
+instead of reading any (see [Simulating alignments](#simulating-alignments)):
+
+```sh
+xrate -g GRAMMAR.eg -sim TREE.nh -rndseed 1 > SIMULATED.stk           # simulate
+```
+
 ## Sequence of operations
 
 When `xrate` runs, it performs these steps in order:
@@ -141,6 +148,10 @@ When `xrate` runs, it performs these steps in order:
      `-ar`/`-arpp` or a wiggle track needs posterior probabilities;
    - the Inside algorithm gives the total likelihood if `-s` was given;
    - the alignment is printed, with its tree, scores and annotations.
+
+With `-sim` (`--simulate`), none of this happens: `xrate` reads the tree,
+loads the grammar (expanding its tree macros for that tree), writes the
+simulated alignments, and stops.
 
 ## Built-in presets
 
@@ -213,7 +224,7 @@ xrate -g grammars/conservation_phylohmm.eg tests/data/tree.stk
 #=GF SC_max_ConservationPhyloHMM -152.791 bits
 #=GF SC_sum_ConservationPhyloHMM -147.218 bits
 #=GF WIG                         track type=wiggle_0 name=Conservation
-#=GF WIG                         fixedStep chrom=Alignment1 start=0 step=1
+#=GF WIG                         fixedStep chrom=Alignment1 start=1 step=1
 #=GF WIG                         7.57177
 ...
 human                            acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
@@ -495,6 +506,71 @@ here. Grammars that use tree- or alignment-dependent macros (such as
 
 With `-p`, `-x` writes out the preset.
 
+### Simulating alignments
+
+`-sim TREEFILE` (`--simulate`) generates alignments from the grammar along the
+Newick tree in `TREEFILE` and writes them in Stockholm format, without reading
+any alignment. The simulator samples a parse tree from the grammar, then
+evolves the state of each emitted column (or pair of columns, or codon) down
+the tree, from the chain's initial distribution at the root, by sampling
+substitution events in continuous time. The output has a row for each leaf of
+the tree (and, with `-simanc`, for each named internal node), the tree as a
+`#=GF NH` line, and the grammar's annotation of each column (its `annotate`
+labels) as `#=GC` rows: the true annotation, for testing methods that predict
+it.
+
+```sh
+xrate -g tests/simulation/sim1.eg -sim tests/data/tree4.nh -rndseed 3 -simmin 20 -simmax 30
+```
+
+```text
+# STOCKHOLM 1.0
+#=GF NH ((human:0.1000000000,chimp:0.1200000000)hc:0.0500000000,(mouse:0.3000000000,rat:0.2800000000)mr:0.0700000000)root;
+human   ccacgtgggctcaatcatttttg
+chimp   tcacgtgggcttaatccttttag
+mouse   ccacatgggataataactacttc
+rat     ccccttgggttgactccactggg
+//
+```
+
+The same seed (`-rndseed`) gives the same alignment, natively and in the
+[WebAssembly](WebAssembly.md) build. The grammar's tree macros
+(`&foreach-branch` and so on) are expanded for the given tree, so
+lineage-specific grammars can be simulated from.
+
+The length of a simulated alignment is that of the sampled parse tree, which
+depends on the probabilities of the rules that end the parse. `-simmin N`
+and `-simmax N` reject parse trees with fewer than `N` or more than `N`
+columns, and sample again until one is accepted (up to a million times). This
+samples from the grammar's distribution conditioned on the length. Rejection
+is efficient when the length range is likely under the grammar: for a
+phylo-HMM, give the end of the parse a probability of about 1/*L* for
+alignments of about *L* columns (with `-simmin L -simmax L`, about *e* × *L*
+parse trees are sampled, which takes a fraction of a second for a few
+thousand columns).
+
+Each nonterminal's rules are chosen in proportion to their probabilities,
+which therefore need not sum to 1; but the probabilities must make sense as a
+generative model. In particular, grammars written for annotation often give
+the end of the parse probability 1 (as `(transform (from (S*)) (to ()) (prob 1))`
+in [grammars/conservation_phylohmm.eg](../grammars/conservation_phylohmm.eg)),
+which ends the alignment after a column or two; write the probabilities
+explicitly for simulation.
+
+Limits of the simulator:
+
+- Emissions with context pseudoterminals (context-dependent models such as
+  [grammars/dinuc.eg](../grammars/dinuc.eg)) cannot be simulated.
+- Hybrid chains are simulated if they are selected by the implicit `#=GS`
+  tags `?`, `=NODE` or `:NODE` (see [grammar format](grammar-format.md)); a
+  hybrid chain selected by any other tag uses its first component on every
+  branch, with a warning.
+- The length constraints of nonterminals (`minlen`, `maxlen`, `infix`) are
+  ignored, and so is the annotation of non-emitting `sum-from` nonterminals.
+- Alignments have no gaps, unless the alphabet has a gap character as a
+  token.
+- If the grammar file holds several grammars, the first is used.
+
 ## Option reference
 
 This reference follows the sections of `xrate -h`. Each option is listed with
@@ -603,6 +679,17 @@ the Beagle library and only prints a warning.
 | `-arpp`, `--ancrec-postprob` | Report the posterior probabilities of alternative reconstructions (`#=GS NODE ancrec_CYK_MAP_PP`). |
 | `-marp`, `--min-ancrec-prob` *x* | Smallest probability reported by `-arpp` (default 0.01). |
 
+### Simulation
+
+| Option | Meaning |
+|---|---|
+| `-sim`, `--simulate` *file* | Simulate alignments from the grammar along the Newick tree in *file*, write them to standard output, and stop; no alignments are read. See [Simulating alignments](#simulating-alignments). |
+| `-simn`, `--sim-count` *n* | Number of alignments to simulate (default 1). |
+| `-simmin`, `--sim-min-length` *n* | Minimum number of columns: shorter parse trees are rejected and sampled again (default 0). |
+| `-simmax`, `--sim-max-length` *n* | Maximum number of columns: longer parse trees are rejected and sampled again (default: no limit). |
+| `-simanc`, `--sim-ancestors` | Include the sequences of the tree's named internal nodes. |
+| `-simcounts`, `--sim-counts` | Add the substitution counts and wait times of each simulated chain (the true values of the expected counts that training estimates) as `#=GF expected-chain-counts` lines. |
+
 ## Logging
 
 `xrate` has a detailed logging system. Every message has a numeric level and
@@ -700,8 +787,6 @@ These are features of the current version that can surprise:
 - `-gff` fails with "GFF filename specified, but no GFF annotations in
   grammar" unless the grammar declares `gff` output, even when `-c` or `-pp`
   produce GFF lines.
-- With `-wig FILE` and several alignments, the file holds only the wiggle
-  tracks of the last alignment.
 - The `aa`–`aa4` presets give different likelihoods from the same grammars
   written out with `-x` and loaded with `-g`, and their training can be
   unstable. Writing the preset to a file with `-x` and loading it with `-g` is

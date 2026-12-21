@@ -270,3 +270,81 @@
 (define xrate-NY-alphgram
   (lambda ()
     (list xrate-dna-alphabet (xrate-NY-grammar))))
+
+;; Empirical codon frequencies of an alignment, for the equilibrium
+;; distribution of a codon model.
+;; (xrate-codon-frequencies ALIGNMENT METHOD) returns a list of (CODON FREQUENCY)
+;; for the 61 sense codons, in the order of (all-sense-codons), counting the
+;; codons of every row of ALIGNMENT that start at columns 1, 4, 7 ... and are
+;; complete sense codons (no gap, ambiguous base or stop); u counts as t, and
+;; case is ignored. METHOD is
+;;   'F61   the frequency of each codon, with a pseudocount of 1 for each
+;;   'F3x4  the product of the frequencies of its three bases at their codon
+;;          positions, with a pseudocount of 1 for each base and position,
+;;          normalized over the sense codons
+;; With no alignment (ALIGNMENT is #f), or no complete codons, every sense
+;; codon has frequency 1/61.
+(define xrate-codon-frequencies
+  (lambda (alignment method)
+    (let* ((bases '(a c g t))
+	   (codons (all-sense-codons))
+	   (rows (if alignment (map caddr (cddr (stockholm-unpack alignment))) '()))
+	   ;; base index (a=0 c=1 g=2 t=3) of a character, or #f
+	   (index-of (lambda (c)
+		       (let ((d (char-downcase c)))
+			 (cond ((char=? d #\a) 0) ((char=? d #\c) 1) ((char=? d #\g) 2)
+			       ((or (char=? d #\t) (char=? d #\u)) 3) (else #f)))))
+	   (base-index (lambda (base) (- 4 (length (memq base bases)))))
+	   (codon-index (lambda (codon)
+			  (+ (* 16 (base-index (car codon))) (* 4 (base-index (cadr codon))) (base-index (caddr codon)))))
+	   (sense? (let ((sense (make-vector 64 #f)))
+		     (for-each (lambda (codon) (vector-set! sense (codon-index codon) #t)) codons)
+		     (lambda (i) (vector-ref sense i))))
+	   ;; counts of the complete sense codons, indexed by 16 b1 + 4 b2 + b3
+	   (counts (make-vector 64 0))
+	   (total 0))
+      (for-each
+       (lambda (row)
+	 (let loop ((i 0))
+	   (if (<= (+ i 3) (string-length row))
+	       (let ((b1 (index-of (string-ref row i)))
+		     (b2 (index-of (string-ref row (+ i 1))))
+		     (b3 (index-of (string-ref row (+ i 2)))))
+		 (if (and b1 b2 b3 (sense? (+ (* 16 b1) (* 4 b2) b3)))
+		     (let ((k (+ (* 16 b1) (* 4 b2) b3)))
+		       (vector-set! counts k (+ 1 (vector-ref counts k)))
+		       (set! total (+ total 1))))
+		 (loop (+ i 3))))))
+       rows)
+      (let* ((normalize (lambda (weights)
+			  (let ((sum (apply + weights)))
+			    (map (lambda (w) (/ w sum)) weights))))
+	     (weights
+	      (cond ((= total 0) (map (lambda (codon) 1) codons))
+		    ((eq? method 'F61)
+		     (map (lambda (codon) (+ 1 (vector-ref counts (codon-index codon)))) codons))
+		    ((eq? method 'F3x4)
+		     ;; base counts at each codon position, with a pseudocount of 1
+		     (let ((position-counts (vector (make-vector 4 1) (make-vector 4 1) (make-vector 4 1))))
+		       (do ((k 0 (+ k 1))) ((= k 64))
+			 (let ((n (vector-ref counts k))
+			       (b (list (quotient k 16) (modulo (quotient k 4) 4) (modulo k 4))))
+			   (do ((pos 0 (+ pos 1))) ((= pos 3))
+			     (let ((v (vector-ref position-counts pos)))
+			       (vector-set! v (list-ref b pos) (+ n (vector-ref v (list-ref b pos))))))))
+		       (map (lambda (codon)
+			      (* (vector-ref (vector-ref position-counts 0) (base-index (car codon)))
+				 (vector-ref (vector-ref position-counts 1) (base-index (cadr codon)))
+				 (vector-ref (vector-ref position-counts 2) (base-index (caddr codon)))))
+			    codons)))
+		    (else (error "xrate-codon-frequencies: METHOD must be F61 or F3x4" method)))))
+	(map list codons (normalize weights))))))
+
+;; A parameter block of codon frequencies, from a list of (CODON FREQUENCY)
+;; such as xrate-codon-frequencies returns: (BLOCK ((PREFIXaaa F) ...)), where
+;; BLOCK is pgroup (trained) or const-pgroup (fixed).
+(define xrate-codon-frequency-params
+  (lambda (block eqm-prefix freqs)
+    (list block
+	  (map (lambda (cf) (list (xrate-codon-param eqm-prefix (car cf)) (exact->inexact (cadr cf))))
+	       freqs))))

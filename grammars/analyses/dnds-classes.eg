@@ -1,0 +1,187 @@
+;; dN/dS along a coding sequence: a codon phylo-HMM whose states are classes
+;; of omega (dN/dS), for finding regions under purifying or positive
+;; selection.
+;;
+;; Model
+;;   A hidden Markov model along the alignment, one codon at a time, whose
+;;   states are omega classes. In class k each codon column evolves by the
+;;   Nielsen-Yang codon model (as in dnds-m0.eg) with omega = omegak:
+;;     Rs * pi_j                     synonymous transversion
+;;     Rs * kappa * pi_j             synonymous transition
+;;     Rs * omegak * pi_j            nonsynonymous transversion
+;;     Rs * omegak * kappa * pi_j    nonsynonymous transition
+;;   for codons that differ at one position (61 sense codons, standard
+;;   genetic code). The synonymous rate Rs, kappa and the codon frequencies
+;;   are shared by all classes. The default classes are
+;;     class   1     2    3    4    5    6
+;;     omega   0.05  0.2  0.5  1    2    5
+;;   The first codon's class is drawn from q1..qK; after each codon the
+;;   class is kept with probability "stay", or redrawn from q1..qK (which
+;;   may give the same class again) with probability "jump". The number of
+;;   codons is geometric (pEnd).
+;;
+;; Use (two stages)
+;;   1. Train dnds-m0.eg on the alignment, and copy its trained Rs and kappa
+;;      into the &define lines below.
+;;   2. Annotate with this grammar, training the class frequencies and
+;;      transition probabilities first if wanted:
+;;        xrate -g dnds-classes.eg -t trained.eg -wig tracks.wig \
+;;              CODING.stk > annotated.stk
+;;      Training is optional: each round costs about 4 times as much as
+;;      annotating, several rounds are usual, and -mr limits them. Leave out
+;;      -t to annotate with the probabilities as given.
+;;
+;; Parameters
+;;   Fixed (const):  Rs kappa            (from dnds-m0.eg)
+;;                   omega1 .. omegaK    (class omegas)
+;;                   pi_aaa .. pi_ttt    (codon frequencies: F3x4 counted in
+;;                                        the alignment, as in dnds-m0.eg)
+;;   Trained by -t:  q1 .. qK            (class frequencies)
+;;                   stay jump           (class persistence: mean segment
+;;                                        length of class k is
+;;                                        1 / (jump (1 - qk)) codons)
+;;                   pEnd pCont          (alignment length)
+;;   To train Rs and kappa as well, move them to a rate block; to train the
+;;   class omegas, move them (they are then free to cross 1, so check them
+;;   before reading the wiggles).
+;;
+;; Outputs
+;;   Annotation row  #=GC OMEGA      the most likely (CYK) class of each
+;;                                   codon, on all three of its columns:
+;;                                   '1' .. 'K' (1 = lowest omega)
+;;   Wiggle  MeanOmega    posterior mean of omega, for each column (the same
+;;                        for the three columns of a codon)
+;;   Wiggle  Positive     posterior probability of the classes with
+;;                        omega > 1 (classes FIRST_POSITIVE .. K)
+;;   (wiggles go to #=GF WIG lines, or to the file given with -wig; their
+;;   values are accurate to about 0.1%)
+;;
+;; Needs an in-frame alignment of a coding sequence, with a multiple of 3
+;; columns, starting at the first position of a codon, and a tree
+;; (#=GF NH). Gaps and stop codons are treated as in dnds-m0.eg (replace
+;; stop codons with gaps first).
+;;
+;; Alphabet: DNA (a c g t; u is read as t; IUPAC codes are ambiguities).
+
+;; ---- The parts an analysis fills in ----
+
+;; The trained synonymous rate and kappa of dnds-m0.eg
+(&define RS 20)
+(&define KAPPA 2)
+
+;; Codon frequencies, as in dnds-m0.eg
+(&define CODON_FREQUENCIES F3x4)
+(&define FREQUENCY_BLOCK const-pgroup)
+
+;; The number of classes, and the first class with omega > 1. The class
+;; omegas themselves are in the const-rate block of the grammar (omega1 ..
+;; omegaK), lowest first.
+(&define CLASSES 6)
+(&define FIRST_POSITIVE 5)
+
+;; Starting values of the transition probabilities
+(&define STAY 0.95)
+(&define EXPECTED_LENGTH 300)  ;; number of codons
+
+(&scheme-discard
+ (load-from-path "xrate-stdlib.scm")
+ ;; The codon chain of class k, whose pseudoterminals are Xk_1 Xk_2 Xk_3
+ (define (omega-class-chain k)
+   (let ((omega (string->symbol (string-append "omega" (number->string k))))
+	 (terminal (lambda (pos) (string->symbol (string-append "X" (number->string k) "_" (number->string pos))))))
+     (xrate-chain
+      (list (terminal 1) (terminal 2) (terminal 3))
+      (all-sense-codons)
+      (lambda (codon) (xrate-codon-param 'pi_ codon))
+      (lambda (src dest)
+	(if (any-one-mismatch? src dest)
+	    (append '(Rs)
+		    (if (synonymous? src dest) '() (list '* omega))
+		    (if (transition? src dest) '(* kappa) '())
+		    (list '* (xrate-codon-param 'pi_ dest)))
+	    #f))))))
+
+(grammar
+ (name DNDS_Classes)
+ (parametric)
+
+ (&scheme (xrate-codon-frequency-params (quote FREQUENCY_BLOCK) 'pi_ (xrate-codon-frequencies alignment (quote CODON_FREQUENCIES))))
+ (const-rate
+  (Rs RS)
+  (kappa KAPPA))
+
+ ;; Class omegas, lowest first
+ (const-rate
+  (omega1 0.05)
+  (omega2 0.2)
+  (omega3 0.5)
+  (omega4 1)
+  (omega5 2)
+  (omega6 5))
+
+ ;; Class frequencies, persistence and length
+ (pgroup
+  ((q1 0.2) (q2 0.3) (q3 0.2) (q4 0.15) (q5 0.1) (q6 0.05))
+  ((stay STAY) (jump (&sub 1 STAY)))
+  ((pEnd (&div 1 (&sum EXPECTED_LENGTH 1))) (pCont (&sub 1 (&div 1 (&sum EXPECTED_LENGTH 1))))))
+
+ ;; Wiggle tracks
+ (wiggle
+  (name MeanOmega)
+  (&foreach-integer
+   CLASS (1 CLASSES)
+   (component (nonterminal (&cat S CLASS)) (weight (&cat omega CLASS)))))
+ (wiggle
+  (name Positive)
+  (&foreach-integer
+   CLASS (1 CLASSES)
+   (component (nonterminal (&cat S CLASS)) (weight (&if (&geq CLASS FIRST_POSITIVE) 1 0)))))
+
+ (transform (from (START)) (to ()) (prob pEnd))
+
+ (&foreach-integer
+  CLASS (1 CLASSES)
+
+  ;; The codon substitution model of class CLASS
+  (&scheme (omega-class-chain CLASS))
+
+  ;; Emit a codon in class CLASS
+  (transform
+   (from (START)) (to ((&cat S CLASS)))
+   (prob pCont * (&cat q CLASS)))
+  (transform
+   (from ((&cat S CLASS))) (to ((&cat X CLASS _1) (&cat X CLASS _2) (&cat X CLASS _3) (&cat S CLASS *)))
+   (annotate (row OMEGA) (column (&cat X CLASS _1)) (label (&chr (&sum CLASS (&ord 0)))))
+   (annotate (row OMEGA) (column (&cat X CLASS _2)) (label (&chr (&sum CLASS (&ord 0)))))
+   (annotate (row OMEGA) (column (&cat X CLASS _3)) (label (&chr (&sum CLASS (&ord 0))))))
+
+  ;; Then stop, stay in the class, or jump
+  (transform (from ((&cat S CLASS *))) (to ()) (prob pEnd))
+  (&foreach-integer
+   DEST (1 CLASSES)
+   (transform
+    (from ((&cat S CLASS *))) (to ((&cat S DEST)))
+    (prob (&if (&eq CLASS DEST)
+	       (pCont * (stay + jump * (&cat q DEST)))
+	       (pCont * jump * (&cat q DEST)))))))
+ )  ;; end grammar
+
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (extend (to n) (from a) (from c) (from g) (from t))
+ (extend (to x) (from a) (from c) (from g) (from t))
+ (extend (to u) (from t))
+ (extend (to r) (from a) (from g))
+ (extend (to y) (from c) (from t))
+ (extend (to m) (from a) (from c))
+ (extend (to k) (from g) (from t))
+ (extend (to s) (from c) (from g))
+ (extend (to w) (from a) (from t))
+ (extend (to h) (from a) (from c) (from t))
+ (extend (to b) (from c) (from g) (from t))
+ (extend (to v) (from a) (from c) (from g))
+ (extend (to d) (from a) (from g) (from t))
+ (wildcard *)
+ )  ;; end alphabet DNA

@@ -1,0 +1,48 @@
+;; A two-state phylo-HMM (slow and fast columns) for testing wiggle tracks.
+;; Slow is the posterior probability of the slow state; Triple, whose
+;; components refer to the same nonterminal and pseudoterminal, must add up
+;; to 3 times Slow; Mean is the posterior mean rate, a weighted sum over the
+;; two states.
+(grammar
+ (name WiggleSum)
+ (parametric)
+ (const-rate (slow .2) (fast 2))
+ (const-pgroup ((pa .25) (pc .25) (pg .25) (pt .25)) ((stay .9) (leave .1)))
+
+ (wiggle (name Slow) (nonterminal SLOW))
+ (wiggle (name Triple)
+  (component (nonterminal SLOW) (weight 1))
+  (component (terminal X_SLOW) (weight 2)))
+ (wiggle (name Mean)
+  (component (nonterminal SLOW) (weight slow))
+  (component (nonterminal FAST) (weight fast)))
+
+ (&foreach
+  CLASS
+  (SLOW FAST)
+  (chain
+   (update-policy parametric)
+   (terminal ((&cat X_ CLASS)))
+   (&foreach-token TOK (initial (state (TOK)) (prob (&cat p TOK))))
+   (&foreach-token
+    SRC
+    (&foreach-token
+     DEST
+     (&if (&eq SRC DEST) () (mutate (from (SRC)) (to (DEST)) (rate (&if (&eq CLASS SLOW) slow fast) * (&cat p DEST)))))))
+  (transform (from (START)) (to (CLASS)) (prob .5))
+  (transform (from (CLASS)) (to ((&cat X_ CLASS) (&cat CLASS *)))
+   (annotate (row RATE) (column (&cat X_ CLASS)) (label (&if (&eq CLASS SLOW) s f))))
+  (transform (from ((&cat CLASS *))) (to ()) (prob 1)))
+
+ (transform (from (SLOW*)) (to (SLOW)) (prob stay))
+ (transform (from (SLOW*)) (to (FAST)) (prob leave))
+ (transform (from (FAST*)) (to (FAST)) (prob stay))
+ (transform (from (FAST*)) (to (SLOW)) (prob leave)))
+
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (extend (to u) (from t))
+ (extend (to n) (from a) (from c) (from g) (from t))
+ (wildcard *))

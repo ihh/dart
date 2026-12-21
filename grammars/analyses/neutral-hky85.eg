@@ -1,0 +1,117 @@
+;; Neutral model for the conserved/accelerated-region analysis
+;; (grammars/analyses/conservation-acceleration.eg): HKY85, trained first.
+;;
+;; Model
+;;   One substitution model for every column (no hidden states): HKY85
+;;   (Hasegawa, Kishino & Yano 1985), written so that its parameters are
+;;   the ones conservation-acceleration.eg takes:
+;;     transversion i -> j   rate  mu * pi_j
+;;     transition   i -> j   rate  mu * kappa * pi_j
+;;   The tree's branch lengths are not trained, so mu absorbs any
+;;   difference between the tree's scale and this alignment's. The expected
+;;   number of substitutions per unit branch length, at equilibrium, is
+;;   mu * (2 kappa (piA piG + piC piT) + 2 (piA + piG) (piC + piT)).
+;;
+;; Parameters (all trained by EM with -t)
+;;   piA piC piG piT   base frequencies (also the root distribution)
+;;   kappa             transition/transversion rate ratio
+;;   mu                neutral substitution rate
+;;   pEnd pCont        geometric length distribution (pEnd = 1 / (expected
+;;                     length + 1)); affects the likelihood, not the
+;;                     parameters above
+;;
+;; Outputs
+;;   The trained grammar (-t FILE): copy piA piC piG piT kappa mu into the
+;;   &define lines at the top of conservation-acceleration.eg. No
+;;   annotation rows or wiggles.
+;;
+;; Recommended options
+;;   xrate -g neutral-hky85.eg -t trained.eg -noa ALIGNMENT.stk
+;;   (the alignment needs a tree, #=GF NH; add -nj -obl to estimate one).
+;;   To train only on neutral sites (for example fourfold-degenerate
+;;   sites), give an alignment of just those columns.
+;;
+;; Alphabet: DNA (a c g t; u is read as t; IUPAC codes are ambiguities).
+
+;; Starting values. Any positive values will do; training replaces them.
+(&define PI_A 0.25)
+(&define PI_C 0.25)
+(&define PI_G 0.25)
+(&define PI_T 0.25)
+(&define KAPPA 2)
+(&define MU 1)
+(&define EXPECTED_LENGTH 1000)
+
+(grammar
+ (name NeutralHKY85)
+ (parametric)
+
+ (pgroup
+  ((piA PI_A) (piC PI_C) (piG PI_G) (piT PI_T))
+  ((pEnd (&div 1 (&sum EXPECTED_LENGTH 1))) (pCont (&sub 1 (&div 1 (&sum EXPECTED_LENGTH 1))))))
+ (rate
+  (kappa KAPPA)
+  (mu MU))
+
+ ;; A geometric number of columns, each emitted by chain X
+ (transform (from (START)) (to (S)) (prob pCont))
+ (transform (from (START)) (to ()) (prob pEnd))
+ (transform (from (S)) (to (X S*)))
+ (transform (from (S*)) (to (S)) (prob pCont))
+ (transform (from (S*)) (to ()) (prob pEnd))
+
+ (chain
+  (terminal (X))
+  (update-policy parametric)
+
+  (initial (state (a)) (prob piA))
+  (initial (state (c)) (prob piC))
+  (initial (state (g)) (prob piG))
+  (initial (state (t)) (prob piT))
+
+  ;; transversions
+  (mutate (from (a)) (to (c)) (rate mu * piC))
+  (mutate (from (a)) (to (t)) (rate mu * piT))
+  (mutate (from (c)) (to (a)) (rate mu * piA))
+  (mutate (from (c)) (to (g)) (rate mu * piG))
+  (mutate (from (g)) (to (c)) (rate mu * piC))
+  (mutate (from (g)) (to (t)) (rate mu * piT))
+  (mutate (from (t)) (to (a)) (rate mu * piA))
+  (mutate (from (t)) (to (g)) (rate mu * piG))
+  ;; transitions
+  (mutate (from (a)) (to (g)) (rate mu * kappa * piG))
+  (mutate (from (c)) (to (t)) (rate mu * kappa * piT))
+  (mutate (from (g)) (to (a)) (rate mu * kappa * piA))
+  (mutate (from (t)) (to (c)) (rate mu * kappa * piC))
+
+  ;; Unobserved substitutions, so that EM estimates the base frequencies
+  ;; without bias (see "Probability parameters and unobserved mutations"
+  ;; in doc/grammar-format.md, and grammars/hky85.eg). With them, every
+  ;; state replaces itself with base j at total rate mu (1 + kappa) pi_j,
+  ;; observed or not. "const" stops them adding counts to mu and kappa.
+  (mutate (from (a)) (to (a)) (rate (piA + piG) * (const mu) + (piA + piC + piT) * (const mu) * (const kappa)))
+  (mutate (from (c)) (to (c)) (rate (piC + piT) * (const mu) + (piA + piC + piG) * (const mu) * (const kappa)))
+  (mutate (from (g)) (to (g)) (rate (piA + piG) * (const mu) + (piC + piG + piT) * (const mu) * (const kappa)))
+  (mutate (from (t)) (to (t)) (rate (piC + piT) * (const mu) + (piA + piG + piT) * (const mu) * (const kappa)))
+  )  ;; end chain X
+ )  ;; end grammar
+
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (extend (to n) (from a) (from c) (from g) (from t))
+ (extend (to x) (from a) (from c) (from g) (from t))
+ (extend (to u) (from t))
+ (extend (to r) (from a) (from g))
+ (extend (to y) (from c) (from t))
+ (extend (to m) (from a) (from c))
+ (extend (to k) (from g) (from t))
+ (extend (to s) (from c) (from g))
+ (extend (to w) (from a) (from t))
+ (extend (to h) (from a) (from c) (from t))
+ (extend (to b) (from c) (from g) (from t))
+ (extend (to v) (from a) (from c) (from g))
+ (extend (to d) (from a) (from g) (from t))
+ (wildcard *)
+ )  ;; end alphabet DNA

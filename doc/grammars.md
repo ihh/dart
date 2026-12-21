@@ -2,10 +2,11 @@
 
 The `grammars/` directory contains example phylo-grammars for `xrate`: point
 substitution models, phylo-HMMs and phylo-SCFGs that annotate alignments,
-lineage-specific and site-specific models, grammars from published papers, and
-the templates and scripts used to generate some of them. Each `.eg` file holds a
+lineage-specific and site-specific models, the grammars of the analyses
+planned for the JBrowse plugin (`analyses/`), grammars from published papers,
+and the templates and scripts used to generate some of them. Each `.eg` file holds a
 grammar and its alphabet, written in the [grammar format](grammar-format.md);
-many use [macros](macros.md) and three use [Scheme](XrateScheme.md). To use a
+many use [macros](macros.md) and five use [Scheme](XrateScheme.md). To use a
 grammar, give it to `xrate` with `-g`:
 
 ```sh
@@ -41,6 +42,7 @@ here.
   - [Genome simulation](#genome-simulation)
 - [Lineage-specific models](#lineage-specific-models)
 - [Site-specific models](#site-specific-models)
+- [Analysis grammars](#analysis-grammars)
 - [Grammars that use Scheme](#grammars-that-use-scheme)
 - [Grammars from published papers](#grammars-from-published-papers)
 - [Templates and generators](#templates-and-generators)
@@ -171,7 +173,8 @@ matrices.
 ### Codon models
 
 See also [nielsen-yang.eg](#grammars-that-use-scheme), which builds a codon
-model in Scheme, the empirical codon models in
+model in Scheme, the dN/dS models [analyses/dnds-m0.eg and
+analyses/dnds-classes.eg](#analysis-grammars), the empirical codon models in
 [kosiol-holmes-goldman-2007/](#grammars-from-published-papers), and the
 lineage-specific codon models in [Lineage-specific models](#lineage-specific-models).
 
@@ -316,6 +319,10 @@ coding regions.
   15:1034–1050 (PhastCons); see also the rate phylo-HMM of Felsenstein and
   Churchill (1996), PMID 8583911.
 
+For conserved and accelerated regions (rate classes on both sides of the
+neutral rate, on a trained HKY85 model), see
+[analyses/conservation-acceleration.eg](#analysis-grammars).
+
 ### RNA secondary structure
 
 The Pfold grammar has nonterminals `S` (start), `L` (loop or stem), `F`
@@ -414,8 +421,13 @@ parameters, `xrate` trains them for that tree.
   instead of `regular_rate`. Annotates one row per branch, `#=GC
   NODE_rescaled` (e.g. `human_rescaled`), with `1` where that branch is
   rescaled; RNA alphabet. Without an alignment it loads, but has no branch
-  states. The probabilities of the transitions from `START` to the branch
-  states are wrong (see [below](#grammars-that-fail-to-load)).
+  states. The transitions out of `START` and out of each state (other than
+  to the end, which have probability 1, as usual for annotation) sum to 1
+  if every node of the tree is named. An earlier version gave the
+  transitions from `START` to the branch states probability 1 + 1/*B*
+  instead of 1/(1 + *B*), and could not end the alignment in the `REGULAR`
+  state. For per-branch posterior probabilities, training, and simulation,
+  use [analyses/lineage-acceleration.eg](#analysis-grammars).
   Reference: Siepel A, Pollard KS, Haussler D (2006), "New methods for
   detecting lineage-specific selection", RECOMB 2006 (DLESS).
 - [ancestral_gc.eg](../grammars/ancestral_gc.eg) — measures GC content along
@@ -455,6 +467,137 @@ model of site-specific residue frequencies: Bruno WJ (1996), Mol Biol Evol
 - [site_specific_protein.eg](../grammars/site_specific_protein.eg) — amino
   acids. Slow to load for long alignments (a 20×20 matrix per column).
 
+## Analysis grammars
+
+The grammars in [analyses/](../grammars/analyses/) are the models of the
+analyses planned for the JBrowse plugin ([../jbrowse/DESIGN.md](../jbrowse/DESIGN.md)).
+They differ from the older grammars in three ways:
+
+- **They are templates.** The parts that an analysis changes (the trained
+  parameters of an earlier stage, the classes, starting values, the null
+  model) are `&define`s at the top of the file, below the line
+  `;; ---- The parts an analysis fills in ----`; a program fills them in by
+  replacing the value in each `(&define NAME VALUE)`. Each file's header
+  comment gives the model, its parameters (fixed and trained), its outputs
+  (annotation rows and their labels, wiggle tracks), the recommended
+  options and the alphabet.
+- **They are generative.** Their rule probabilities are proper
+  probabilities, with a geometric number of columns (`pEnd`, `pCont`), so
+  they can be trained and can also [simulate](xrate.md#simulating-alignments)
+  alignments with their true annotation, which is how they were validated
+  (below). The annotation and the posterior probabilities do not depend on
+  `pEnd`. (Most of the older annotation grammars give their transitions to
+  the end probability 1, which is harmless for annotation but makes the
+  simulator stop after a column or two.)
+- **They are self-contained.** Each includes its alphabet (DNA) and uses
+  only the Scheme library built into `xrate`, so it works from any directory
+  and in the [WebAssembly](WebAssembly.md) build.
+
+| Grammar | Analysis | States | Annotation rows | Wiggle tracks |
+|---|---|---|---|---|
+| [neutral-hky85.eg](../grammars/analyses/neutral-hky85.eg) | the neutral model, trained first for the next two | 1 | none | none |
+| [conservation-acceleration.eg](../grammars/analyses/conservation-acceleration.eg) | conserved and accelerated regions | 5 rate classes | `RATE`: `1`–`5` (slowest first) | `Conserved`, `Accelerated`, `MeanRate` |
+| [lineage-acceleration.eg](../grammars/analyses/lineage-acceleration.eg) | lineage-specific acceleration | *B* + 2 for *B* branches | `CLASS`: `c` `n` `a`; `ACC_NODE` for each branch: `1` | `Conserved`, `Accelerated`, `ACC_NODE` for each branch |
+| [dnds-m0.eg](../grammars/analyses/dnds-m0.eg) | dN/dS of a gene, and the likelihood-ratio test of ω = 1 | 1 (61 codons) | none | none |
+| [dnds-classes.eg](../grammars/analyses/dnds-classes.eg) | dN/dS along a gene | 6 ω classes (61 codons each) | `OMEGA`: `1`–`6` (lowest ω first), on the three columns of each codon | `MeanOmega`, `Positive` |
+
+- **neutral-hky85.eg** — HKY85 for every column: transversions at rate
+  `mu * pi_j`, transitions at `mu * kappa * pi_j`, all trained, with
+  unobserved self-substitutions (as in [hky85.eg](../grammars/hky85.eg)) so
+  that EM estimates the base frequencies without bias. Its trained `piA`
+  ... `piT`, `kappa` and `mu` fill the `&define`s of the next two grammars.
+  `xrate -g neutral-hky85.eg -t neutral.eg -noa ALIGNMENT.stk`.
+- **conservation-acceleration.eg** — a PhastCons-like phylo-HMM whose
+  classes multiply the (fixed) neutral model by ρ = 0.1, 0.3, 1, 3 and 10;
+  class 3 (`NEUTRAL`) is the neutral rate, the classes below it are
+  conserved and those above accelerated. Training (`-t`) estimates the class
+  frequencies `q1`…`q5`, the probability `stay` of keeping a class from one
+  column to the next, and `pEnd`; the ρs are fixed (the header says how to
+  train them). `Conserved` and `Accelerated` are the posterior probabilities
+  of the classes below and above the neutral one, `MeanRate` the posterior
+  mean of ρ. `xrate -g conservation-acceleration.eg -t trained.eg -wig
+  tracks.wig ALIGNMENT.stk`.
+- **lineage-acceleration.eg** — a DLESS-like phylo-HMM with a `CONSERVED`
+  state (every branch at `rho_conserved`), a `NEUTRAL` state
+  (`rho_neutral`), and for each named branch a state in which that branch
+  is at `rho_accelerated` and the others at `rho_conserved` (with `SELECT`
+  set to `:`, the whole clade below the node instead of one branch). The
+  rates, starting at 0.3, 1 and 3 times the neutral model, are trained
+  together with the state frequencies and `stay`: the neutral model trained
+  on a whole alignment is biased by its conserved columns, and fixed rates
+  then misclassify them (on the small validation alignment, the state was
+  right for 46% of columns with fixed rates and 93% with trained rates). Needs a
+  tree with named nodes; it does not load without one. `xrate -g
+  lineage-acceleration.eg -t trained.eg -wig tracks.wig ALIGNMENT.stk`.
+- **dnds-m0.eg** — the Nielsen–Yang codon model M0 with the conventional
+  ω (on nonsynonymous changes), written with a synonymous rate `Rs` and a
+  nonsynonymous rate `Rn` (so ω = `Rn`/`Rs`) and `kappa`; the codon
+  frequencies are F3x4 frequencies counted in the alignment (F61, or
+  training them, are options). With `NULL_MODEL` 1, nonsynonymous changes
+  use `Rs` (ω = 1). For the likelihood-ratio test, train the null model
+  first, then the full model starting from the null model's `Rs` and
+  `kappa` with `OMEGA` 1, so that its likelihood cannot be lower; twice the
+  difference of the log-likelihoods (`-s`, in bits, times ln 2) is
+  compared with χ² on one degree of freedom. Use `-mi 1e-5`: EM converges
+  slowly, and the default stopping rule can stop it several bits short.
+  `xrate -g dnds-m0.eg -t trained.eg -mi 1e-5 -s CODING.stk`.
+- **dnds-classes.eg** — a codon phylo-HMM whose six classes have ω = 0.05,
+  0.2, 0.5, 1, 2 and 5, with `Rs` and `kappa` fixed at the values trained by
+  dnds-m0.eg and the same codon frequencies. `MeanOmega` is the posterior
+  mean of ω at each codon, `Positive` the posterior probability that ω > 1.
+  Training is optional and costly (a round of EM costs about 4 times an
+  annotation); on the validation alignment it did not change the accuracy
+  of the annotation. `xrate -g dnds-classes.eg -wig tracks.wig CODING.stk`.
+
+Three choices in these grammars come from what xrate's EM can do:
+
+- **dN/dS as `Rn`/`Rs`.** xrate updates all the rate parameters of a
+  grammar at once, each from its own expected counts. When a rate is the
+  product of three trained rate parameters (as `mu * kappa * omega` would
+  be), the updates overshoot: on a simulated alignment of 300 codons of 12
+  sequences, that form took 77 rounds, alternately losing and gaining
+  likelihood, and stopped 0.7 bits below the maximum that `Rs`, `Rn` and
+  `kappa` (at most two trained parameters in any rate) reached in 16.
+- **Fixed empirical codon frequencies.** Probability parameters that appear
+  in rates (such as codon frequencies) are estimated from their expected
+  counts alone, without the waiting times, which biases them; the
+  unobserved-substitution device that corrects this for nucleotides
+  (neutral-hky85.eg) would make EM extremely slow for 61 codons. With
+  trained F61 frequencies, and both models trained from the default
+  starting values, an alignment of 500 codons simulated with ω = 1 gave a
+  likelihood-ratio statistic of −39 (the full model's EM had stopped below
+  the null model's likelihood); with fixed F3x4 frequencies, and the full
+  model started from the null model's estimates, it gave 0.14, and the
+  estimate of ω for ω = 0.2 went from 0.223 to 0.203.
+- **Two stages.** The neutral model (or M0) is trained first and then
+  fixed, so that each phylo-HMM trains only its transition probabilities
+  (and, for lineage-acceleration.eg, its three rates).
+
+### Validation by simulation
+
+[../tests/tools/validate-analysis.pl](../tests/tools/validate-analysis.pl)
+simulates alignments from each grammar with known parameters and annotation
+(`xrate --simulate`), runs the analysis as above, and compares. The results
+below are from `tests/tools/validate-analysis.pl --size large all` (seed 1),
+on the 12-species tree [../tests/data/tree12.nh](../tests/data/tree12.nh)
+(total branch length 1.75), with HKY85 (κ = 4, base frequencies 0.3, 0.2,
+0.2, 0.3) as the neutral model and, for codons, `Rs` = 15, κ = 2.5 and
+position-specific base frequencies; the true transition probabilities differ
+from the grammars' starting values. Times are for one core of a 2.3 GHz
+Intel Xeon, native build. The `analyses` test suite runs the same
+validation on smaller alignments (`--size small`).
+
+| Analysis | Alignment | Run time | Recovery |
+|---|---|---|---|
+| conservation-acceleration | 5,000 columns | neutral model 1.1 s; training and annotation 3.7 s (annotation alone 1.4 s) | class of the column right for 94.9% of columns, and conserved/neutral/accelerated for 95.8% (97.1% with the true neutral model; the trained neutral `mu` was 1.44, not 1, because of the non-neutral columns); AUC of `Conserved` for the conserved columns 0.997, of `Accelerated` for the accelerated ones 0.999; mean `MeanRate` in the five classes 0.11, 0.32, 0.95, 2.8, 9.7 |
+| lineage-acceleration | 5,000 columns, 22 branches | neutral model 1.5 s; training and annotation 20 s | state right for 88.3% of columns; of the 993 columns accelerated on one of 15 branches, 79% called accelerated (precision 74%), 78% on the right branch; AUC of `Accelerated` 0.953; trained rates 0.33, 1.1 and 2.9 times the true neutral rate (true 0.3, 1, 3). Acceleration on the shortest branches (0.02–0.03) was not found |
+| dnds-m0 | 500 codons, ω = 0.2, 1, 2 | null model 32–37 s, full model 11–31 s | ω estimated as 0.203, 1.006, 2.163; κ 2.50, 2.51, 2.43; likelihood-ratio statistic 649, 0.14 (p = 0.71), 273 |
+| dnds-classes | 1,000 codons | M0 62 s; annotation alone 6.8 s (training and annotation 102 s) | class right for 96.8% of codons, purifying/neutral/positive for 100%; AUC of `Positive` for the codons with ω > 1 1.000; correlation of log `MeanOmega` with log ω 0.988; mean `MeanOmega` in the classes 0.052, 0.197, 0.47, 1.00, 1.95 (the simulation had no codons in class 6) |
+
+The posterior probabilities in the wiggle tracks are computed in xrate's
+integer log-probability units and are accurate to about 0.1%: a probability
+near 1 can be written as 1.004.
+
 ## Grammars that use Scheme
 
 These grammars compute part of the model with `&scheme` and
@@ -486,6 +629,10 @@ work from any directory.
   `omega_global` and the class transition probabilities are constants.
   Annotates `#=GC OMEGA_BIN` with `0`–`9` and `#=GC FRAME` with `123`. Used by
   the `ny-phylohmm-score` regression test.
+
+[analyses/dnds-m0.eg and analyses/dnds-classes.eg](#analysis-grammars) also
+build their codon models in Scheme, and count their codon frequencies in the
+alignment with `xrate-codon-frequencies`.
 
 ## Grammars from published papers
 
@@ -639,11 +786,10 @@ These grammars load, but not as intended:
 |---|---|---|
 | [kosiol-holmes-goldman-2007/ecm-unrest.eg](../grammars/kosiol-holmes-goldman-2007/ecm-unrest.eg) | No `grammar` block: the chain (lines 10–3606) is at top level, and `xrate` silently ignores it. | Wrap the chain in `(grammar (name EmpiricalCodonModelUnrestricted) ...)` with the four `transform` rules of ecm-rest.eg (lines 17–24 there). |
 | [prot4.eg](../grammars/prot4.eg) | The second grammar, `nullprot` (from line 1568), scores −1.4e100 bits after `prot4` has annotated `State`. | Delete the second grammar, or remove its `annotate` clause. |
-| [rescaled_branch_phylohmm.eg](../grammars/rescaled_branch_phylohmm.eg) | Line 77: the probability of `START -> SCALE_NODE` is `(&+ 1 (&/ 1 &BRANCHES))`, i.e. 1 + 1/B for B branches (1.16667 for `tests/data/tree.stk`), while `START -> REGULAR` has 1/(B+1). | Write `(&/ 1 (&+ 1 &BRANCHES))`, as for the other transitions. |
 
 These grammars need an alignment, and fail without one: ancestral_gc.eg,
-ancestral_gc3.eg and ancestral_codon_bias.eg (tree macros), site_specific.eg
-and site_specific_protein.eg (`&COLUMNS`).
+ancestral_gc3.eg, ancestral_codon_bias.eg and analyses/lineage-acceleration.eg
+(tree macros), site_specific.eg and site_specific_protein.eg (`&COLUMNS`).
 
 ## Presets and tests
 
@@ -675,6 +821,7 @@ regression tests (`tests/regression/cases`):
 | [autodiscgamma.eg](../grammars/autodiscgamma.eg) | `autodiscgamma` |
 | [nielsen-yang.eg](../grammars/nielsen-yang.eg) | `nielsen-yang-score`, `nielsen-yang-train` |
 | [ny_phylohmm.eg](../grammars/ny_phylohmm.eg) | `ny-phylohmm-score` |
+| [analyses/](../grammars/analyses/) | `analysis-neutral-train`, `analysis-conservation`, `analysis-lineage`, `analysis-dnds-m0`, `analysis-dnds-classes`, and the `analyses` suite (validation by simulation) |
 
 ## Checking the grammars
 

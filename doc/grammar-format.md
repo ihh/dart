@@ -796,9 +796,9 @@ With `S` emitting pseudoterminal `X`, and `CODON` emitting `C1 C2 C3`, these def
 - `Track1`: the posterior probability that the column was emitted by nonterminal `S` (by any of its pseudoterminals);
 - `Track2`: the posterior probability that the column was emitted as pseudoterminal `X` (by any nonterminal);
 - `Track3`: the posterior probability that the column was emitted as `C1` by `CODON`;
-- `Track4`: a weighted combination, intended to be `Track1 + 2*Track2 + 3*Track3` (but see [Known issues](#known-issues)).
+- `Track4`: the weighted combination `Track1 + 2*Track2 + 3*Track3`. Components that refer to the same nonterminal and pseudoterminal add up: here the first two components both count the posterior probability of `S` emitting `X`, with weight 1 + 2 = 3.
 
-A track or component must name a nonterminal, a pseudoterminal, or both. Pseudoterminals used only as context cannot be used. A `weight` defaults to 1 and may be a [function](#functions) of the parameters; see [grammars/conservation_phylohmm.eg](../grammars/conservation_phylohmm.eg). Each track starts with `track type=wiggle_0 name=NAME` and `fixedStep chrom=SEQNAME start=0 step=1`, where `SEQNAME` is the alignment's `#=GF ID` value or `AlignmentN`.
+A track or component must name a nonterminal, a pseudoterminal, or both. Pseudoterminals used only as context cannot be used. A `weight` defaults to 1 and may be a [function](#functions) of the parameters, such as a rate parameter, so that a track can give the posterior mean of a quantity that differs between states (see [grammars/conservation_phylohmm.eg](../grammars/conservation_phylohmm.eg) and the [analysis grammars](grammars.md#analysis-grammars)). Weights are evaluated, like all functions, on `xrate`'s logarithmic scale of 0.001 bits, so they have a relative precision of about 0.1%. Each track starts with `track type=wiggle_0 name=NAME` and `fixedStep chrom=SEQNAME start=1 step=1`, where `SEQNAME` is the alignment's `#=GF ID` value or `AlignmentN`; the first value is for column 1.
 
 ## Other grammar fields
 
@@ -817,8 +817,6 @@ These are current limitations of `xrate`, found while checking this document aga
 - A `gff` form at the grammar's top level, `(gff (nonterminal X) ...)`, is rejected with "I was expecting this to be an atomic expression". Put `gff` clauses inside [nonterminal declarations](#gff) instead.
 - When the grammar written by `-x` or `-t` contains a GFF `group` with more than one attribute, the attributes are written unquoted (`(group ID=this;Parent=this)`), and the `;` makes the file unreadable. Quote the group by hand before reusing such a file.
 - Wiggle tracks, `-hc`, `-pp` and `-c` produce no output unless the CYK algorithm also runs, that is, unless the grammar has `#=GC` or GFF annotations or you also give `-ms`.
-- In a wiggle track, components that refer to the same nonterminal and pseudoterminal replace each other instead of adding up; in the `Track4` example above, the `(nonterminal S)` component is lost.
-- Wiggle tracks use `start=0`, whereas the wiggle format counts from 1.
 - The syntax checker warns about any `hidden-class` form that has both `row` and `label`, although that form is correct.
 - An unrecognized `update-policy` crashes `xrate` instead of producing an error message.
 - An alphabet without a `name` is written as `(name )`, which cannot be read back.
