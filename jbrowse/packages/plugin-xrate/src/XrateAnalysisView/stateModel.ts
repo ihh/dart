@@ -21,12 +21,15 @@ const stateModel = types
     assemblyName: types.optional(types.string, ''),
     params: types.optional(types.frozen<Record<string, number | boolean | string>>(), {}),
     trackIds: types.array(types.string),
+    // reuse results of identical xrate runs, kept in the browser (IndexedDB)
+    useCache: types.optional(types.boolean, true),
   })
   .volatile(() => ({
     width: 800,
     running: false,
     done: 0,
     total: 0,
+    cached: 0,
     log: [] as string[],
     result: undefined as AnalysisResult | undefined,
     error: '',
@@ -57,22 +60,30 @@ const stateModel = types
       self.running = true
       self.done = 0
       self.total = 0
+      self.cached = 0
       self.log = []
       self.result = undefined
       self.error = ''
     },
-    setProgress(done: number, total: number) {
+    setProgress({ done, total, cached }: { done: number; total: number; cached: number }) {
       self.done = done
       self.total = total
+      self.cached = cached
+    },
+    setUseCache(use: boolean) {
+      self.useCache = use
+    },
+    // tracks added while the run goes on (from partial results)
+    addTrackIds(trackIds: string[]) {
+      self.trackIds.push(...trackIds)
     },
     appendLog(line: string) {
       // keep the most recent lines: xrate can be chatty
       self.log = [...self.log.slice(-999), line]
     },
-    finishRun(result: AnalysisResult, trackIds: string[]) {
+    finishRun(result: AnalysisResult) {
       self.running = false
       self.result = result
-      self.trackIds.push(...trackIds)
     },
     failRun(message: string) {
       self.running = false

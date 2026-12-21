@@ -76,37 +76,50 @@ point that loads the WebAssembly from a shared, configured URL
 
 ### The `Analysis` interface
 
-Each analysis is a declarative description that the shared view and runner
-interpret:
+Each analysis declares its parameters, which the shared view turns into a
+form, and does its work in a `run` function, which calls xrate through an
+`AnalysisRun` (in `src/core/run.ts`) and returns tracks and a summary:
 
 ```ts
-interface Analysis<P> {
-  id: string                       // 'conservation', 'dnds', 'xdecoder', ...
+interface Analysis {
+  id: string                       // 'rna-structure', 'xdecoder', 'conservation', ...
   name: string
-  description: string              // shown in the view, with a link to its documentation
+  description: string              // shown in the view
   alphabet: 'dna' | 'rna' | 'protein'
-  params: ParamSpec<P>[]           // the form: numbers, choices, booleans, with defaults
-  validate(alignment: Alignment, params: P): string[]   // e.g. "needs a tree", "not in frame"
-  grammar(params: P, alignment: Alignment): string      // grammar text, generated if need be
-  args(params: P): string[]        // xrate options, e.g. ['-l', '120']
-  steps?: Step[]                   // for multi-run analyses (train, then annotate; LRT)
-  windows?(params: P): { size: number; overlap: number }  // tiling, for SCFGs
-  outputs: OutputSpec[]            // how xrate's output becomes tracks and tables
+  params: ParamSpec[]              // numbers, integers, booleans, choices, with defaults and limits
+  validate?(input: AnalysisInput, params: Params): string[]   // e.g. "not in frame"
+  run(run: AnalysisRun, input: AnalysisInput, params: Params): Promise<AnalysisResult>
 }
 
-type OutputSpec =
-  | { kind: 'segments'; row: string; labels: Record<string, string>; name: string }  // runs of an annotation row
-  | { kind: 'quantitative'; wiggle?: string; row?: string; scale?: Record<string, number>; name: string }
-  | { kind: 'structure'; row: string; name: string }          // base pairs and structured regions
-  | { kind: 'summary'; fields: string[] }                    // #=GF lines, trained parameters
+interface AnalysisInput { alignment: Alignment; reference: Reference }  // where the alignment is in the genome
+
+class AnalysisRun {
+  xrate(spec: RunSpec): Promise<RunOutput>         // one job: grammar, options, -wig/-gff, -t
+  withTree(alignment): Promise<Alignment>          // estimates a tree if there is none
+  windows(alignment, size, overlap, spec, { reference, onWindow }): Promise<...>  // see Windows
+  partial(result: AnalysisResult): void            // results so far, while windows run
+  commands: CommandRecord[]                        // the equivalent native command lines
+}
+
+interface AnalysisResult {
+  tracks: ResultTrack[]   // features, per-column values, or base pairs (arcs or probabilities)
+  summary: SummaryItem[]  // a table in the view
+  commands: CommandRecord[]
+  files: Record<string, string>   // inputs offered for download (grammars, the alignment with its tree)
+}
 ```
 
-The view for an analysis is generated from this description: an alignment
-source, the parameter form, a Run button with progress and Cancel, and,
-when the run finishes, the tracks added to the genome view and a summary
-panel. Analyses that need more than one run of xrate (training then
-annotation, or a likelihood-ratio test) list them as `steps`, each of which
-can use the files written by earlier ones.
+The run function was a deliberate choice over a purely declarative
+description (grammar, options, outputs): analyses differ in more than their
+grammar and options (training, then annotating; likelihood-ratio tests;
+reverse-complementing; turning codon positions into frames), and code says
+this more plainly than a description language would. What all analyses
+share (running jobs, windows, coordinate mapping, conversion of results to
+tracks) lives in `src/core/`.
+
+The view built for an analysis has an alignment source, the parameter form,
+a Run button with progress and Stop, and, as results arrive, tracks in the
+genome view and a summary panel.
 
 ### Alignment sources
 
@@ -170,14 +183,35 @@ results are merged:
 HMM analyses don't need windows, except to spread long alignments over
 several workers (the same scheme, with a small overlap).
 
+Windows in view run first. Given where the alignment is in the genome,
+`AnalysisRun.windows` gives each window's job a priority, its distance in
+bases from the regions shown in the session's linear genome views (0 if it
+overlaps one). The worker pool's queue asks for the priorities each time a
+worker comes free, so scrolling the view while an analysis runs changes
+which windows run next. Results are shown as windows finish: the analysis
+merges the windows done so far (the same ownership rules, with the columns
+of unfinished windows left empty) and the view updates its tracks' inline
+data in place, at most every 1.5 seconds.
+
 ### Running, caching and cancelling
 
-Runs go through one queue per page with a pool of workers. Each window is
-a job; progress is the fraction of jobs done. Results are cached in
-IndexedDB, keyed by the checksum of the grammar, options and alignment
-window, so re-running after a parameter change elsewhere, or reopening the
-page, reuses what it can. Cancel terminates the workers (as `XrateClient`
-does now).
+Runs go through one pool of workers per page, shared by all analysis
+views. Each window is a job; progress counts jobs done, and how many came
+from saved results.
+
+xrate is deterministic, so a job's result is saved in IndexedDB, keyed by a
+SHA-256 hash of the build of xrate (hashed at build time), the command line
+and every input file (the alignment or window, which carries its tree, and
+the grammar). Rerunning an analysis, reopening the page, or changing a
+parameter that leaves some jobs unchanged reuses their results. Only
+successful runs are saved; the least recently used are dropped beyond
+256 MB; the view has a checkbox to turn reuse off and a button to clear the
+saved results. A job can opt out (`cache: false`) if it is not
+deterministic. Where the Web Crypto API is missing (a page served over plain
+HTTP from another computer), jobs run uncached.
+
+Stop terminates the workers (as `XrateClient` does), and the jobs still
+waiting are dropped.
 
 Grammars can contain Scheme, which runs inside the worker, with no access to
 the page or the network. Even so, a session that names a grammar URL runs

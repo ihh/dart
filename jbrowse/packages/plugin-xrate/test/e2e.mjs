@@ -270,6 +270,42 @@ async function test() {
       await page.locator('[data-testid="view-container-demo-view"]').screenshot({ path: path.join(screenshots, 'jbrowse-analysis-tracks.png') })
       await page.screenshot({ path: path.join(screenshots, 'jbrowse-analysis.png') })
     }
+
+    // In windows: tracks appear as windows finish and are updated in place
+    // as more do; the final tracks hold the whole result.
+    await page.getByLabel('Longest base pair (columns)').fill('40')
+    await page.getByLabel('Window (columns)').fill('60')
+    // the newest run's tracks (track ids end in the run's time and the track)
+    const newest = async (id) => {
+      const ids = await page
+        .locator(`[data-testid^="trackRenderingContainer-demo-view-xrate-rna-structure-"][data-testid$="-${id}"]`)
+        .evaluateAll((elements) => elements.map((e) => e.getAttribute('data-testid')))
+      const run = (testId) => Number(testId.match(/-(\d+)-[\w-]+$/)?.[1] ?? 0)
+      return ids.sort((a, b) => run(a) - run(b)).at(-1)
+    }
+    const runAgain = async () => {
+      await page.getByRole('button', { name: 'Run', exact: true }).click()
+      await page.getByRole('button', { name: 'Run', exact: true }).waitFor({ timeout: 120000 })
+      await page.getByText('Reproduce with the xrate program').waitFor({ timeout: 120000 })
+      await page.waitForTimeout(4000)
+      const row = await page.locator('tr', { hasText: 'Predicted base pairs' }).first().textContent()
+      const windowsRow = await page.locator('tr', { hasText: 'Windows' }).first().textContent()
+      const pairsTrack = await newest('pairs')
+      const arcs = pairsTrack ? await page.getByTestId(pairsTrack).locator('svg path').count() : -1
+      return { predicted: Number(row.match(/(\d+)\s*$/)?.[1]), windows: Number(windowsRow.match(/Windows\s*(\d+)/)?.[1]), arcs, pairsTrack }
+    }
+    const windowed = await runAgain()
+    check('a windowed analysis draws every predicted pair once all windows are done', windowed.windows > 1 && windowed.arcs === windowed.predicted, JSON.stringify(windowed))
+    const savedText = await page.getByText(/\d+ saved \(/).textContent().catch(() => '')
+    check('the view says how many results are saved', /\d+ saved/.test(savedText), savedText)
+
+    // the same analysis again: every run is answered from the saved results
+    const again = await runAgain()
+    const reused = await page.getByText(/xrate runs reused saved results/).textContent().catch(() => '')
+    check('an identical analysis reuses saved results', /^All \d+ xrate runs reused/.test(reused), reused)
+    check('saved results give the same tracks', again.arcs === windowed.arcs && again.pairsTrack !== windowed.pairsTrack, JSON.stringify(again))
+    check('no errors in the windowed analysis tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-analysis-windowed.png') })
     check('no uncaught errors in the page', errors.length === 0, errors.join(' | '))
   } catch (err) {
     check('end-to-end test ran', false, err.message.split('\n')[0])

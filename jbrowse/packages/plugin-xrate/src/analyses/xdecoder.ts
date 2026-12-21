@@ -7,9 +7,10 @@ import xdecoder from '@grammars/XDecoder.eg?raw'
 
 import { referencePositions, reverseComplement } from '../core/alignment'
 import { basePairsTrack, segmentsTrack, structuresTrack, valuesTrack } from '../core/results'
-import { windowedStructure } from './windowedStructure'
+import { type WindowedStructure, windowedStructure } from './windowedStructure'
 
 import type { Analysis } from '../core/analysis'
+import type { AnalysisResult } from '../core/results'
 
 // the grammar's base-pair states: pfoldCodingF{XY} and pfoldCodingFi{XY},
 // X and Y the codon positions of the paired columns
@@ -36,6 +37,55 @@ const analysis: Analysis = {
     const { alignment, reference } = params.strand === 'reverse' ? reverseComplement(input.alignment, input.reference) : input
     const withTree = await run.withTree(alignment)
     const maxSpan = params.maxSpan as number
+    const positions = referencePositions(withTree, reference)
+    const toResult = (result: WindowedStructure): AnalysisResult => {
+      // the reading frame of each column, relative to the genome: a codon
+      // position X at genome position p means codons start at positions
+      // congruent to p - X (forward) or p + X (reverse) modulo 3
+      const codonPositions = result.rows.RdFrame ?? ''
+      let frames = ''
+      for (let c = 0; c < codonPositions.length; c++) {
+        const x = Number(codonPositions[c])
+        const p = positions[c]!
+        frames += p >= 0 && x >= 0 && x <= 2 && codonPositions[c] !== '.' ? String((((reference.reverse ? p + x : p - x) % 3) + 3) % 3) : '.'
+      }
+      const rate = [...(result.rows.SubRate ?? '')].map((ch) => (/[1-9]/.test(ch) ? Number(ch) : Number.NaN))
+      return {
+        tracks: [
+          basePairsTrack(withTree, reference, result.structure, {
+            id: 'pairs', name: 'XDecoder base pairs', show: 'arcs',
+            description: 'The most likely structure (CYK parse), each pair with its posterior probability',
+          }),
+          basePairsTrack(withTree, reference, result.probabilities, {
+            id: 'pair-probabilities', name: 'XDecoder base-pair probabilities', show: 'probabilities',
+            description: 'Posterior probability of every base pair above the threshold',
+          }),
+          structuresTrack(withTree, reference, result.structure, {
+            id: 'structures', name: 'XDecoder structures',
+            description: 'Structured regions, with their dot-bracket structure and sequence',
+          }),
+          valuesTrack(withTree, reference, result.wiggles.pairProb ?? [], {
+            id: 'pairing', name: 'XDecoder pairing probability', min: 0, max: 1,
+            description: 'Posterior probability that each position is paired',
+          }),
+          segmentsTrack(withTree, reference, frames, {
+            0: { name: 'frame 0', color: '#1b9e77' },
+            1: { name: 'frame 1', color: '#d95f02' },
+            2: { name: 'frame 2', color: '#7570b3' },
+          }, {
+            id: 'frame', name: 'XDecoder reading frame',
+            description: 'Runs of columns in the same reading frame, numbered by the genome position of codon starts modulo 3',
+          }),
+          valuesTrack(withTree, reference, rate, {
+            id: 'rate', name: 'XDecoder rate class', min: 1, max: 4,
+            description: 'Substitution rate class (1 slowest to 4 fastest) of positions outside structures',
+          }),
+        ],
+        summary: result.summary,
+        commands: run.commands,
+        files: run.inputs,
+      }
+    }
     const result = await windowedStructure(run, withTree, {
       grammar: xdecoder,
       grammarName: 'XDecoder.eg',
@@ -45,54 +95,10 @@ const analysis: Analysis = {
       window: Math.max(params.window as number, maxSpan + 1),
       minProbability: params.minProbability as number,
       label: 'Run XDecoder',
+      reference,
+      onPartial: (partial) => run.partial(toResult(partial)),
     })
-    // the reading frame of each column, relative to the genome: a codon
-    // position X at genome position p means codons start at positions
-    // congruent to p - X (forward) or p + X (reverse) modulo 3
-    const positions = referencePositions(withTree, reference)
-    const codonPositions = result.rows.RdFrame ?? ''
-    let frames = ''
-    for (let c = 0; c < codonPositions.length; c++) {
-      const x = Number(codonPositions[c])
-      const p = positions[c]!
-      frames += p >= 0 && x >= 0 && x <= 2 && codonPositions[c] !== '.' ? String((((reference.reverse ? p + x : p - x) % 3) + 3) % 3) : '.'
-    }
-    const rate = [...(result.rows.SubRate ?? '')].map((ch) => (/[1-9]/.test(ch) ? Number(ch) : Number.NaN))
-    return {
-      tracks: [
-        basePairsTrack(withTree, reference, result.structure, {
-          id: 'pairs', name: 'XDecoder base pairs', show: 'arcs',
-          description: 'The most likely structure (CYK parse), each pair with its posterior probability',
-        }),
-        basePairsTrack(withTree, reference, result.probabilities, {
-          id: 'pair-probabilities', name: 'XDecoder base-pair probabilities', show: 'probabilities',
-          description: 'Posterior probability of every base pair above the threshold',
-        }),
-        structuresTrack(withTree, reference, result.structure, {
-          id: 'structures', name: 'XDecoder structures',
-          description: 'Structured regions, with their dot-bracket structure and sequence',
-        }),
-        valuesTrack(withTree, reference, result.wiggles.pairProb ?? [], {
-          id: 'pairing', name: 'XDecoder pairing probability', min: 0, max: 1,
-          description: 'Posterior probability that each position is paired',
-        }),
-        segmentsTrack(withTree, reference, frames, {
-          0: { name: 'frame 0', color: '#1b9e77' },
-          1: { name: 'frame 1', color: '#d95f02' },
-          2: { name: 'frame 2', color: '#7570b3' },
-        }, {
-          id: 'frame', name: 'XDecoder reading frame',
-          description: 'Runs of columns in the same reading frame, numbered by the genome position of codon starts modulo 3',
-        }),
-        valuesTrack(withTree, reference, rate, {
-          id: 'rate', name: 'XDecoder rate class', min: 1, max: 4,
-          description: 'Substitution rate class (1 slowest to 4 fastest) of positions outside structures',
-        }),
-      ],
-      summary: result.summary,
-      commands: run.commands,
-      files: run.inputs,
-    }
+    return toResult(result)
   },
 }
 

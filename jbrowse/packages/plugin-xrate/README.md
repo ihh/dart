@@ -13,9 +13,13 @@ build. It adds:
   analysis*): paste or open an alignment, choose a built-in model or write
   a grammar, run xrate, read or download its output, and turn an annotation
   into a track with *Add track*.
+- **Analyses** (*Add → xrate analyses*): ready-made analyses with their own
+  form, which add their results to the genome view as tracks (see
+  [Analyses](#analyses)).
 
 xrate runs on the user's computer: in JBrowse's RPC worker for tracks, and in
-a Web Worker of its own for the panel. Nothing is sent to a server.
+Web Workers of its own for the panel and the analyses. Nothing is sent to a
+server.
 
 ## Building
 
@@ -87,6 +91,45 @@ xrate runs once per track, when the track is first drawn, so alignments
 should cover a locus, not a chromosome. Features from `#=GC` lines are the
 runs of a character; a digit becomes the feature's score.
 
+## Analyses
+
+| Analysis | What it adds |
+| --- | --- |
+| RNA secondary structure (Pfold, or the Rfam grammar) | the predicted structure as arcs; every base pair above a probability as a Hi-C-style triangle; structured regions with their dot-bracket structure and sequence; each position's pairing probability |
+| XDecoder (RNA structure overlapping protein-coding genes) | the same structure tracks, the reading frame of each position, and the substitution rate class outside structures |
+
+Each opens a view: paste or open an alignment (Stockholm or aligned FASTA),
+say which row is the reference and where it is in the genome (read from a
+row name like `X83878.1/168-267` if there is one), set the parameters and
+press Run. If the alignment has no tree, xrate estimates one first
+(neighbor-joining, then branch-length optimization, under Jukes-Cantor).
+The view lists the equivalent `xrate` command lines and offers the input
+files for download, so every result can be reproduced with the native
+program.
+
+Base pairs are drawn by two companion plugins,
+[plugin-rna-arcs](../plugin-rna-arcs/README.md) (arcs) and
+[plugin-rna-dotplot](../plugin-rna-dotplot/README.md) (probabilities).
+Install them alongside this one; without them, base pairs are drawn with
+JBrowse's own arc display and probabilities as arcs.
+
+**Long alignments** are cut into overlapping windows (the *Window*
+parameter; the overlap is the longest base pair allowed), which run in
+parallel, one per Web Worker. Windows in the part of the genome shown in the
+genome view run first, and the tracks show each window's results as soon as
+it finishes; scrolling while the analysis runs changes which windows run
+next.
+
+**Saved results.** xrate gives the same result for the same alignment,
+grammar and options, so each run's result is saved in the browser
+(IndexedDB) and reused: rerunning an analysis, reopening the page, or
+changing a parameter that leaves some windows' runs unchanged costs
+nothing for those runs. The view says how many runs reused saved results;
+*Reuse saved results* turns this off, and *Clear* deletes them. Up to
+256 MB are kept, dropping the least recently used. Saved results need the
+Web Crypto API, which browsers offer only on HTTPS pages and on
+`localhost`.
+
 ## Testing
 
 ```sh
@@ -96,19 +139,26 @@ pnpm demo        # serves the same demo, to try by hand
 ```
 
 The end-to-end test downloads JBrowse Web 4.3.0 into `jbrowse/.jbrowse/` the first
-time. Its demo genome contains the human sequence of
-`tests/data/tree.stk`, annotated with `grammars/conservation_phylohmm.eg`.
+time, and loads the two RNA plugins from their `dist/` directories (build the
+whole workspace first, with `pnpm build` in `jbrowse/`). Its demo genome
+contains the human sequence of `tests/data/tree.stk`, annotated with
+`grammars/conservation_phylohmm.eg`, and the purine riboswitch of
+`data/xrate/Purine.stock` (X83878.1), on which it runs the Pfold analysis:
+whole, in windows, and again from saved results.
 
 ## Source
 
 | File | Purpose |
 | --- | --- |
-| `src/index.ts` | registers the adapter, the view and the menu item |
-| `src/annotations.ts` | reading Stockholm, wiggle and GFF, and mapping alignment columns to the genome |
+| `src/index.ts` | registers the adapters, the views and the menu items |
 | `src/xrate.ts` | the xrate command line for a track, and the track's features |
 | `src/XrateAdapter/` | the adapter and its settings |
 | `src/XrateView/` | the panel |
-| `scripts/copy-xrate.mjs` | copies the WebAssembly build and its JavaScript interface (`web/xrate-*.js` in the repository) into the plugin |
+| `src/core/` | what the analyses share: `annotations.ts` (reading Stockholm, wiggle and GFF; mapping alignment columns to the genome), `alignment.ts`, `analysis.ts` (the `Analysis` interface and parameters), `run.ts` (jobs, trees, windows in view first, partial results), `windows.ts`, `pool.ts` and `queue.ts` (the workers), `cache.ts` (saved results), `structure.ts` (base pairs), `results.ts` and `tracks.ts` (results as track configurations) |
+| `src/analyses/` | the analyses, each loaded when its view first opens |
+| `src/XrateAnalysisView/` | the view that runs an analysis |
+| `src/XrateValuesAdapter/` | serves an analysis's per-column values to a wiggle display |
+| `scripts/copy-xrate.mjs` | copies the WebAssembly build and its JavaScript interface (`web/xrate-*.js` in the repository) into the plugin, and hashes the build (for saved results' keys) |
 
 The plugin's build setup follows
 [jbrowse-plugin-template](https://github.com/GMOD/jbrowse-plugin-template),

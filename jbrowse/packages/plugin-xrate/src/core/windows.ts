@@ -38,17 +38,17 @@ export function planWindows(length: number, size: number, overlap: number): Wind
 }
 
 // Joins per-column strings (annotation rows): column c is taken from the
-// window whose core contains it. Windows without the row give fill.
+// window whose core contains it. Columns of windows without the row, or not
+// given (windows still running), are fill.
 export function mergeRows(windows: Window[], rows: (string | undefined)[], length: number, fill = '.') {
-  let merged = ''
+  const merged = new Array<string>(length).fill(fill)
   windows.forEach((window, k) => {
     const row = rows[k]
-    for (let c = window.coreStart; c < window.coreEnd; c++) merged += row?.[c - window.start] ?? fill
+    for (let c = window.coreStart; c < window.coreEnd; c++) merged[c] = row?.[c - window.start] ?? fill
   })
-  return merged.padEnd(length, fill)
+  return merged.join('')
 }
 
-// Joins per-column values (wiggles) the same way; missing values are NaN.
 export function mergeValues(windows: Window[], values: (number[] | undefined)[], length: number) {
   const merged = new Array<number>(length).fill(Number.NaN)
   windows.forEach((window, k) => {

@@ -10,11 +10,12 @@ import { findAnalysis } from '../src/analyses'
 import { parseAlignment, toStockholm } from '../src/core/alignment'
 import { parseRowName } from '../src/core/annotations'
 import { runAnalysis } from '../src/core/analysis'
+import { MemoryStore, cachedExecutor } from '../src/core/cache'
 import { rowPairs } from '../src/core/structure'
 import { XrateRunner } from '../src/xrate/xrate-runner.js'
 
 import type { Reference } from '../src/core/alignment'
-import type { Executor } from '../src/core/run'
+import type { Executor, Progress } from '../src/core/run'
 import type { AnalysisResult, ResultTrack } from '../src/core/results'
 
 const repo = path.resolve(__dirname, '../../../..')
@@ -129,6 +130,47 @@ describe('RNA secondary structure (Pfold)', async () => {
     expect(a.size).toBeGreaterThan(10)
     // windows see less context, so they need not agree exactly
     expect(shared / Math.max(a.size, b.size)).toBeGreaterThan(0.7)
+  })
+
+  it('shows windows as they finish, and reuses saved results', async () => {
+    const lysine = parseAlignment(read('data/xrate/Lysine.stock'))
+    const input = { alignment: lysine, reference: referenceFor(lysine) }
+    const params = { maxSpan: 60, window: 100 }
+    const store = new MemoryStore()
+    const cached = cachedExecutor(run, store, { build: 'test' })
+    const partials: AnalysisResult[] = []
+    let progress: Progress = { done: 0, total: 0, cached: 0 }
+    const first = await runAnalysis(analysis, input, params, {
+      run: cached,
+      partial: (result) => partials.push(result),
+      progress: (p) => (progress = p),
+    })
+    const pairKeys = (result: AnalysisResult) => {
+      const t = track(result, 'pairs')
+      if (t.kind !== 'basePairs') throw new Error('expected base pairs')
+      return t.pairs.map(([i, j]) => `${i}:${j}`)
+    }
+    // a partial result after every window but the last, each with the pairs
+    // of the final result that the windows done so far own
+    expect(progress).toEqual({ done: progress.total, total: progress.total, cached: 0 })
+    expect(partials).toHaveLength(progress.total - 1)
+    const final = new Set(pairKeys(first))
+    let previous = 0
+    for (const partial of partials) {
+      const keys = pairKeys(partial)
+      expect(keys.every((key) => final.has(key))).toBe(true)
+      expect(keys.length).toBeGreaterThanOrEqual(previous)
+      previous = keys.length
+    }
+    // the same analysis again: every job comes from the store
+    const before = jobs.length
+    const second = await runAnalysis(analysis, input, params, { run: cached, progress: (p) => (progress = p) })
+    expect(jobs.length).toBe(before)
+    expect(progress.cached).toBe(progress.total)
+    expect(second.tracks).toEqual(first.tracks)
+    // a changed parameter reruns every window (its command line differs)
+    await runAnalysis(analysis, input, { ...params, minProbability: 0.1 }, { run: cached })
+    expect(jobs.length).toBe(before + progress.total)
   })
 })
 

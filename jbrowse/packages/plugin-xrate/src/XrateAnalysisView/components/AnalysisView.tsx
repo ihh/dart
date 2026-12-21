@@ -26,8 +26,12 @@ import { findAnalysis } from '../../analyses'
 import { type Alignment, parseAlignment } from '../../core/alignment'
 import { type Analysis, type ParamSpec, defaultParams, runAnalysis } from '../../core/analysis'
 import { parseRowName } from '../../core/annotations'
+import type { AnalysisResult } from '../../core/results'
+import type { GenomeRegion } from '../../core/run'
+import { type ResultStore, IndexedDbStore, MemoryStore, cachedExecutor } from '../../core/cache'
 import { XratePool } from '../../core/pool'
 import { trackConfigurations } from '../../core/tracks'
+import { xrateBuild } from '../../xrate/build.js'
 import { version } from '../../version'
 import { xrateBaseUrl } from '../../xrateBase'
 
@@ -64,25 +68,70 @@ function readAlignment(text: string): { alignment?: Alignment; error?: string } 
   }
 }
 
+// Results of earlier runs, kept in the browser between visits.
+let store: ResultStore | undefined
+function resultStore() {
+  store ??= IndexedDbStore.available() ? new IndexedDbStore() : new MemoryStore()
+  return store
+}
+
+interface ViewLike {
+  type: string
+  initialized?: boolean
+  dynamicBlocks?: { contentBlocks: { refName: string; start: number; end: number }[] }
+  showTrack?: (id: string, init?: object, options?: object) => void
+}
+
+// The parts of the genome shown in the session's linear genome views.
+function visibleRegions(views: ViewLike[]): GenomeRegion[] {
+  const regions: GenomeRegion[] = []
+  for (const view of views) {
+    if (view.type !== 'LinearGenomeView' || !view.initialized) continue
+    for (const block of view.dynamicBlocks?.contentBlocks ?? []) regions.push({ refName: block.refName, start: block.start, end: block.end })
+  }
+  return regions
+}
+
+type SlotModel = { set?: (value: unknown) => void }
+type TrackConf = { adapter?: Record<string, unknown>; setSubschema?: (slot: string, data: Record<string, unknown>) => unknown }
+
+// Gives a track's adapter new settings (inline results), so the track
+// redraws without being removed and added again.
+function updateAdapter(conf: TrackConf, adapter: Record<string, unknown>) {
+  try {
+    if (conf.setSubschema) {
+      conf.setSubschema('adapter', adapter)
+      return
+    }
+  } catch {
+    // set the slots one by one, below
+  }
+  for (const [key, value] of Object.entries(adapter)) {
+    if (key === 'type') continue
+    ;(conf.adapter?.[key] as SlotModel | undefined)?.set?.(value)
+  }
+}
+
+// how often partial results redraw the tracks
+const PARTIAL_INTERVAL_MS = 1500
+
 async function run(model: Model, analysis: Analysis, alignment: Alignment) {
   const session = getSession(model)
   const { pluginManager } = getEnv<{ pluginManager: PluginManager }>(model)
   model.startRun()
   const reference = { row: model.referenceRow, refName: model.refName, start: model.start, reverse: model.reverse }
-  try {
-    const result = await runAnalysis(analysis, { alignment, reference }, model.params, {
-      run: xratePool().run,
-      progress: (done, total) => model.setProgress(done, total),
-      log: (line) => model.appendLog(line),
-    })
-    const hasAdapter = (type: string) => {
-      try {
-        return Boolean(pluginManager.getAdapterType(type))
-      } catch {
-        return false
-      }
+  const views = () => session.views as unknown as ViewLike[]
+  const hasAdapter = (type: string) => {
+    try {
+      return Boolean(pluginManager.getAdapterType(type))
+    } catch {
+      return false
     }
-    const runId = `xrate-${analysis.id}-${Date.now()}`
+  }
+  const runId = `xrate-${analysis.id}-${Date.now()}`
+  // the tracks added so far, by id
+  const added = new Map<string, TrackConf>()
+  const show = (result: AnalysisResult) => {
     const tracks = trackConfigurations(result, {
       assemblyName: model.assemblyName,
       runId,
@@ -90,23 +139,107 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
       metadata: { analysis: analysis.id, parameters: model.params, plugin: version, commands: result.commands.map((c) => c.command) },
       hasAdapter,
     })
-    if (isSessionWithAddTracks(session)) {
-      for (const track of tracks) session.addTrackConf(track)
-      for (const view of session.views as { type: string; showTrack?: (id: string, init?: object, options?: object) => void }[]) {
-        if (view.type === 'LinearGenomeView' && view.showTrack) {
-          // a Hi-C triangle is squeezed into the track's height, so long-range
-          // pairs are not cut off
-          for (const track of tracks) view.showTrack(track.trackId, {}, track.type === 'HicTrack' ? { mode: 'adjust' } : {})
-        }
+    if (!isSessionWithAddTracks(session)) return tracks
+    const fresh = tracks.filter((track) => !added.has(track.trackId))
+    for (const track of tracks) {
+      const conf = added.get(track.trackId)
+      if (conf) updateAdapter(conf, track.adapter as Record<string, unknown>)
+      else {
+        const conf = (session.addTrackConf(track) as unknown) ?? (session.tracks as unknown as { trackId: string }[]).find((t) => t.trackId === track.trackId)
+        added.set(track.trackId, conf as TrackConf)
       }
     }
-    model.finishRun(result, tracks.map((t) => t.trackId))
-    session.notify(`${analysis.name}: added ${tracks.length} tracks`, 'success')
+    for (const view of views()) {
+      if (view.type !== 'LinearGenomeView' || !view.showTrack) continue
+      // a Hi-C triangle is squeezed into the track's height, so long-range
+      // pairs are not cut off
+      for (const track of fresh) view.showTrack(track.trackId, {}, track.type === 'HicTrack' ? { mode: 'adjust' } : {})
+    }
+    if (fresh.length) model.addTrackIds(fresh.map((t) => t.trackId))
+    return tracks
+  }
+  // partial results, at most every PARTIAL_INTERVAL_MS
+  let pending: AnalysisResult | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let shown = 0
+  const flush = () => {
+    timer = undefined
+    if (!pending || !model.running) return
+    show(pending)
+    pending = undefined
+    shown = Date.now()
+  }
+  const pool = xratePool()
+  try {
+    const result = await runAnalysis(analysis, { alignment, reference }, model.params, {
+      run: model.useCache ? cachedExecutor(pool.run, resultStore(), { build: xrateBuild }) : pool.run,
+      progress: (progress) => model.setProgress(progress),
+      log: (line) => model.appendLog(line),
+      focus: () => visibleRegions(views()),
+      partial: (partial) => {
+        pending = partial
+        timer ??= setTimeout(flush, Math.max(0, shown + PARTIAL_INTERVAL_MS - Date.now()))
+      },
+    })
+    clearTimeout(timer)
+    const tracks = show(result)
+    model.finishRun(result)
+    session.notify(`${analysis.name}: ${tracks.length} tracks`, 'success')
   } catch (error) {
+    clearTimeout(timer)
     if (error instanceof Error && error.name === 'AbortError') model.failRun('Stopped')
     else model.failRun(error instanceof Error ? error.message : String(error))
   }
 }
+
+function megabytes(bytes: number) {
+  return bytes < 1e5 ? `${Math.ceil(bytes / 1e3)} kB` : `${(bytes / 1e6).toFixed(1)} MB`
+}
+
+// Whether to reuse saved results of identical xrate runs, and how much is
+// saved.
+const SavedResults = observer(function SavedResults({ model }: { model: Model }) {
+  const [usage, setUsage] = useState<{ entries: number; bytes: number }>()
+  const [generation, setGeneration] = useState(0)
+  useEffect(() => {
+    if (model.running) return
+    let current = true
+    resultStore()
+      .usage()
+      .then((u) => current && setUsage(u))
+      .catch(() => current && setUsage(undefined))
+    return () => {
+      current = false
+    }
+  }, [model.running, generation])
+  return (
+    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+      <FormControlLabel
+        control={<Checkbox size="small" checked={model.useCache} onChange={(e) => model.setUseCache(e.target.checked)} />}
+        label={<Typography variant="body2">Reuse saved results of identical runs</Typography>}
+        title="xrate gives the same result for the same alignment, grammar and options, so results are saved in this browser and reused"
+      />
+      {usage?.entries ? (
+        <>
+          <Typography variant="body2" color="text.secondary">
+            {usage.entries} saved ({megabytes(usage.bytes)})
+          </Typography>
+          <Button
+            size="small"
+            disabled={model.running}
+            onClick={() => {
+              resultStore()
+                .clear()
+                .finally(() => setGeneration((g) => g + 1))
+            }}
+          >
+            Clear
+          </Button>
+        </>
+      ) : null}
+    </Box>
+  )
+})
 
 const ParamField = observer(function ParamField({ model, spec }: { model: Model; spec: ParamSpec }) {
   const value = model.params[spec.key] ?? spec.default
@@ -253,9 +386,11 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
         {model.running && model.total ? (
           <Typography variant="body2" color="text.secondary">
             {model.done} of {model.total} xrate runs done
+            {model.cached ? ` (${model.cached} from saved results)` : ''}
           </Typography>
         ) : null}
       </Box>
+      <SavedResults model={model} />
       {model.running ? <LinearProgress variant={model.total ? 'determinate' : 'indeterminate'} value={model.total ? (100 * model.done) / model.total : 0} /> : null}
     </Box>
   )
@@ -270,6 +405,11 @@ const Results = observer(function Results({ model }: { model: Model }) {
       {result ? (
         <>
           <Typography variant="subtitle2">Summary</Typography>
+          {model.cached ? (
+            <Typography variant="body2" color="text.secondary">
+              {model.cached === model.total ? `All ${model.total}` : `${model.cached} of ${model.total}`} xrate runs reused saved results
+            </Typography>
+          ) : null}
           <Table size="small">
             <TableBody>
               {result.summary.map((item) => (

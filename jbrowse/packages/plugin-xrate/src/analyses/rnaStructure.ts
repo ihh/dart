@@ -4,12 +4,13 @@
 import pfold from '@grammars/pfold.eg?raw'
 import rfam from '@grammars/rfam.eg?raw'
 
-import { reverseComplement } from '../core/alignment'
+import { columns, reverseComplement } from '../core/alignment'
 import { pairedProbability } from '../core/structure'
 import { basePairsTrack, structuresTrack, valuesTrack } from '../core/results'
-import { windowedStructure } from './windowedStructure'
+import { type WindowedStructure, windowedStructure } from './windowedStructure'
 
 import type { Analysis } from '../core/analysis'
+import type { AnalysisResult } from '../core/results'
 
 // the row each grammar writes its structure to, and its base-pair state
 const GRAMMARS: Record<string, { text: string; file: string; row: string; pairStates: string[] }> = {
@@ -47,18 +48,7 @@ const analysis: Analysis = {
     const grammar = GRAMMARS[params.grammar as string]!
     const { alignment, reference } = params.strand === 'reverse' ? reverseComplement(input.alignment, input.reference) : input
     const withTree = await run.withTree(alignment)
-    const result = await windowedStructure(run, withTree, {
-      grammar: grammar.text,
-      grammarName: grammar.file,
-      structureRow: grammar.row,
-      pairStates: (name) => grammar.pairStates.includes(name),
-      maxSpan: params.maxSpan as number,
-      window: Math.max(params.window as number, (params.maxSpan as number) + 1),
-      minProbability: params.minProbability as number,
-      label: 'Predict structure',
-    })
-    const paired = pairedProbability(result.probabilities, alignment.rows[0]!.length)
-    return {
+    const toResult = (result: WindowedStructure): AnalysisResult => ({
       tracks: [
         basePairsTrack(withTree, reference, result.structure, {
           id: 'pairs', name: 'Pfold base pairs', show: 'arcs',
@@ -72,7 +62,7 @@ const analysis: Analysis = {
           id: 'structures', name: 'Pfold structures',
           description: 'Structured regions of the predicted structure, with their dot-bracket structure and sequence',
         }),
-        valuesTrack(withTree, reference, paired, {
+        valuesTrack(withTree, reference, pairedProbability(result.probabilities, columns(alignment)), {
           id: 'paired', name: 'Pfold pairing probability', min: 0, max: 1,
           description: 'Posterior probability that each position is paired',
         }),
@@ -80,7 +70,20 @@ const analysis: Analysis = {
       summary: result.summary,
       commands: run.commands,
       files: run.inputs,
-    }
+    })
+    const result = await windowedStructure(run, withTree, {
+      grammar: grammar.text,
+      grammarName: grammar.file,
+      structureRow: grammar.row,
+      pairStates: (name) => grammar.pairStates.includes(name),
+      maxSpan: params.maxSpan as number,
+      window: Math.max(params.window as number, (params.maxSpan as number) + 1),
+      minProbability: params.minProbability as number,
+      label: 'Predict structure',
+      reference,
+      onPartial: (partial) => run.partial(toResult(partial)),
+    })
+    return toResult(result)
   },
 }
 

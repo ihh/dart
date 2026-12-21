@@ -5,21 +5,61 @@
 
 import jukesCantor from '@grammars/jukescantor.eg?raw'
 
-import { type Alignment, columns, sliceColumns, toStockholm } from './alignment'
+import { type Alignment, type Reference, columns, referencePositions, sliceColumns, toStockholm } from './alignment'
 import { type Window, planWindows } from './windows'
 import { type RunOutput, type XrateJob, type XrateResult, parseRun } from './xrateOutput'
 
+import type { AnalysisResult } from './results'
+
+export interface ExecutorOptions {
+  onStderr?: (line: string) => void
+  // when jobs wait for a worker, the one with the lowest priority runs next;
+  // asked each time a worker comes free
+  priority?: () => number
+}
+
 // Runs one xrate job: in the browser, on a pool of Web Workers; in tests, in
 // Node.js.
-export type Executor = (job: XrateJob, options?: { onStderr?: (line: string) => void }) => Promise<XrateResult>
+export type Executor = (job: XrateJob, options?: ExecutorOptions) => Promise<XrateResult>
+
+// A stretch of the genome: 0-based, end exclusive.
+export interface GenomeRegion {
+  refName: string
+  start: number
+  end: number
+}
+
+export interface Progress {
+  done: number
+  total: number
+  // of the done jobs, how many were answered from the result cache
+  cached: number
+}
 
 export interface AnalysisContext {
   run: Executor
-  // called as jobs finish: done of total jobs so far
-  progress?: (done: number, total: number) => void
+  // called as jobs finish
+  progress?: (progress: Progress) => void
   // xrate's log, line by line
   log?: (line: string) => void
   signal?: AbortSignal
+  // the parts of the genome in view now: windows there run first
+  focus?: () => GenomeRegion[]
+  // results so far, while windows are still running
+  partial?: (result: AnalysisResult) => void
+}
+
+// How far a window's core is from the regions in view, in bases (0 if it
+// overlaps one); Infinity if it has no reference residue or none of the
+// regions is on its sequence.
+export function distanceFromFocus(span: GenomeRegion | undefined, focus: GenomeRegion[]) {
+  let best = Number.POSITIVE_INFINITY
+  if (!span) return best
+  for (const region of focus) {
+    if (region.refName !== span.refName) continue
+    best = Math.min(best, Math.max(0, region.start - span.end, span.start - region.end))
+  }
+  return best
 }
 
 export interface RunSpec {
@@ -37,6 +77,8 @@ export interface RunSpec {
   train?: boolean
   // a name for this run in the list of commands
   label?: string
+  // false: always run, never answer from the result cache
+  cache?: boolean
 }
 
 export interface CommandRecord {
@@ -61,6 +103,7 @@ export class AnalysisRun {
   estimatedTree?: string
   private done = 0
   private total = 0
+  private cached = 0
 
   constructor(readonly context: AnalysisContext) {}
 
@@ -75,10 +118,19 @@ export class AnalysisRun {
   // Declares how many more jobs are coming, for progress reporting.
   expect(jobs: number) {
     this.total += jobs
-    this.context.progress?.(this.done, this.total)
+    this.reportProgress()
   }
 
-  async xrate(spec: RunSpec): Promise<RunOutput> {
+  private reportProgress() {
+    this.context.progress?.({ done: this.done, total: this.total, cached: this.cached })
+  }
+
+  // Results so far, for the view to show while windows are still running.
+  partial(result: AnalysisResult) {
+    this.context.partial?.(result)
+  }
+
+  async xrate(spec: RunSpec, options: { priority?: () => number } = {}): Promise<RunOutput> {
     this.checkCancelled()
     const files: Record<string, string> = { [ALIGNMENT]: toStockholm(spec.alignment) }
     const args: string[] = []
@@ -99,9 +151,10 @@ export class AnalysisRun {
     if (!this.commands.some((c) => c.label === label)) {
       this.commands.push({ label, command: `xrate ${args.map(quote).join(' ')}` })
     }
-    const result = await this.context.run({ args, files }, { onStderr: this.context.log })
+    const result = await this.context.run({ args, files, cache: spec.cache }, { onStderr: this.context.log, priority: options.priority })
     this.done++
-    this.context.progress?.(this.done, this.total)
+    if (result.cached) this.cached++
+    this.reportProgress()
     this.checkCancelled()
     return parseRun(result, { wiggle: spec.wiggle ? WIGGLE : undefined, gff: spec.gff ? GFF : undefined })
   }
@@ -125,20 +178,57 @@ export class AnalysisRun {
   }
 
   // Runs a job on each window of the alignment, in parallel (as many at once
-  // as the executor allows), and returns the outputs with their windows.
+  // as the executor allows), and returns the outputs with their windows, in
+  // order. Given the reference, windows in view (context.focus) run first,
+  // then the others, nearest first; onWindow sees the windows done so far,
+  // in order, each time one finishes.
   async windows(
     alignment: Alignment,
     size: number,
     overlap: number,
     spec: (window: Alignment, index: number) => RunSpec,
+    options: {
+      reference?: Reference
+      onWindow?: (done: { window: Window; output: RunOutput }[]) => void
+    } = {},
   ): Promise<{ window: Window; output: RunOutput }[]> {
     const windows = planWindows(columns(alignment), size, overlap)
     this.expect(windows.length)
-    return Promise.all(
-      windows.map(async (window, k) => ({
-        window,
-        output: await this.xrate(spec(sliceColumns(alignment, window.start, window.end), k)),
-      })),
+    const spans = options.reference ? windowSpans(alignment, options.reference, windows) : []
+    const { focus } = this.context
+    const priority = (k: number) =>
+      focus && options.reference ? () => distanceFromFocus(spans[k], focus()) : () => k
+    // the first jobs take free workers straight away, so start them in
+    // order of priority as it is now
+    const order = windows.map((_, k) => k)
+    const now = order.map((k) => priority(k)())
+    order.sort((a, b) => now[a]! - now[b]! || a - b)
+    const outputs: (RunOutput | undefined)[] = []
+    const finished = () =>
+      windows.flatMap((window, k) => (outputs[k] ? [{ window, output: outputs[k] }] : []))
+    await Promise.all(
+      order.map(async (k) => {
+        const window = windows[k]!
+        outputs[k] = await this.xrate(spec(sliceColumns(alignment, window.start, window.end), k), { priority: priority(k) })
+        if (options.onWindow && outputs.filter(Boolean).length < windows.length) options.onWindow(finished())
+      }),
     )
+    return finished()
   }
+}
+
+// The genome span of each window's core: the reference residues in it.
+function windowSpans(alignment: Alignment, reference: Reference, windows: Window[]): (GenomeRegion | undefined)[] {
+  const positions = referencePositions(alignment, reference)
+  return windows.map((window) => {
+    let start = Number.POSITIVE_INFINITY
+    let end = Number.NEGATIVE_INFINITY
+    for (let c = window.coreStart; c < window.coreEnd; c++) {
+      const p = positions[c]!
+      if (p < 0) continue
+      start = Math.min(start, p)
+      end = Math.max(end, p + 1)
+    }
+    return end > start ? { refName: reference.refName, start, end } : undefined
+  })
 }

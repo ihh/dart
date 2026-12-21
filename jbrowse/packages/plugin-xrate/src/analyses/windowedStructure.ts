@@ -3,10 +3,11 @@
 // base-pair span, and merge the windows' predicted structures, base-pair
 // probabilities and per-column annotations.
 
-import { type Alignment, columns } from '../core/alignment'
+import { type Alignment, type Reference, columns } from '../core/alignment'
 import { type ColumnPair, pairProbabilities, rowPairs } from '../core/structure'
-import { mergeRows, mergeValues, ownsSpan } from '../core/windows'
+import { type Window, mergeRows, mergeValues, ownsSpan } from '../core/windows'
 
+import type { RunOutput } from '../core/xrateOutput'
 import type { AnalysisRun } from '../core/run'
 import type { SummaryItem } from '../core/results'
 
@@ -23,6 +24,10 @@ export interface WindowedStructureOptions {
   minProbability: number
   args?: string[]
   label: string
+  // where the alignment is in the genome, so windows in view run first
+  reference?: Reference
+  // the structure so far, while windows are still running
+  onPartial?: (partial: WindowedStructure) => void
 }
 
 export interface WindowedStructure {
@@ -37,16 +42,35 @@ export interface WindowedStructure {
 }
 
 export async function windowedStructure(run: AnalysisRun, alignment: Alignment, options: WindowedStructureOptions): Promise<WindowedStructure> {
-  const length = columns(alignment)
   const overlap = Math.min(options.maxSpan, Math.max(0, options.window - 1))
-  const results = await run.windows(alignment, options.window, overlap, (windowAlignment) => ({
-    alignment: windowAlignment,
-    grammar: options.grammar,
-    grammarName: options.grammarName,
-    args: ['-l', String(options.maxSpan), '-pp', '-mpp', String(options.minProbability), ...(options.args ?? [])],
-    wiggle: true,
-    label: options.label,
-  }))
+  const results = await run.windows(
+    alignment,
+    options.window,
+    overlap,
+    (windowAlignment) => ({
+      alignment: windowAlignment,
+      grammar: options.grammar,
+      grammarName: options.grammarName,
+      args: ['-l', String(options.maxSpan), '-pp', '-mpp', String(options.minProbability), ...(options.args ?? [])],
+      wiggle: true,
+      label: options.label,
+    }),
+    {
+      reference: options.reference,
+      onWindow: options.onPartial ? (done) => options.onPartial!(mergeWindows(done, columns(alignment), overlap, options)) : undefined,
+    },
+  )
+  return mergeWindows(results, columns(alignment), overlap, options)
+}
+
+// Merges the outputs of any of the windows (all of them, or those done so
+// far): each pair, and each column, comes from the window that owns it.
+function mergeWindows(
+  results: { window: Window; output: RunOutput }[],
+  length: number,
+  overlap: number,
+  options: WindowedStructureOptions,
+): WindowedStructure {
   const structure: ColumnPair[] = []
   const probabilities: ColumnPair[] = []
   const stateNames = new Set<string>()

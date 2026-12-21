@@ -10,11 +10,16 @@ export interface XrateResult {
   stderr: string
   files: Record<string, string | Uint8Array>
   elapsedMs: number
+  // answered from the result cache rather than run
+  cached?: boolean
 }
 
 export interface XrateJob {
   args: string[]
   files: Record<string, string>
+  // false: never answer this job from the result cache (for runs that are
+  // not deterministic)
+  cache?: boolean
 }
 
 // The parts of a run's output that analyses use, all in the alignment's

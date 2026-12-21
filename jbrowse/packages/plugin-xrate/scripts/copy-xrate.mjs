@@ -3,6 +3,7 @@
 //   dist/xrate/  the files loaded at run time: the worker script, the
 //                runner it imports, and xrate-web.mjs/.wasm (built by
 //                'make wasm' in the repository root)
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,4 +27,12 @@ for (const [from, to] of copies) {
   fs.mkdirSync(path.dirname(path.join(plugin, to)), { recursive: true })
   fs.copyFileSync(source, path.join(plugin, to))
 }
+// A hash of the build, part of the key of every saved result (see
+// src/core/cache.ts), so that a new build of xrate reruns everything.
+const hash = crypto.createHash('sha256')
+for (const file of ['bin/xrate-web.wasm', 'bin/xrate-web.mjs', 'web/xrate-runner.js']) hash.update(fs.readFileSync(path.join(repo, file)))
+fs.writeFileSync(
+  path.join(plugin, 'src/xrate/build.js'),
+  `// Written by scripts/copy-xrate.mjs: a hash of xrate's WebAssembly build\nexport const xrateBuild = '${hash.digest('hex').slice(0, 16)}'\n`,
+)
 console.log('Copied xrate into src/xrate and dist/xrate')
