@@ -5,6 +5,9 @@
 #
 #   make              build bin/xrate (optimized)
 #   make DEBUG=1      build an unoptimized binary with extra run-time checks
+#   make wasm         build xrate as WebAssembly (needs the Emscripten SDK);
+#                     see doc/WebAssembly.md
+#   make test         run the test suite (see tests/README.md)
 #   make clean        remove build products
 #
 # Object files go in build/<variant>/, executables in bin/.
@@ -12,21 +15,35 @@
 # ---------------------------------------------------------------------------
 # Toolchain and flags
 
-CXX      ?= g++
-CC       ?= cc
 PERL     ?= perl
-AR       ?= ar
 
 # Optimization. The historical default for DART is -O3 -ffast-math.
+# -fno-finite-math-only keeps the IEEE semantics of infinities and NaNs, which
+# xrate relies on (log(0) = -inf is a valid score): with them, results differ
+# between compilers (gcc, clang, Emscripten) by rounding only.
 # The embedded Scheme interpreter (chibi-scheme, written in C) is always
 # compiled without -ffast-math, which would break its arithmetic.
-ifeq ($(DEBUG),1)
+FASTMATH ?= -ffast-math -fno-finite-math-only
+ifeq ($(WASM),1)
+# WebAssembly, via Emscripten. Usually invoked as 'make wasm'.
+VARIANT   = wasm
+CXX       = em++
+CC        = emcc
+AR        = emar
+OPTFLAGS ?= -O3 $(FASTMATH)
+CHIBI_OPTFLAGS ?= -O2
+# xrate relies on C++ exceptions, which Emscripten disables unless asked;
+# native WebAssembly exception handling is supported by all current browsers
+# and by Node.js 17 and later.
+WASM_EH  ?= -fwasm-exceptions
+OPTFLAGS += $(WASM_EH)
+else ifeq ($(DEBUG),1)
 VARIANT   = debug
 OPTFLAGS  = -g -O0 -include src/util/dartdebug.h
 CHIBI_OPTFLAGS = -g -O0
 else
 VARIANT  ?= release
-OPTFLAGS ?= -O3 -ffast-math
+OPTFLAGS ?= -O3 $(FASTMATH)
 CHIBI_OPTFLAGS ?= -O2
 endif
 
@@ -80,6 +97,18 @@ LIBXRATE := $(BUILD)/libxrate.a
 
 XRATE    := $(BINDIR)/xrate
 
+# WebAssembly outputs (each .js/.mjs file loads the .wasm file of the same name):
+#   xrate.js       command-line program for Node.js, with access to the host's
+#                  files: node bin/xrate.js [xrate options] [files]
+#   xrate-web.mjs  ES module for browsers (and Node.js), with an in-memory
+#                  file system; exports a factory, createXrate()
+WASM_NODE := $(BINDIR)/xrate.js
+WASM_WEB  := $(BINDIR)/xrate-web.mjs
+WASM_LDFLAGS ?= $(WASM_EH) -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=8MB -sEXIT_RUNTIME=1
+WASM_NODE_LDFLAGS ?= -sNODERAWFS=1 -sENVIRONMENT=node
+WASM_WEB_LDFLAGS  ?= -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createXrate -sINVOKE_RUN=0 \
+  -sFORCE_FILESYSTEM=1 -sEXPORTED_RUNTIME_METHODS=callMain,FS -sENVIRONMENT=web,worker,node
+
 # Generated header listing every logging tag (for 'xrate -loghelp').
 LOGTAGS  := src/util/logtags.h
 ALL_SRCS := $(foreach m,$(MODULES),$(wildcard src/$(m)/*.cc src/$(m)/*.h))
@@ -87,13 +116,25 @@ ALL_SRCS := $(foreach m,$(MODULES),$(wildcard src/$(m)/*.cc src/$(m)/*.h))
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all clean
+.PHONY: all wasm wasm-binaries clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
 
 $(XRATE): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LIBXRATE) $(LDLIBS)
+
+wasm:
+	@command -v em++ >/dev/null || { echo "em++ not found: install the Emscripten SDK (https://emscripten.org) and run 'source emsdk_env.sh'" >&2; exit 1; }
+	$(MAKE) WASM=1 wasm-binaries
+
+wasm-binaries: $(WASM_NODE) $(WASM_WEB)
+
+$(WASM_NODE): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(WASM_LDFLAGS) $(WASM_NODE_LDFLAGS) -o $@ $< $(LIBXRATE) $(LDLIBS)
+
+$(WASM_WEB): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(WASM_LDFLAGS) $(WASM_WEB_LDFLAGS) -o $@ $< $(LIBXRATE) $(LDLIBS)
 
 $(LIBXRATE): $(LIB_OBJS) $(CHIBI_OBJS) $(SCHEME_EMBEDDED_OBJ)
 	rm -f $@
@@ -122,6 +163,6 @@ $(BINDIR):
 	mkdir -p $@
 
 clean:
-	rm -rf build $(XRATE) $(LOGTAGS)
+	rm -rf build $(XRATE) $(LOGTAGS) $(WASM_NODE) $(WASM_NODE:.js=.wasm) $(WASM_WEB) $(WASM_WEB:.mjs=.wasm)
 
 -include $(LIB_OBJS:.o=.d) $(CHIBI_OBJS:.o=.d) $(SCHEME_EMBEDDED_OBJ:.o=.d) $(BUILD)/obj/ecfg/xrate.d

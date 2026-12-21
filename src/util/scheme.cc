@@ -287,13 +287,18 @@ std::string Scheme_interpreter::describe_exception (sexp exn)
     : std::string ("unknown Scheme error");
   while (!description.empty() && description.back() == '\n')
     description.pop_back();
+  // chibi starts with "ERROR: " or "ERROR on line N of file F: "; callers add their own prefix
+  if (description.compare (0, 7, "ERROR: ") == 0)
+    description.erase (0, 7);
+  else if (description.compare (0, 6, "ERROR ") == 0)
+    description.erase (0, 6);
   return description;
 }
 
 sexp Scheme_interpreter::check (sexp result, const std::string& what)
 {
   if (sexp_exceptionp (result))
-    THROWEXPR ("Scheme error while " << what << ":\n" << describe_exception (result) << '\n');
+    THROWEXPR ("Scheme error while " << what << ":\n" << describe_exception (result));
   return result;
 }
 

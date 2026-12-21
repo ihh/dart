@@ -98,7 +98,19 @@ void SExpr_file_operations::visit (SExpr& parent_sexpr)
 	      for_const_contents (vector<sstring>, raw_includes, raw_include)
 		{
 		  glob_t glob_str;
-		  glob (raw_include->c_str(), GLOB_BRACE | GLOB_TILDE, (int (*)(const char *, int)) 0, &glob_str);
+		  // GLOB_NOCHECK: a pattern that matches nothing is returned as is,
+		  // so that a missing file is reported rather than silently skipped.
+		  // GLOB_BRACE and GLOB_TILDE are GNU extensions (absent from musl,
+		  // and hence from WebAssembly builds).
+		  int glob_flags = GLOB_NOCHECK;
+#ifdef GLOB_BRACE
+		  glob_flags |= GLOB_BRACE;
+#endif
+#ifdef GLOB_TILDE
+		  glob_flags |= GLOB_TILDE;
+#endif
+		  if (glob (raw_include->c_str(), glob_flags, nullptr, &glob_str) != 0)
+		    THROWEXPR ("Could not expand file name " << *raw_include);
 		  for (unsigned int g = 0; g < glob_str.gl_pathc; ++g)
 		    {
 		      const char* const glob_path = glob_str.gl_pathv[g];
