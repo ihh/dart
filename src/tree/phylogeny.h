@@ -141,8 +141,7 @@ class Phylogeny
       const Phylogeny*   phylogeny;
       Node               dad;
       Node               grumpa;
-      vector<Child_iter> path;
-      vector<Child_iter> end;
+      vector<Child_iter> path;  // each Child_iter knows its own end
       Branch             branch;
 
       bool               top_down;         // type switch - very un-OOP, so sue me.
@@ -151,6 +150,9 @@ class Phylogeny
       bool               finished;         // TRUE when we've finished
 
       Node most_recent_node() const { int s = path.size(); return s == 0 ? dad : *path[s-1]; }
+
+      // advance the last Child_iter in the path; return TRUE if it has run out of children
+      bool path_back_done() { Child_iter& c = path.back(); ++c; return c.i == c.end; }
       Node most_recent_parent() const { int s = path.size(); return s == 0 ? grumpa : (s == 1 ? dad : *path[s-2]); }
 
       bool find_children()   // returns FALSE unless this path should be extended even further (NB always FALSE if doing a bottom-up strategy)
@@ -160,10 +162,8 @@ class Phylogeny
 	    {
 	      Node n = most_recent_node(), p = most_recent_parent();
 	      Child_iter c = phylogeny->children_begin (n, p);
-	      Child_iter e = phylogeny->children_end (n, p);
-	      if (c == e) return 0;
+	      if (c.i == c.end) return 0;  // no children
 	      path.push_back(c);
-	      end.push_back(e);
 	      if (top_down) return 1;
 	    }
 	  return 0;
@@ -192,7 +192,7 @@ class Phylogeny
 	      if (!find_children())
 		while (path.size())
 		  {
-		    if (++path.back() == end.back()) { path.pop_back(); end.pop_back(); }
+		    if (path_back_done()) path.pop_back();
 		    else break;
 		  }
 	      if (path.size() == 0) finished = 1;
@@ -202,7 +202,7 @@ class Phylogeny
 	      if (path.size() == 0) finished = 1;
 	      else
 		{
-		  if (++path.back() == end.back()) { path.pop_back(); end.pop_back(); }
+		  if (path_back_done()) path.pop_back();
 		  else find_children();
 		  if (path.size() == 0) finished = !visit_grumpa;
 		}
@@ -237,6 +237,7 @@ class Phylogeny
 	ignore_kids (0),
 	finished (0)
 	{
+	  path.reserve (p.nodes());  // avoid reallocating as the path grows
 	  if (!(top_down && visit_grumpa))
 	    if (!find_children())
 	      finished = !visit_grumpa;
