@@ -13,6 +13,107 @@
 // min postprob for ancrec reporting
 #define DEFAULT_MIN_ANCREC_POSTPROB 0.01
 
+// Emission log-likelihoods of the states of an ECFG, for the subsequences of an envelope.
+// The emission of a state that emits only on the left, with no context on the right,
+// depends only on the start of the subsequence; one that emits only on the right, with no
+// context on the left, depends only on its end. These are stored once per column.
+// Others (such as base pairs) are stored per subsequence, and null & bifurcation states not at all.
+// States with the same emission signature (chain, emitted & context columns, gap handling and
+// annotation) share their entries.
+// Entries that have not been filled are zero.
+class ECFG_emit_loglike_table
+{
+public:
+  enum Kind { Null = 0, By_start = 1, By_end = 2, By_subseq = 3 };
+
+  // constructors
+  ECFG_emit_loglike_table() : env (0), col_slots (0), subseq_slots (0), subseqs (0), allocated (false) { }
+  ECFG_emit_loglike_table (int subseqs, int states);  // an entry for each (subseq,state) pair, with no sharing between states
+
+  // initialiser: classifies the states and decides which share entries, but does not allocate the entries (see alloc())
+  void init (const ECFG_scores& ecfg, const ECFG_envelope& env, const vector<vector<map<sstring,Loge> > >& state_annot);
+
+  // allocate (and zero) the entries, if this has not been done yet
+  inline void alloc() { if (!allocated) do_alloc(); }
+  // free the entries
+  void clear();
+  void swap (ECFG_emit_loglike_table& table);
+
+  // accessors
+  inline Kind kind (int state) const { return (Kind) state_kind[state]; }
+  inline Loge operator() (int subseq_idx, int state) const
+  {
+    switch (state_kind[state])
+      {
+      case By_start: return col_ll[state_offset[state] + env->subseq[subseq_idx].start];
+      case By_end: return col_ll[state_offset[state] + env->subseq[subseq_idx].end()];
+      case By_subseq: return subseq_ll[(size_t) subseq_idx * subseq_slots + state_offset[state]];
+      default: break;
+      }
+    return 0.;
+  }
+
+  // entry to write, for a state that is not a null state (allocates the entries if necessary)
+  inline Loge& entry (int subseq_idx, int state)
+  {
+    alloc();
+    switch (state_kind[state])
+      {
+      case By_start: return col_ll[state_offset[state] + env->subseq[subseq_idx].start];
+      case By_end: return col_ll[state_offset[state] + env->subseq[subseq_idx].end()];
+      default: break;
+      }
+    return subseq_ll[(size_t) subseq_idx * subseq_slots + state_offset[state]];
+  }
+
+  // entry that must be filled before the emission of (subseq,state) can be read,
+  // or null if the state does not emit, or the entry has already been filled
+  // (by this or another state with the same emission signature).
+  // It is then marked as filled: the caller must fill it.
+  inline Loge* entry_to_fill (int subseq_idx, int state)
+  {
+    alloc();
+    switch (state_kind[state])
+      {
+      case By_start:
+      case By_end:
+	{
+	  const Subseq_coords& subseq = env->subseq[subseq_idx];
+	  const int idx = state_offset[state] + (state_kind[state] == By_start ? subseq.start : subseq.end());
+	  if (col_filled[idx])
+	    return 0;
+	  col_filled[idx] = true;
+	  return &col_ll[idx];
+	}
+      case By_subseq:
+	{
+	  // states that share an entry are filled one after another for each subseq during DP,
+	  // so it is enough to remember the last subseq filled
+	  const int slot = state_offset[state];
+	  if (last_subseq_filled[slot] == subseq_idx)
+	    return 0;
+	  last_subseq_filled[slot] = subseq_idx;
+	  return &subseq_ll[(size_t) subseq_idx * subseq_slots + slot];
+	}
+      default:
+	break;
+      }
+    return 0;
+  }
+
+private:
+  const ECFG_envelope* env;
+  vector<int> state_kind;  // state_kind[state] is the Kind of the state
+  vector<int> state_offset;  // state_offset[state] is the offset of the state's column in col_ll (By_start, By_end) or its slot in subseq_ll (By_subseq)
+  int col_slots, subseq_slots, subseqs;  // number of columns of col_ll per position (seqlen+1 positions each), number of slots per subseq in subseq_ll, number of subseqs
+  bool allocated;
+  vector<Loge> col_ll;  // col_ll[offset + position]
+  vector<char> col_filled;  // col_filled[offset + position] is true if col_ll[offset + position] has been filled
+  vector<Loge> subseq_ll;  // subseq_ll[subseq_idx * subseq_slots + slot]
+  vector<int> last_subseq_filled;  // last_subseq_filled[slot] is the subseq whose entry was filled last for slot
+  void do_alloc();
+};
+
 // DP matrix base class
 // Cell scores are stored in this class, but intermediate emission log-likelihoods (as e.g. computed by libHMSBeagle) are stored in a subclass
 struct ECFG_matrix : ECFG_enum, Stream_saver
@@ -70,10 +171,10 @@ struct ECFG_EM_matrix : ECFG_matrix
   // emit log-likelihoods for each (subseq,state) pair.
   // filling this data structure is expensive, but the structure can be re-used between CYK, Inside & Outside algorithms.
   // in theory the algorithm to fill the structure can be parallelized....
-  // Filling this array2d could be optimized using libHMSBeagle (NB there is additional code involved too, due to probabilistic annotation tracks and context-dependent emissions)
-  typedef array2d<Loge> Emit_loglike_matrix;
+  // Filling this table could be optimized using libHMSBeagle (NB there is additional code involved too, due to probabilistic annotation tracks and context-dependent emissions)
+  typedef ECFG_emit_loglike_table Emit_loglike_matrix;
   Emit_loglike_matrix emit_loglike;  // accessed as emit_loglike(subseq_idx,state)
-  void use_precomputed (Emit_loglike_matrix& emit_loglike);  // swaps in emit_loglike, clears fill_up_flag
+  void use_precomputed (Emit_loglike_matrix& emit_loglike);  // takes emit_loglike (leaving it empty), clears fill_up_flag
 
   // workspace
   vector<Column_matrix> colmat;   // colmat[nonterm] = scratch Column_matrix, indexed by nonterm
@@ -89,7 +190,8 @@ struct ECFG_EM_matrix : ECFG_matrix
 
   // EM methods
   inline bool calc_annot_emit_ll (int subseq_idx, int state_idx, Loge& annot_emit_ll);  // calculates likelihood due to probabilistic/deterministic annotation tracks, places in annot_emit_ll, returns true if annot_emit_ll > -InfinityLoge
-  inline bool fill_up (int subseq_idx, int state_idx, bool condition_on_context = true);  // returns TRUE if fill_up was called on Column_matrix (i.e. kosher emit state)
+  inline void fill_up (int subseq_idx, int state_idx);  // fills emit_loglike(subseq_idx,state_idx), unless it has been filled already
+  inline bool compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_ll, bool condition_on_context = true);  // does Felsenstein pruning, leaving colmat[state_idx] filled; returns TRUE if fill_up was called on Column_matrix (i.e. kosher emit state)
   inline void fill_down (int subseq_idx, int state_idx, ECFG_counts* counts = 0, vector<vector<Update_statistics*> >* lineage_stats = 0, double weight = 1.);  // updates stats, returns log-likelihood
 
   // Beagle helper methods
@@ -284,10 +386,16 @@ bool ECFG_EM_matrix::calc_annot_emit_ll (int subseq_idx, int state_idx, Loge& an
   return annot_emit_ll > -InfinityLoge;
 }
 
-bool ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx, bool condition_on_context)
+void ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx)
+{
+  Loge* emit_ll = emit_loglike.entry_to_fill (subseq_idx, state_idx);
+  if (emit_ll)
+    compute_emit_ll (subseq_idx, state_idx, *emit_ll);
+}
+
+bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_ll, bool condition_on_context)
 {
   // make refs to key variables
-  Loge& emit_ll = emit_loglike (subseq_idx, state_idx);
   const ECFG_state_info& info = ecfg.state_info[state_idx];
   const Subseq_coords& subseq = env.subseq[subseq_idx];
 
@@ -414,8 +522,9 @@ void ECFG_EM_matrix::fill_down (int subseq_idx, int state_idx, ECFG_counts* coun
   const ECFG_state_info& info = ecfg.state_info[state_idx];
   if (info.bifurc || info.total_size() == 0)
     return;
-  // call fill_up
-  if (fill_up (subseq_idx, state_idx))   // only proceed if fill_up succeeded
+  // do the pruning (even if the emission log-likelihood is known, since colmat[state_idx] must be filled)
+  Loge emit_ll;
+  if (compute_emit_ll (subseq_idx, state_idx, emit_ll))   // only proceed if pruning succeeded
     {
       // print fill_down log message
       if (CTAGGING(0,FILL_DOWN))

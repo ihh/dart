@@ -214,9 +214,120 @@ void ECFG_matrix::show_progress (const char* algorithm_name, int subseq_idx, boo
     }
 }
 
+ECFG_emit_loglike_table::ECFG_emit_loglike_table (int subseqs, int states)
+  : env (0),
+    state_kind (states, (int) By_subseq),
+    state_offset (states),
+    col_slots (0),
+    subseq_slots (states),
+    subseqs (subseqs),
+    allocated (false)
+{
+  for (int s = 0; s < states; ++s)
+    state_offset[s] = s;
+}
+
+void ECFG_emit_loglike_table::init (const ECFG_scores& ecfg, const ECFG_envelope& env, const vector<vector<map<sstring,Loge> > >& state_annot)
+{
+  clear();
+  this->env = &env;
+  subseqs = env.subseqs();
+  const int states = ecfg.states();
+  state_kind = vector<int> (states, (int) Null);
+  state_offset = vector<int> (states, -1);
+  col_slots = subseq_slots = 0;
+
+  // representative states of the emission signatures seen so far
+  vector<int> signature_state;
+  for (int s = 0; s < states; ++s)
+    {
+      const ECFG_state_info& info = ecfg.state_info[s];
+      if (info.bifurc || info.emit_size() == 0)
+	continue;
+
+      // classify the state
+      Kind k = By_subseq;
+      if (info.r_emit == 0 && info.r_context == 0)
+	k = By_start;
+      else if (info.l_emit == 0 && info.l_context == 0)
+	k = By_end;
+      state_kind[s] = k;
+
+      // look for a state with the same emission signature
+      for_const_contents (vector<int>, signature_state, t)
+	{
+	  const ECFG_state_info& tinfo = ecfg.state_info[*t];
+	  if (state_kind[*t] == k
+	      && tinfo.matrix == info.matrix
+	      && tinfo.l_context == info.l_context && tinfo.l_emit == info.l_emit
+	      && tinfo.r_emit == info.r_emit && tinfo.r_context == info.r_context
+	      && tinfo.mul == info.mul && tinfo.comp == info.comp
+	      && tinfo.gaps_ok == info.gaps_ok && tinfo.wild_gaps == info.wild_gaps
+	      && state_annot[*t] == state_annot[s])
+	    {
+	      state_offset[s] = state_offset[*t];
+	      break;
+	    }
+	}
+
+      // new signature
+      if (state_offset[s] < 0)
+	{
+	  signature_state.push_back (s);
+	  if (k == By_subseq)
+	    state_offset[s] = subseq_slots++;
+	  else
+	    state_offset[s] = (col_slots++) * (env.seqlen + 1);
+	}
+    }
+
+  if (CTAGGING(3,ALLOC))
+    CL << "Emission log-likelihoods: " << col_slots << " by column, " << subseq_slots << " by subsequence, "
+       << (col_slots + subseq_slots) << " emission signatures for " << states << " states\n";
+}
+
+void ECFG_emit_loglike_table::do_alloc()
+{
+  const size_t col_entries = env ? (size_t) col_slots * (env->seqlen + 1) : 0;
+  const size_t subseq_entries = (size_t) subseqs * subseq_slots;
+  if (CTAGGING(3,ALLOC))
+    CL << "Allocating " << sizeof(Loge) * (col_entries + subseq_entries) << " bytes for emit scores ("
+       << col_slots << " by column, " << subseqs << " subseqs * " << subseq_slots << " by subsequence)\n";
+  col_ll = vector<Loge> (col_entries, 0.);
+  col_filled = vector<char> (col_entries, (char) false);
+  subseq_ll = vector<Loge> (subseq_entries, 0.);
+  last_subseq_filled = vector<int> (subseq_slots, -1);
+  allocated = true;
+}
+
+void ECFG_emit_loglike_table::clear()
+{
+  vector<Loge>().swap (col_ll);
+  vector<char>().swap (col_filled);
+  vector<Loge>().swap (subseq_ll);
+  vector<int>().swap (last_subseq_filled);
+  allocated = false;
+}
+
+void ECFG_emit_loglike_table::swap (ECFG_emit_loglike_table& table)
+{
+  std::swap (env, table.env);
+  state_kind.swap (table.state_kind);
+  state_offset.swap (table.state_offset);
+  std::swap (col_slots, table.col_slots);
+  std::swap (subseq_slots, table.subseq_slots);
+  std::swap (subseqs, table.subseqs);
+  std::swap (allocated, table.allocated);
+  col_ll.swap (table.col_ll);
+  col_filled.swap (table.col_filled);
+  subseq_ll.swap (table.subseq_ll);
+  last_subseq_filled.swap (table.last_subseq_filled);
+}
+
 void ECFG_EM_matrix::use_precomputed (Emit_loglike_matrix& el)
 {
-  swap (emit_loglike, el);
+  emit_loglike.swap (el);
+  el.clear();
   fill_up_flag = false;
 }
 
@@ -257,12 +368,6 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
       this->use_fast_prune = use_fast_prune = false;
       CL << "Switched off fast_prune\n";
     }
-
-  // allocate emit_loglike
-  if (CTAGGING(3,ALLOC))
-    CL << "Allocating " << sizeof(Loge)*env.subseqs()*ecfg.states() << " bytes for emit scores ("
-       << env.subseqs() << " subseqs * " << ecfg.states() << " states)\n";
-  emit_loglike.resize (env.subseqs(), ecfg.states(), 0.);  // default emit_loglike is zero
 
   // create colmat, ll_row, prob_row
   Column_matrix tmp_colmat;
@@ -315,6 +420,9 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
 	}
       ++n_feature;
     }
+
+  // set up emit_loglike (its entries are allocated when they are first filled)
+  emit_loglike.init (ecfg, env, state_annot);
 }
 
 void ECFG_EM_matrix::show_coords (ostream& out, int subseq_idx, int state_idx) const
@@ -428,7 +536,7 @@ void ECFG_EM_matrix::use_precomputed_phyloemit (Emit_loglike_matrix& phyloemit)
   for (int subseq_idx = 0; subseq_idx < env.subseqs(); ++subseq_idx)
     for_const_contents (vector<int>, inside_fill_states, s)
       {
-	Loge& ell = emit_loglike (subseq_idx, *s);
+	Loge& ell = emit_loglike.entry (subseq_idx, *s);
 	if (calc_annot_emit_ll (subseq_idx, *s, annot_emit_ll))
 	  NatsPMulAcc (ell, annot_emit_ll);
 	else
@@ -624,7 +732,7 @@ void ECFG_EM_matrix::compute_phylo_likelihoods_with_beagle()
 
 	// copy subseq log-likelihoods into emit_loglike_matrix
 	for (int n = 0; n < subseqs; ++n)
-	  emit_loglike_matrix (n, state) = subseqLogLike[n];
+	  emit_loglike_matrix.entry (n, state) = subseqLogLike[n];
 
 	// repeat for with_wildcards; subtract
 	if (with_wildcards.size())
@@ -658,7 +766,7 @@ void ECFG_EM_matrix::compute_phylo_likelihoods_with_beagle()
 	    // subtract subseq log-likelihoods from emit_loglike_matrix
 	    for (int n = 0; n < subseqs; ++n)
 	      {
-		Loge& ell = emit_loglike_matrix (n, state);
+		Loge& ell = emit_loglike_matrix.entry (n, state);
 		NatsPMulAcc (ell, -subseqLogLike[n]);
 	      }
 	  }
