@@ -9,6 +9,10 @@
 #                     see doc/WebAssembly.md
 #   make test         run the tests (see tests/README.md)
 #   make test-wasm    run the tests on the WebAssembly build (needs Node.js)
+#   make web          build the web page (web/) as a static site in build/web;
+#                     see web/README.md
+#   make test-web     test the web page (needs Node.js; uses Playwright and
+#                     Chromium too, if installed)
 #   make check-gc     run the Scheme tests with chibi-scheme's garbage
 #                     collector forced to run very often (slow)
 #   make clean        remove build products
@@ -136,7 +140,7 @@ ALL_SRCS := $(foreach m,$(MODULES),$(wildcard src/$(m)/*.cc src/$(m)/*.h))
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries test test-wasm check-gc gc-stress-binaries clean
+.PHONY: all wasm wasm-binaries web test test-wasm test-web check-gc gc-stress-binaries clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -163,7 +167,29 @@ test: $(XRATE) $(UNIT_TEST)
 	$(PERL) tests/run-tests.pl $(TESTS)
 
 test-wasm: wasm
+	$(NODE) tests/web/test-runner.mjs $(WASM_WEB)
 	$(PERL) tests/run-tests.pl --xrate "$(NODE) $(WASM_NODE)" $(TESTS)
+
+# The web page, as a static site: serve $(WEBDIR) with any web server, e.g.
+#   python3 -m http.server -d build/web
+# WEB_EXAMPLES lists the example alignments, as NAME=SOURCE.
+WEBDIR := build/web
+WEB_SRC := $(wildcard web/*.html web/*.css web/*.js web/*.json)
+WEB_EXAMPLES := mammals.stk=tests/data/tree.stk codons.stk=tests/data/codon.stk \
+  purine.stk=data/xrate/Purine.stock lysine.stk=data/xrate/Lysine.stock
+
+web: wasm
+	rm -rf $(WEBDIR)
+	mkdir -p $(WEBDIR)/examples
+	cp $(WEB_SRC) $(WASM_WEB) $(WASM_WEB:.mjs=.wasm) $(WEBDIR)/
+	cp -R grammars $(WEBDIR)/grammars
+	$(foreach e,$(WEB_EXAMPLES),cp $(lastword $(subst =, ,$(e))) $(WEBDIR)/examples/$(firstword $(subst =, ,$(e))) &&) true
+	grep -v '^#=GF NH' tests/data/tree.stk > $(WEBDIR)/examples/no-tree.stk
+	@echo "Built $(WEBDIR). To try it: python3 -m http.server -d $(WEBDIR)"
+
+test-web: web
+	$(NODE) tests/web/test-site.mjs $(WEBDIR)
+	$(NODE) tests/web/test-browser.mjs $(WEBDIR)
 
 # The GC stress test builds chibi-scheme with tools/chibi-gc-stress.patch
 # (into build/gcstress), then runs the unit tests and the Scheme tests with a

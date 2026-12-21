@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xrate in the browser</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>xrate <span class="subtitle">in the browser</span></h1>
+  <p>Annotate multiple alignments and estimate evolutionary rates with
+  phylogenetic grammars. Everything runs on your computer, in WebAssembly:
+  your data is not uploaded anywhere.
+  <a href="https://github.com/ihh/dart#readme">About xrate</a></p>
+</header>
+
+<main>
+<form id="job" class="panel" autocomplete="off">
+  <section>
+    <h2><span class="step">1</span> Alignment</h2>
+    <div class="toolbar">
+      <label>Example
+        <select id="example">
+          <option value="">Choose…</option>
+        </select>
+      </label>
+      <label class="file-button">Open file…
+        <input type="file" id="alignment-file" accept=".stk,.sto,.stock,.stockholm,.txt">
+      </label>
+    </div>
+    <textarea id="alignment" spellcheck="false" rows="10"
+      placeholder="Paste one or more alignments in Stockholm format. Give the tree as a #=GF NH line, or tick 'Estimate missing trees' below."></textarea>
+  </section>
+
+  <section>
+    <h2><span class="step">2</span> Model</h2>
+    <div class="tabs" role="tablist">
+      <label><input type="radio" name="model" value="preset" checked> Built-in</label>
+      <label><input type="radio" name="model" value="library"> Grammar library</label>
+      <label><input type="radio" name="model" value="custom"> Your grammar</label>
+    </div>
+    <div data-model="preset">
+      <select id="preset">
+        <option value="rev">rev: general reversible nucleotide substitution</option>
+        <option value="irrev">irrev: general irreversible nucleotide substitution</option>
+        <option value="dinuc">dinuc: dinucleotide (nearest-neighbor) substitution</option>
+        <option value="codon">codon: codon substitution, on both strands</option>
+        <option value="aa">aa: amino acid substitution</option>
+        <option value="aa2">aa2: amino acids, with 2 hidden rate classes</option>
+        <option value="aa3">aa3: amino acids, with 3 hidden rate classes</option>
+        <option value="aa4">aa4: amino acids, with 4 hidden rate classes</option>
+        <option value="pfold">pfold: RNA secondary structure (Pfold)</option>
+      </select>
+    </div>
+    <div data-model="library" hidden>
+      <div class="toolbar">
+        <select id="library"></select>
+        <button type="button" id="edit-library">Edit a copy</button>
+      </div>
+      <p id="library-description" class="hint"></p>
+    </div>
+    <div data-model="custom" hidden>
+      <div class="toolbar">
+        <label class="file-button">Open file…
+          <input type="file" id="grammar-file" accept=".eg,.txt,.scm">
+        </label>
+      </div>
+      <textarea id="grammar" spellcheck="false" rows="12"
+        placeholder="An xrate grammar (S-expressions)"></textarea>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="step">3</span> Tasks</h2>
+    <fieldset class="options">
+      <label><input type="checkbox" id="opt-annotate" checked> Annotate the alignment</label>
+      <label><input type="checkbox" id="opt-score"> Report the log-likelihood</label>
+      <label><input type="checkbox" id="opt-train"> Train the model's parameters (EM)</label>
+      <label><input type="checkbox" id="opt-nj"> Estimate missing trees (neighbor-joining)</label>
+      <label><input type="checkbox" id="opt-obl"> Optimize branch lengths</label>
+      <label><input type="checkbox" id="opt-ancrec"> Reconstruct ancestral sequences</label>
+      <label><input type="checkbox" id="opt-expand"> Save the macro-expanded grammar</label>
+    </fieldset>
+    <label class="extra">More options
+      <input type="text" id="extra" spellcheck="false" placeholder="e.g. -mr 10 -log ECFG_EM">
+    </label>
+    <p class="command"><code id="command"></code></p>
+  </section>
+
+  <div class="run">
+    <button type="submit" id="run" class="primary">Run xrate</button>
+    <button type="button" id="stop" hidden>Stop</button>
+    <span id="status" role="status"></span>
+  </div>
+</form>
+
+<section id="results" class="panel" aria-live="polite">
+  <h2>Results</h2>
+  <div id="result-tabs" class="tabs" role="tablist"></div>
+  <div class="toolbar" id="result-actions" hidden>
+    <button type="button" id="download">Download</button>
+    <button type="button" id="copy">Copy</button>
+    <button type="button" id="use-grammar" hidden>Use as your grammar</button>
+    <button type="button" id="use-alignment" hidden>Use as the alignment</button>
+  </div>
+  <pre id="result-view" class="empty">Results appear here.</pre>
+</section>
+</main>
+
+<footer>
+  <p>xrate is free software (GPL). Grammars and file formats are described in the
+  <a href="https://github.com/ihh/dart/tree/master/doc">documentation</a>.</p>
+</footer>
+</body>
+</html>
