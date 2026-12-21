@@ -1,57 +1,154 @@
 {
   "comment": "Grammars and example alignments offered by the web page. Files are relative to grammars/ and examples/ in the built site (make web); see web/README.md.",
   "grammars": [
-    { "group": "Nucleotide substitution", "file": "jukescantor.eg", "title": "Jukes-Cantor",
-      "description": "The Jukes-Cantor (1969) model: all substitutions equally likely, equal base frequencies." },
-    { "group": "Nucleotide substitution", "file": "kimura2.eg", "title": "Kimura two-parameter",
-      "description": "Kimura's (1980) model, with separate rates for transitions and transversions." },
-    { "group": "Nucleotide substitution", "file": "fels81.eg", "title": "Felsenstein 81",
-      "description": "Felsenstein's (1981) model: equal exchangeabilities, unequal base frequencies." },
-    { "group": "Nucleotide substitution", "file": "hky85.eg", "title": "HKY85",
-      "description": "The Hasegawa-Kishino-Yano (1985) model: transition/transversion ratio and base frequencies." },
-    { "group": "Nucleotide substitution", "file": "rev.eg", "title": "General reversible",
-      "description": "The general time-reversible nucleotide model, with every rate a free parameter (the same model as the 'rev' preset)." },
-    { "group": "Nucleotide substitution", "file": "binary-dna.eg", "title": "Binary hidden class",
-      "description": "A Felsenstein-style DNA model with a binary hidden rate class at each site." },
-    { "group": "Nucleotide substitution", "file": "autodiscgamma.eg", "title": "Autocorrelated gamma rates",
-      "description": "Rate variation across sites from a discretized gamma distribution, with rates correlated between neighboring sites (Yang 1994, 1995). Shows how grammars can be generated with Scheme." },
-    { "group": "Phylo-HMMs", "file": "conservation_phylohmm.eg", "title": "Conservation phylo-HMM",
-      "description": "A PhastCons-style phylo-HMM that labels each column as conserved or not. Its posterior probabilities show up as #=GC annotation." },
-    { "group": "Phylo-HMMs", "file": "rescaled_branch_phylohmm.eg", "title": "Rescaled-branch phylo-HMM",
-      "description": "A DLESS-style phylo-HMM with states whose trees have rescaled branch lengths." },
-    { "group": "Codon models", "file": "nielsen-yang.eg", "title": "Nielsen-Yang",
-      "description": "The Nielsen-Yang codon model (with parameters kappa and omega), built with the Scheme functions in xrate-stdlib.scm. Needs codon-aligned DNA." },
-    { "group": "Codon models", "file": "ny_phylohmm.eg", "title": "Nielsen-Yang phylo-HMM",
-      "description": "A phylo-HMM whose states are Nielsen-Yang codon models with gamma-distributed omega." },
-    { "group": "Codon models", "file": "kosiol-holmes-goldman-2007/ecm-rest.eg", "title": "Empirical codon model (ECMrest)",
-      "description": "The empirical codon model of Kosiol, Holmes and Goldman (2007), restricted to single-nucleotide changes." },
-    { "group": "Codon models", "file": "kosiol-holmes-goldman-2007/ecm-unrest.eg", "title": "Empirical codon model (ECMunrest)",
-      "description": "The unrestricted empirical codon model of Kosiol, Holmes and Goldman (2007)." },
-    { "group": "RNA", "file": "pfold.eg", "title": "Pfold",
-      "description": "The Pfold model of RNA secondary structure (Knudsen and Hein): predicts a consensus structure, shown as #=GC SS_cons." },
-    { "group": "RNA", "file": "rfam.eg", "title": "Pfold trained on Rfam",
-      "description": "Pfold with parameters trained on Rfam alignments (Klosterman et al. 2006)." },
-    { "group": "RNA", "file": "ncRnaDualStrand.eg", "title": "Dual-strand ncRNA",
-      "description": "Pfold plus a state for intergenic sites, searching both strands for RNA structure." },
-    { "group": "Proteins", "file": "nullprot.eg", "title": "Amino acid substitution",
-      "description": "A single amino acid substitution model." },
-    { "group": "Proteins", "file": "prot3.eg", "title": "Amino acids, 3 rate classes",
-      "description": "An amino acid model with three hidden substitution classes." }
+    {
+      "group": "Nucleotide substitution",
+      "file": "jukescantor.eg",
+      "title": "Jukes-Cantor",
+      "description": "The Jukes-Cantor (1969) model: all substitutions equally likely, equal base frequencies."
+    },
+    {
+      "group": "Nucleotide substitution",
+      "file": "kimura2.eg",
+      "title": "Kimura two-parameter",
+      "description": "Kimura's (1980) model, with separate rates for transitions and transversions."
+    },
+    {
+      "group": "Nucleotide substitution",
+      "file": "fels81.eg",
+      "title": "Felsenstein 81",
+      "description": "Felsenstein's (1981) model: equal exchangeabilities, unequal base frequencies."
+    },
+    {
+      "group": "Nucleotide substitution",
+      "file": "hky85.eg",
+      "title": "HKY85",
+      "description": "The Hasegawa-Kishino-Yano (1985) model: transition/transversion ratio and base frequencies."
+    },
+    {
+      "group": "Nucleotide substitution",
+      "file": "rev.eg",
+      "title": "General reversible",
+      "description": "The general time-reversible nucleotide model, with every rate a free parameter (the same model as the 'rev' preset)."
+    },
+    {
+      "group": "Nucleotide substitution",
+      "file": "binary-dna.eg",
+      "title": "Binary hidden class",
+      "description": "A Felsenstein-style DNA model with a binary hidden rate class at each site."
+    },
+    {
+      "group": "Nucleotide substitution",
+      "file": "autodiscgamma.eg",
+      "title": "Autocorrelated gamma rates",
+      "description": "Rate variation across sites from a discretized gamma distribution, with rates correlated between neighboring sites (Yang 1994, 1995). Shows how grammars can be generated with Scheme."
+    },
+    {
+      "group": "Phylo-HMMs",
+      "file": "conservation_phylohmm.eg",
+      "title": "Conservation phylo-HMM",
+      "description": "A PhastCons-style phylo-HMM that labels each column as conserved or not. Its posterior probabilities show up as #=GC annotation."
+    },
+    {
+      "group": "Codon models",
+      "file": "nielsen-yang.eg",
+      "title": "Nielsen-Yang",
+      "description": "The Nielsen-Yang codon model (with parameters kappa and omega), built with the Scheme functions in xrate-stdlib.scm. Needs codon-aligned DNA."
+    },
+    {
+      "group": "Codon models",
+      "file": "ny_phylohmm.eg",
+      "title": "Nielsen-Yang phylo-HMM",
+      "description": "A phylo-HMM whose states are Nielsen-Yang codon models with gamma-distributed omega."
+    },
+    {
+      "group": "Codon models",
+      "file": "kosiol-holmes-goldman-2007/ecm-rest.eg",
+      "title": "Empirical codon model (ECMrest)",
+      "description": "The empirical codon model of Kosiol, Holmes and Goldman (2007), restricted to single-nucleotide changes."
+    },
+    {
+      "group": "RNA",
+      "file": "pfold.eg",
+      "title": "Pfold",
+      "description": "The Pfold model of RNA secondary structure (Knudsen and Hein): predicts a consensus structure, shown as #=GC SS_cons."
+    },
+    {
+      "group": "RNA",
+      "file": "rfam.eg",
+      "title": "Pfold trained on Rfam",
+      "description": "Pfold with parameters trained on Rfam alignments (Klosterman et al. 2006)."
+    },
+    {
+      "group": "RNA",
+      "file": "ncRnaDualStrand.eg",
+      "title": "Dual-strand ncRNA",
+      "description": "Pfold plus a state for intergenic sites, searching both strands for RNA structure."
+    },
+    {
+      "group": "Proteins",
+      "file": "nullprot.eg",
+      "title": "Amino acid substitution",
+      "description": "A single amino acid substitution model."
+    },
+    {
+      "group": "Proteins",
+      "file": "prot3.eg",
+      "title": "Amino acids, 3 rate classes",
+      "description": "An amino acid model with three hidden substitution classes."
+    }
   ],
   "examples": [
-    { "file": "mammals.stk", "title": "DNA, four mammals (rev)", "preset": "rev",
-      "description": "A short DNA alignment with a tree." },
-    { "file": "mammals.stk", "title": "DNA, four mammals (conservation phylo-HMM)", "grammar": "conservation_phylohmm.eg",
-      "description": "Posterior probabilities of conserved columns." },
-    { "file": "codons.stk", "title": "Codons, four mammals (Nielsen-Yang)", "grammar": "nielsen-yang.eg",
-      "options": { "score": true },
-      "description": "Fifteen aligned codons with synonymous and nonsynonymous differences." },
-    { "file": "purine.stk", "title": "Purine riboswitch (Pfold)", "preset": "pfold",
-      "description": "Purine riboswitch sequences from Rfam, for RNA secondary structure prediction." },
-    { "file": "lysine.stk", "title": "Lysine riboswitch (Pfold)", "preset": "pfold",
-      "description": "Lysine riboswitch sequences from Rfam." },
-    { "file": "no-tree.stk", "title": "DNA without a tree (neighbor-joining)", "preset": "rev",
-      "options": { "nj": true },
-      "description": "An alignment with no tree: xrate estimates one by neighbor-joining." }
+    {
+      "file": "mammals.stk",
+      "title": "DNA, four mammals (rev)",
+      "preset": "rev",
+      "description": "A short DNA alignment with a tree."
+    },
+    {
+      "file": "mammals.stk",
+      "title": "DNA, four mammals (conservation phylo-HMM)",
+      "grammar": "conservation_phylohmm.eg",
+      "description": "Posterior probabilities of conserved columns."
+    },
+    {
+      "file": "codons.stk",
+      "title": "Codons, four mammals (Nielsen-Yang)",
+      "grammar": "nielsen-yang.eg",
+      "options": {
+        "score": true
+      },
+      "description": "Fifteen aligned codons with synonymous and nonsynonymous differences."
+    },
+    {
+      "file": "purine.stk",
+      "title": "Purine riboswitch (Pfold)",
+      "preset": "pfold",
+      "description": "Purine riboswitch sequences from Rfam, for RNA secondary structure prediction."
+    },
+    {
+      "file": "lysine.stk",
+      "title": "Lysine riboswitch (Pfold)",
+      "preset": "pfold",
+      "description": "Lysine riboswitch sequences from Rfam."
+    },
+    {
+      "file": "no-tree.stk",
+      "title": "DNA without a tree (neighbor-joining)",
+      "preset": "rev",
+      "options": {
+        "nj": true
+      },
+      "description": "An alignment with no tree: xrate estimates one by neighbor-joining."
+    },
+    {
+      "file": "sh2.stk",
+      "title": "SH2 domains, protein (amino acid model)",
+      "grammar": "nullprot.eg",
+      "options": {
+        "score": true
+      },
+      "description": "SH2 domains (Pfam PF00017) with a tree."
+    }
   ]
 }

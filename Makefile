@@ -13,6 +13,8 @@
 #                     see web/README.md
 #   make test-web     test the web page (needs Node.js; uses Playwright and
 #                     Chromium too, if installed)
+#   make jbrowse      build the JBrowse 2 plugin (needs pnpm); see
+#                     jbrowse/README.md
 #   make check-gc     run the Scheme tests with chibi-scheme's garbage
 #                     collector forced to run very often (slow)
 #   make clean        remove build products
@@ -140,7 +142,7 @@ ALL_SRCS := $(foreach m,$(MODULES),$(wildcard src/$(m)/*.cc src/$(m)/*.h))
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries web test test-wasm test-web check-gc gc-stress-binaries clean
+.PHONY: all wasm wasm-binaries web jbrowse test test-wasm test-web check-gc gc-stress-binaries clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -176,7 +178,8 @@ test-wasm: wasm
 WEBDIR := build/web
 WEB_SRC := $(wildcard web/*.html web/*.css web/*.js web/*.json)
 WEB_EXAMPLES := mammals.stk=tests/data/tree.stk codons.stk=tests/data/codon.stk \
-  purine.stk=data/xrate/Purine.stock lysine.stk=data/xrate/Lysine.stock
+  purine.stk=data/xrate/Purine.stock lysine.stk=data/xrate/Lysine.stock \
+  sh2.stk=python/XGram/data/pf00017_withtree.stk
 
 web: wasm
 	rm -rf $(WEBDIR)
@@ -186,6 +189,9 @@ web: wasm
 	$(foreach e,$(WEB_EXAMPLES),cp $(lastword $(subst =, ,$(e))) $(WEBDIR)/examples/$(firstword $(subst =, ,$(e))) &&) true
 	grep -v '^#=GF NH' tests/data/tree.stk > $(WEBDIR)/examples/no-tree.stk
 	@echo "Built $(WEBDIR). To try it: python3 -m http.server -d $(WEBDIR)"
+
+jbrowse: wasm
+	cd jbrowse && pnpm install && pnpm build
 
 test-web: web
 	$(NODE) tests/web/test-site.mjs $(WEBDIR)

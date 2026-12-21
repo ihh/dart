@@ -1,0 +1,223 @@
+// End-to-end test: serves JBrowse Web with the built plugin (pnpm build) and
+// a demo genome, then drives it in headless Chromium with Playwright.
+//
+//   node test/e2e.mjs [screenshot-directory]
+//
+// JBrowse Web is downloaded from its GitHub release into .jbrowse/ on first
+// use (set JBROWSE_WEB to use another copy). `node test/e2e.mjs --serve`
+// just serves the demo, at the printed URL, for trying the plugin by hand.
+
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import http from 'node:http'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+
+const JBROWSE_VERSION = '4.3.0'
+const plugin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const repo = path.resolve(plugin, '..')
+const serveOnly = process.argv[2] === '--serve'
+const screenshots = serveOnly ? undefined : process.argv[2]
+
+async function jbrowseWeb() {
+  if (process.env.JBROWSE_WEB) return path.resolve(process.env.JBROWSE_WEB)
+  const dir = path.join(plugin, '.jbrowse', `jbrowse-web-${JBROWSE_VERSION}`)
+  if (!fs.existsSync(path.join(dir, 'index.html'))) {
+    const url = `https://github.com/GMOD/jbrowse-components/releases/download/v${JBROWSE_VERSION}/jbrowse-web-v${JBROWSE_VERSION}.zip`
+    console.log(`# downloading ${url}`)
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`could not download JBrowse Web: ${response.status}`)
+    fs.mkdirSync(dir, { recursive: true })
+    const zip = path.join(dir, '..', 'jbrowse-web.zip')
+    fs.writeFileSync(zip, Buffer.from(await response.arrayBuffer()))
+    execFileSync('unzip', ['-q', '-o', zip, '-d', dir])
+    fs.rmSync(zip)
+  }
+  return dir
+}
+
+// The demo genome: chrT holds the human sequence of tests/data/tree.stk at
+// positions 1001-1046, between stretches of pseudo-random sequence.
+function demoGenome() {
+  let seed = 7
+  const random = (n) =>
+    Array.from({ length: n }, () => 'acgt'[(seed = (seed * 1103515245 + 12345) % 2147483648) % 4]).join('')
+  const human = /^human\s+(\S+)/m.exec(read('tests/data/tree.stk'))[1].replace(/[-._]/g, '')
+  return random(1000) + human + random(1000)
+}
+
+function read(file) {
+  return fs.readFileSync(path.join(repo, file), 'utf8')
+}
+
+function config(base) {
+  const sequence = demoGenome()
+  const xrateTrack = (trackId, name, type, annotation) => ({
+    type,
+    trackId,
+    name,
+    category: ['xrate'],
+    assemblyNames: ['demo'],
+    adapter: {
+      type: 'XrateAdapter',
+      alignmentLocation: { uri: `${base}/data/mammals.stk`, locationType: 'UriLocation' },
+      grammarLocation: { uri: `${base}/data/conservation_phylohmm.eg`, locationType: 'UriLocation' },
+      annotation,
+      referenceRow: 'human',
+      refName: 'chrT',
+      start: 1001,
+    },
+  })
+  return {
+    configuration: { disableAnalytics: true },
+    plugins: [{ name: 'Xrate', esmUrl: `${base}/plugin/jbrowse-plugin-xrate.js` }],
+    assemblies: [
+      {
+        name: 'demo',
+        sequence: {
+          type: 'ReferenceSequenceTrack',
+          trackId: 'demo-sequence',
+          adapter: {
+            type: 'FromConfigSequenceAdapter',
+            features: [{ refName: 'chrT', uniqueId: 'chrT', start: 0, end: sequence.length, seq: sequence }],
+          },
+        },
+      },
+    ],
+    tracks: [
+      xrateTrack('xrate-conservation', 'Conservation (xrate wiggle)', 'QuantitativeTrack', 'wiggle'),
+      xrateTrack('xrate-classes', 'Conservation classes (xrate #=GC)', 'FeatureTrack', 'gc:CONSERVATION'),
+    ],
+    defaultSession: {
+      name: 'xrate demo',
+      views: [
+        {
+          id: 'demo-view',
+          type: 'LinearGenomeView',
+          init: { assembly: 'demo', loc: 'chrT:981-1066', tracks: ['xrate-conservation', 'xrate-classes'] },
+        },
+      ],
+    },
+  }
+}
+
+const TYPES = {
+  '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.wasm': 'application/wasm', '.map': 'application/json',
+}
+
+function serve(roots) {
+  const server = http.createServer((request, response) => {
+    const url = new URL(request.url, 'http://localhost')
+    if (url.pathname === '/config.json') {
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify(config(`http://${request.headers.host}`)))
+      return
+    }
+    for (const [prefix, root] of roots) {
+      if (!url.pathname.startsWith(prefix)) continue
+      let file = path.join(root, decodeURIComponent(url.pathname.slice(prefix.length)))
+      if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html')
+      if (file.startsWith(root) && fs.existsSync(file)) {
+        response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' })
+        response.end(fs.readFileSync(file))
+        return
+      }
+    }
+    response.writeHead(404)
+    response.end()
+  })
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)))
+}
+
+const dataDir = path.join(plugin, '.jbrowse', 'data')
+fs.mkdirSync(dataDir, { recursive: true })
+fs.copyFileSync(path.join(repo, 'tests/data/tree.stk'), path.join(dataDir, 'mammals.stk'))
+fs.copyFileSync(path.join(repo, 'grammars/conservation_phylohmm.eg'), path.join(dataDir, 'conservation_phylohmm.eg'))
+
+const server = await serve([
+  ['/plugin/', path.join(plugin, 'dist')],
+  ['/data/', dataDir],
+  ['/', await jbrowseWeb()],
+])
+const url = `http://127.0.0.1:${server.address().port}/?config=config.json`
+if (serveOnly) {
+  console.log(`Serving the demo at ${url}`)
+} else {
+  await test()
+}
+
+async function test() {
+  let chromium
+  try {
+    ;({ chromium } = createRequire(import.meta.url)('playwright'))
+  } catch {
+    console.log('# skipped: Playwright is not installed')
+    server.close()
+    return
+  }
+  let failures = 0
+  let count = 0
+  const check = (name, ok, detail = '') => {
+    count++
+    if (!ok) failures++
+    console.log(`${ok ? 'ok' : 'not ok'} - ${name}${!ok && detail ? `: ${detail}` : ''}`)
+  }
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: screenshots ? 2 : 1 })
+    const errors = []
+    page.on('pageerror', (err) => errors.push(err.message))
+    await page.goto(url)
+
+    // Configured tracks: the adapter runs xrate in JBrowse's RPC worker
+    await page.getByText('Conservation (xrate wiggle)').first().waitFor({ timeout: 60000 })
+    const trackError = page.getByText(/xrate failed|Error:/)
+    await page.waitForFunction(
+      () => document.querySelectorAll('[data-testid="Blockset-pileup"], canvas, svg [data-testid]').length > 0,
+      null,
+      { timeout: 60000 },
+    )
+    await page.waitForTimeout(5000)
+    check('configured xrate tracks draw without errors', (await trackError.count()) === 0,
+          (await trackError.allTextContents()).join(' | '))
+    const featureLabels = await page.locator('svg text').allTextContents()
+    check('#=GC features are drawn, labelled with the class', featureLabels.some((label) => label.trim() === '8'),
+          JSON.stringify(featureLabels.slice(0, 10)))
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-tracks.png') })
+
+    // The interactive view, from the Add menu
+    await page.getByRole('button', { name: 'Add' }).click()
+    await page.getByText('xrate phylo-grammar analysis').click()
+    const alignmentBox = page.locator('textarea[placeholder^="# STOCKHOLM"]')
+    await alignmentBox.waitFor({ timeout: 30000 })
+    check('the xrate view opens from the Add menu', true)
+    await alignmentBox.fill(read('tests/data/tree.stk'))
+    await page.getByLabel('Use my own grammar').check()
+    await page.locator('textarea[placeholder="An xrate grammar"]').fill(read('grammars/conservation_phylohmm.eg'))
+    await page.getByRole('button', { name: 'Run xrate' }).click()
+    await page.getByText('Show an annotation on the genome').waitFor({ timeout: 60000 })
+    const output = await page.locator('pre').filter({ hasText: '# STOCKHOLM' }).first().textContent()
+    check('the view runs xrate and shows the annotated alignment', /#=GC CONSERVATION/.test(output))
+
+    // Add a track from the view's results
+    await page.getByLabel('Reference sequence').fill('chrT')
+    await page.getByLabel('Start (1-based)').fill('1001')
+    await page.getByRole('button', { name: 'Add track' }).click()
+    await page.getByText('xrate gc:CONSERVATION (grammar)').first().waitFor({ timeout: 30000 })
+    check('"Add track" adds the annotation to the genome view', true)
+    await page.waitForTimeout(4000)
+    check('no errors after adding the track', (await trackError.count()) === 0,
+          (await trackError.allTextContents()).join(' | '))
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-view.png'), fullPage: true })
+    check('no uncaught errors in the page', errors.length === 0, errors.join(' | '))
+  } catch (err) {
+    check('end-to-end test ran', false, err.message.split('\n')[0])
+  } finally {
+    await browser.close()
+    server.close()
+  }
+  console.log(`# ${count} checks, ${failures} failed`)
+  process.exitCode = failures ? 1 : 0
+}

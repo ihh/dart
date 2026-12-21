@@ -21,6 +21,33 @@
 
 const WORKDIR = '/work';
 
+/**
+ * @typedef {object} XrateJob
+ * @property {string[]} [args]  command-line arguments, without the program name
+ * @property {Record<string, string | Uint8Array>} [files]  input files
+ * @property {string} [stdin]  standard input
+ * @property {(line: string) => void} [onStdout]  called with each line of output
+ * @property {(line: string) => void} [onStderr]  called with each line of the log
+ */
+
+/**
+ * @typedef {object} XrateResult
+ * @property {number} exitCode
+ * @property {string} stdout
+ * @property {string} stderr
+ * @property {Record<string, string | Uint8Array>} files  files the run created or changed
+ * @property {number} elapsedMs
+ */
+
+/**
+ * @typedef {object} XrateRunnerOptions
+ * @property {string} [moduleUrl]  URL of xrate-web.mjs
+ * @property {string} [wasmUrl]  URL of xrate-web.wasm
+ * @property {Function} [createModule]  the factory exported by xrate-web.mjs
+ * @property {WebAssembly.Module} [wasmModule]  xrate-web.wasm, compiled
+ * @property {BufferSource} [wasmBinary]  the bytes of xrate-web.wasm
+ */
+
 export class XrateRunner {
   // options:
   //   moduleUrl   URL of xrate-web.mjs (required unless createModule is given)
@@ -28,6 +55,7 @@ export class XrateRunner {
   //   createModule  the factory exported by xrate-web.mjs, if already imported
   //   wasmModule  a compiled WebAssembly.Module, or
   //   wasmBinary  the bytes of xrate-web.wasm (e.g. read from disk in Node.js)
+  /** @param {XrateRunnerOptions} [options] */
   constructor(options = {}) {
     this.options = options;
     this.ready = null;
@@ -76,6 +104,10 @@ export class XrateRunner {
   // every file that the run created or changed, as text if it is valid
   // UTF-8 and as a Uint8Array otherwise. Errors reported by xrate give a
   // non-zero exitCode rather than an exception.
+  /**
+   * @param {XrateJob} [job]
+   * @returns {Promise<XrateResult>}
+   */
   async run({ args = [], files = {}, stdin = '', onStdout, onStderr } = {}) {
     await this.init();
     const stdout = [];
