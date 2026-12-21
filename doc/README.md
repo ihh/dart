@@ -15,6 +15,8 @@
   the [web page](../web/README.md) and the [JBrowse plugin](../jbrowse/packages/plugin-xrate/README.md)
 - [WebGPU](WebGPU.md): design for computing xrate's phylogenetic emissions on
   a GPU from the WebAssembly build, with a [prototype](../webgpu/README.md)
+- [Windowing](Windowing.md): when running a long alignment in overlapping
+  windows changes the answer, and by how much
 
 The repository's [README](../README.md) describes how to build xrate, and
 [tests/README.md](../tests/README.md) the tests.
