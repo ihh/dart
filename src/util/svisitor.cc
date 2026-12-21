@@ -159,8 +159,12 @@ void SExpr_macros::visit_and_reap (SExpr& parent_sexpr)
 
 void SExpr_macros::handle_replace (SExpr& sexpr)
 {
-  if (sexpr.is_atom() && replace.find (sexpr.atom) != replace.end())
-    sexpr.atom = replace[sexpr.atom];
+  if (sexpr.is_atom())
+    {
+      const map<sstring,sstring,less<> >::const_iterator replace_iter = replace.find (sexpr.atom);
+      if (replace_iter != replace.end())
+	sexpr.atom = replace_iter->second;
+    }
 }
 
 void SExpr_macros::visit_child (SExpr& parent_sexpr, SExprIter& child_iter, list<SExprIter>& erase)

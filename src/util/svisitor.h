@@ -44,7 +44,7 @@ struct SExpr_file_operations : SExpr_visitor
 struct SExpr_macros : SExpr_visitor
 {
   // data
-  map<sstring,sstring> replace;  // substitutions
+  map<sstring,sstring,less<> > replace;  // substitutions (less<> lets atoms be looked up without converting them to sstring's)
   map<sstring,vector<sstring> > foreach;  // predefined "foreach" lists
   // methods
   void visit (SExpr& sexpr);
