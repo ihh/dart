@@ -1,0 +1,14 @@
+# STOCKHOLM 1.0
+#=GF NH ((((s1:0.1,s2:0.15)a12:0.05,s3:0.2)a123:0.1,(s4:0.3,(s5:0.1,s6:0.12)a56:0.08)a456:0.07)anc:0.02,s7:0.4)root;
+#=GF CC Gap patterns: all-gap columns, columns with one ungapped row, gaps
+#=GF CC confined to one clade, ambiguous residues (n, r, y), and a row for an
+#=GF CC ancestral node (a456).
+s1    acgu-acgu--aGCuaacg-uucgNNa-ccggrua-
+s2    acgu-acgu--aGCuaacgguucg--a-ccggyua-
+s3    acgu-a--u--aGCu-acgguucgNNa-ccggaua-
+s4    -cgu-a--uc-aGCu-acggu-cgNNa-cc-g-ua-
+s5    -cgu-a--uc-aGCu-acggu-cg-Na-cc-gcua-
+s6    --gu-a-guc-aGCu-acggu-cg--auccag-ua-
+s7    ---u-a-g-cuaGCu-acggu-cg---ucc-g-uaa
+a456  -cgu-acgucuaGCu-acggu-cgNNaucc-gcua-
+//

@@ -1,0 +1,16 @@
+{
+  "name": "xrate-webgpu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WebGPU computation of xrate's phylogenetic emission log-likelihoods (prototype)",
+  "license": "GPL-2.0",
+  "type": "module",
+  "scripts": {
+    "test": "node test/check.mjs --backend=oracle",
+    "test:webgpu": "node test/check.mjs --backend=webgpu",
+    "test:browser": "node test/browser.mjs"
+  },
+  "optionalDependencies": {
+    "webgpu": "^0.6.2"
+  }
+}

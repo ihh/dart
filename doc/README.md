@@ -11,6 +11,8 @@
 - [Scripts](scripts.md): the Perl and Python scripts in `perl/` and `python/`
 - [WebAssembly](WebAssembly.md): xrate in Node.js and web browsers; see also
   the [web page](../web/README.md) and the [JBrowse plugin](../jbrowse/packages/plugin-xrate/README.md)
+- [WebGPU](WebGPU.md): design for computing xrate's phylogenetic emissions on
+  a GPU from the WebAssembly build, with a [prototype](../webgpu/README.md)
 
 The repository's [README](../README.md) describes how to build xrate, and
 [tests/README.md](../tests/README.md) the tests.
