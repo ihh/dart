@@ -1,2 +1,10 @@
-lib/
+# Build products
+/build/
+/bin/
+/src/util/logtags.h
+
+# Test outputs
+/tests/out/
+
+# Editor droppings
 *~

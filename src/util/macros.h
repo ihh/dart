@@ -9,8 +9,11 @@
 // Import standard namespace.
 using namespace std;
 
-// DART version
-#define DART_VERSION_STRING PACKAGE_VERSION   /* set by configure script */
+// DART/xrate version (can be overridden on the compiler command line)
+#ifndef PACKAGE_VERSION
+#define PACKAGE_VERSION "0.2"
+#endif
+#define DART_VERSION_STRING PACKAGE_VERSION
 
 // TRUE and FALSE
 #define TRUE 1
