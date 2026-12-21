@@ -47,11 +47,11 @@ void Phylogeny::add_branch (Node node1, Node node2, double length)
   sort_nodes();
 }
 
-struct IsLeafFunction : unary_function<int,bool>
+struct IsLeafFunction
 {
   const Phylogeny& tree;
   IsLeafFunction (const Phylogeny& tree) : tree(tree) { }
-  result_type operator() (argument_type node) const { return tree.is_leaf (node); }
+  bool operator() (int node) const { return tree.is_leaf (node); }
 };
 
 void Phylogeny::sort_nodes()
@@ -378,7 +378,7 @@ void PHYLIP_tree::write_node(ostream& out,
       double l = ((Phylogeny*) this) -> branch_length (from_node, node);
       if (l >= 0) {
 	char tmp_buf[128];
-	sprintf (tmp_buf, ":%-.10f", l);
+	snprintf (tmp_buf, sizeof(tmp_buf), ":%-.10f", l);
 	out << tmp_buf;
 	if (numbered_branches)
 	  out << "{" << node << "}"; 
@@ -442,8 +442,8 @@ sstring PHYLIP_tree::node_specifier (Node n) const
       int d = 1;
       n = kids[0];
       while (!is_leaf(n)) { n = *children_begin(n,parent[n]); ++d; }
-      char buf[10];
-      sprintf (buf, "%d", d);
+      char buf[16];
+      snprintf (buf, sizeof(buf), "%d", d);
       specifier.append(node_name[n]).append(":").append(buf);
     }
   else

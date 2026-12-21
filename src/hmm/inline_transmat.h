@@ -176,8 +176,8 @@ vector<vector<int> > Transition_methods::selected_incoming_states (const TScoreM
 }
 
 // functor to compare second elements of two pair<int,int>'s
-struct CompareSecondIntInPair : binary_function <pair<int,int>, pair<int,int>, bool>
-{ result_type operator() (first_argument_type a, second_argument_type b) const { return a.second < b.second; } };
+struct CompareSecondIntInPair
+{ bool operator() (pair<int,int> a, pair<int,int> b) const { return a.second < b.second; } };
 
 // topological sort
 template <class TScoreMatrix>

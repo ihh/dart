@@ -900,7 +900,7 @@ void Alignment::read_MUL (istream& in, Sequence_database& db)
 	      remove_copy_if (g.begin(), g.end(), back_inserter(np_cur.seq), Alignment::is_gap_char);
 	    
 	      vector<bool> seq_step_flags;
-	      transform (g.begin(), g.end(), back_inserter(seq_step_flags), not1(ptr_fun(Alignment::is_gap_char)));
+	      transform (g.begin(), g.end(), back_inserter(seq_step_flags), [] (char c) { return !Alignment::is_gap_char (c); });
 	    
 	      prof.push_back (&np_cur.prof_sc);
 	      row_name.push_back (np_cur.name);

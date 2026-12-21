@@ -68,7 +68,7 @@ void BaseException::AddMessage(const char* a_what)
       if (l < r) { strcpy(what_error+SoFar, a_what); SoFar += l; }
       else if (r > 0)
       {
-         strncpy(what_error+SoFar, a_what, r);
+         memcpy(what_error+SoFar, a_what, r);    // truncate the message to fit
          what_error[LastOne] = 0;
          SoFar = LastOne;
       }

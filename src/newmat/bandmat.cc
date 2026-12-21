@@ -23,9 +23,6 @@ namespace NEWMAT {
 #define REPORT {}
 #endif
 
-static inline int my_min(int x, int y) { return x < y ? x : y; }
-static inline int my_max(int x, int y) { return x > y ? x : y; }
-
 
 BandMatrix::BandMatrix(const BaseMatrix& M)
 {
@@ -261,7 +258,8 @@ LogAndSign BandLUMatrix::log_determinant() const
    Real* a = store; int w = m1+1+m2; LogAndSign sum; int i = nrows_val;
    // while (i--) { sum *= *a; a += w; }
    if (i) for (;;) { sum *= *a; if (!(--i)) break; a += w; }
-   if (!d) sum.ChangeSign(); return sum;
+   if (!d) sum.ChangeSign();
+   return sum;
 }
 
 GeneralMatrix* BandMatrix::MakeSolver()

@@ -864,14 +864,13 @@ Insertion_database::Insertion_database (const Stockholm& orig)
 	  const int pos = coords[row];
 
 	  // try everywhere we can think of to get info about this residue
-	  bool got_char = false, got_prof = false;
+	  bool got_prof = false;
 	  // try orig.np
 	  if (orig.np[row])
 	    {
 	      if (pos < (int) orig.np[row]->seq.size())
 		{
 		  stock.np[row]->seq.push_back (orig.np[row]->seq[pos]);
-		  got_char = true;
 		}
 
 	      if (pos < (int) orig.np[row]->prof_sc.size())

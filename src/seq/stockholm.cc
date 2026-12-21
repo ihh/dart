@@ -63,7 +63,6 @@ void Stockholm::read_Stockholm (istream& in, Sequence_database& db, int max_line
 
   // read
   vector<sstring> gapped_seq;
-  bool found_format_version_id = FALSE;
   while (in && !in.eof())
     {
       sstring input;
@@ -138,11 +137,11 @@ void Stockholm::read_Stockholm (istream& in, Sequence_database& db, int max_line
 	  // horrible functional-style methods that i thought were cool when I first learned STL and now can't be arsed to excise
 	  g->append (row_data);
 	  remove_copy_if (row_data.begin(), row_data.end(), back_inserter(np_cur->seq), Alignment::is_gap_char);
-	  transform (row_data.begin(), row_data.end(), back_inserter(*p), not1(ptr_fun(Alignment::is_gap_char)));
+	  transform (row_data.begin(), row_data.end(), back_inserter(*p), [] (char c) { return !Alignment::is_gap_char (c); });
 	}
       
       else if (re_stock.Match (input.c_str()))  // ignore format-version identifiers
-	found_format_version_id = TRUE;
+	{ }
 
       else if (input.size() && re_nonwhite.Match (input.c_str()))
 	CLOGERR << "Warning: couldn't parse the following alignment input line: \"" << input << "\"\n";

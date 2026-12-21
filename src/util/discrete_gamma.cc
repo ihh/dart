@@ -30,7 +30,7 @@ double GammaDensity (double x, double alpha, double beta)
 ---------------------------------------------------------------------------------*/
 Discrete_gamma::Discrete_gamma (double alfa, double beta, int K, bool median)
   : vector<double> (K, (double) 0),
-    alpha (alpha),
+    alpha (alfa),
     beta (beta),
     K (K),
     median (median)

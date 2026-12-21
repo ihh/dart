@@ -27,8 +27,11 @@ struct Substitution_counts
 };
 
 // substitution-based time log-likelihood function
-struct Subst_log_like : unary_function <double, Loge>
+struct Subst_log_like
 {
+  // typedefs (used by Function_cache)
+  typedef double argument_type;
+  typedef Loge result_type;
   // data
   Substitution_matrix_factory& submat_factory;
   const Substitution_counts& subst_counts;
@@ -39,8 +42,11 @@ struct Subst_log_like : unary_function <double, Loge>
 };
 
 // time derivative of substitution log-likelihood function
-struct Subst_log_like_dt : unary_function <double, double>
+struct Subst_log_like_dt
 {
+  // typedefs (used by Function_cache)
+  typedef double argument_type;
+  typedef double result_type;
   // data
   Substitution_matrix_factory& submat_factory;
   const Substitution_counts& subst_counts;

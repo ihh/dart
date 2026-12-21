@@ -181,7 +181,7 @@ enum
 struct regErr
 {
 	int m_id;
-	char* m_err;
+	const char* m_err;
 } errors[] = {
 	{ REGERR_NULLARG,					"NULL argument to regexec" },
 	{ REGERR_CORRUPTED,					"corrupted regexp" },
@@ -225,10 +225,10 @@ class CRegErrorHandler
 {
 	friend class Regexp;
 	mutable sstring m_szError;
-	static char* FindErr( int id );
+	static const char* FindErr( int id );
 protected:
 	void ClearErrorString() const;
-	void regerror( char* s ) const;
+	void regerror( const char* s ) const;
 	void regerror( int id ) const;
 public:
 	CRegErrorHandler() { }
@@ -237,7 +237,7 @@ public:
 	const sstring & GetErrorString() const;
 };
 
-void CRegErrorHandler::regerror( char* s ) const
+void CRegErrorHandler::regerror( const char* s ) const
 {
   CLOGERR << "regerror: " << s << "\n";
   m_szError = s;
@@ -258,7 +258,7 @@ void CRegErrorHandler::ClearErrorString() const
 	m_szError.clear();
 }
 
-char* CRegErrorHandler::FindErr( int id )
+const char* CRegErrorHandler::FindErr( int id )
 {
   struct regErr * perr;
   for (perr = errors; perr->m_id != REGERR_SENTINEL_VALUE; perr++ )
@@ -984,7 +984,7 @@ char* CRegCompilerBase::regatom(int * flagp)
 		// flags |= SIMPLE at the end.
 		{
 			char *regprev;
-			register char ch;
+			char ch;
 
 			regparse--;			/* Look at cur char */
 			ret = regnode(EXACTLY);
