@@ -77,7 +77,8 @@ const analysis: Analysis = {
       structureRow: grammar.row,
       pairStates: (name) => grammar.pairStates.includes(name),
       maxSpan: params.maxSpan as number,
-      window: Math.max(params.window as number, (params.maxSpan as number) + 1),
+      // room for both overlaps plus a core, so windows make progress
+      window: Math.max(params.window as number, 2 * (params.maxSpan as number) + 1),
       minProbability: params.minProbability as number,
       label: 'Predict structure',
       reference,

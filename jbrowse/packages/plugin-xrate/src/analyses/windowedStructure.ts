@@ -19,6 +19,16 @@ export interface WindowedStructureOptions {
   // names of the grammar's states that emit a base pair
   pairStates: (name: string) => boolean
   maxSpan: number
+  // how many times maxSpan the windows overlap by. Inside values in a
+  // window's core are exact at an overlap of maxSpan, but outside values —
+  // which is what the pair posteriors are made of — are not, and at an
+  // overlap of exactly maxSpan the worst pair probability in a measured
+  // Pfold run was 0.557 out, with 17 of 4015 structure columns wrong. Two
+  // spans brought that to 0.0095 and nothing wrong. See doc/Windowing.md.
+  // XDecoder passes 1, because its non-structural model redraws the frame
+  // and rate class at every column and so carries no state between
+  // structures; that was measured too, and is the documented exception.
+  overlapSpans?: number
   window: number
   // smallest base-pair probability reported
   minProbability: number
@@ -42,7 +52,7 @@ export interface WindowedStructure {
 }
 
 export async function windowedStructure(run: AnalysisRun, alignment: Alignment, options: WindowedStructureOptions): Promise<WindowedStructure> {
-  const overlap = Math.min(options.maxSpan, Math.max(0, options.window - 1))
+  const overlap = Math.min((options.overlapSpans ?? 2) * options.maxSpan, Math.max(0, options.window - 1))
   const results = await run.windows(
     alignment,
     options.window,

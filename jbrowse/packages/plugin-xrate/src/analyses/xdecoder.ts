@@ -92,6 +92,8 @@ const analysis: Analysis = {
       structureRow: 'SS_cons',
       pairStates: (name) => PAIR_STATE.test(name),
       maxSpan,
+      // one span, not two: see overlapSpans in windowedStructure.ts
+      overlapSpans: 1,
       window: Math.max(params.window as number, maxSpan + 1),
       minProbability: params.minProbability as number,
       label: 'Run XDecoder',
