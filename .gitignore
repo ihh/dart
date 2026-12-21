@@ -5,6 +5,9 @@
 # Test outputs
 /tests/output/
 
+# Session scaffolding (agent worktrees and settings), not part of the project
+/.claude/
+
 # Editor droppings
 *~
 
