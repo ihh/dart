@@ -1,6 +1,6 @@
 # Phylo-grammar analyses in JBrowse: design
 
-This document specifies a family of JBrowse 2 plugins that run xrate
+This document specifies a family of JBrowse plugins that run xrate
 analyses in the browser and show their results as genome tracks. The end
 goal is **XDecoder in the browser**: finding RNA secondary structure within
 protein-coding regions of viral genome alignments, with the predicted
@@ -17,6 +17,33 @@ the way there, the same machinery gives a set of simpler analyses:
 | XDecoder | Is there conserved structure *within* this coding region? | RNA-Decoder phylo-SCFG |
 
 Further easy wins are listed in [Other analyses](#other-analyses).
+
+**Target.** JBrowse 5. The plugins are developed against JBrowse Web 4.3
+(what `jbrowse/.jbrowse/` pins) because 5 is not released, and are to be
+moved to 5 before they are published; the plugin API changes between the
+two are what the move costs, so the code keeps JBrowse-version-specific
+assumptions in as few places as it can (the display types in
+[Packages](#packages), the view in
+[From xrate output to tracks](#from-xrate-output-to-tracks)). The three RNA
+visualization plugins are written to be separable from xrate altogether
+(see `UPSTREAMING.md`), which also makes them the easiest part to move.
+
+**Test corpus.** Viral genomes, chosen so that each has a documented
+structure inside a coding region to validate against:
+
+| Virus | Reference | Structure in a coding region |
+| --- | --- | --- |
+| Poliovirus 1 (Mahoney) | `NC_002058` | the *cis*-acting replication element (CRE) in 2C |
+| SARS-CoV-2 | `NC_045512.2` | the −1 frameshift element spanning ORF1a/ORF1b (Rfam RF00507) |
+| HIV-1 (HXB2) | `NC_001802` / `K03455` | the Rev response element in *env* (RF00036); the *gag-pol* frameshift site |
+| Ebolavirus (Zaire) | `NC_002549` | the GP editing site |
+| Adeno-associated virus 2 | `NC_001401` | overlapping Rep/Cap reading frames; structure in the ITRs (outside coding, a negative control) |
+
+Sequence sets for each come from NCBI Virus, or from a Nextclade dataset
+where one exists (SARS-CoV-2). These are starting points, not a curated
+benchmark; there is no published set of RNA-Decoder predictions to compare
+against, so validation rests on the structures above plus the agreement
+checks in [Validation](#validation).
 
 - [What exists](#what-exists)
 - [Architecture](#architecture)
@@ -184,43 +211,114 @@ for the effort:
    BigMaf or TAF track through `MafGetSequences`, with the track's tree.
    Whole-genome alignments (UCSC's, Cactus) then work with every analysis,
    with no aligning in the browser.
-2. **Viral genomes, codon-aware.** Sequences come from a FASTA file or a
-   database (NCBI Virus through the Datasets API; LAPIS for Loculus and
-   Pathoplexus, which also serves sequences already aligned by Nextclade).
-   Each is aligned to the reference, using the gene annotation:
-   - [Nextclade](https://github.com/nextstrain/nextclade)'s aligner does
-     this already: a banded affine alignment to the reference whose
-     gap-open penalty is lower at codon boundaries inside genes and higher
-     out of frame, with gaps pushed outside genes, so that coding regions
-     keep their frame. Insertions are left out (and reported), so the
-     result is reference-anchored. Nextclade is Rust, and runs as
-     WebAssembly in Nextclade Web, but it is not published as a library:
-     the source would build its wasm package from the Nextclade
-     repository, with a "dataset" made on the fly from the genome's
-     sequence and GFF3 annotation (Nextclade 3 reads GFF3). Where a
-     Nextclade dataset exists for the virus, its reference tree also gives
-     a placement for each sequence.
-   - Alternatives: translate each CDS, align the proteins (Kalign, or
-     msaview's aligner) and thread the codons back (as PAL2NAL does), with
-     the non-coding parts aligned as nucleotides; or compile
-     [VIRULIGN](https://doi.org/10.1093/bioinformatics/btz128), a C++
-     codon-correct aligner for viruses, to wasm.
-3. **Trees**: neighbor-joining by xrate (as today) is quick but crude;
-   FastTree (compiled to WebAssembly by the biowasm project and used by
-   ViralWasm) gives maximum-likelihood trees for thousands of sequences;
+2. **JBrowse's own protein aligner, codons threaded back.** msaview aligns
+   in the browser already: each sequence is aligned pairwise to the query
+   with BLOSUM62 and the pairs are merged on the query. Translating each
+   CDS, aligning the proteins that way and threading the codons back (as
+   PAL2NAL does) gives a codon-correct nucleotide alignment with no new
+   toolchain, no new dependency and nothing to compile — the whole of it is
+   JavaScript already in the JBrowse ecosystem. It is the first source to
+   build for that reason, not because it is the best alignment: merging
+   pairwise alignments on one reference is not a true multiple alignment,
+   it gives no tree, and it says nothing about the non-coding parts, which
+   have to be aligned as nucleotides separately. For a set of viral genomes
+   that are close to the reference — which is the usual case, and the case
+   the windows are sized for — that is good enough to get every analysis
+   running end to end on real data.
+3. **Nextclade's aligner, extracted.** A banded affine alignment to the
+   reference whose gap-open penalty is lower at codon boundaries inside
+   genes and higher out of frame, with gaps pushed outside genes, so coding
+   regions keep their frame; insertions are left out and reported, so the
+   result is reference-anchored. This is the right algorithm for viral
+   genomes and the one to use once it is available. Nextclade is **MIT**,
+   so nothing about the licence constrains us. Two routes:
+   - **The CLI, already compiled.** biowasm ships `nextclade` 3.30.0 as a
+     WebAssembly command-line tool. This needs no Rust toolchain at all,
+     and is the way to find out, cheaply, whether the aligner can be driven
+     from a reference FASTA and a GFF3 alone — Nextclade 3 reads GFF3, but
+     whether it will align without a curated dataset is **unverified**, and
+     is the first thing to test.
+   - **The crate, built here.** The wasm module Nextclade Web uses is built
+     by `packages/nextclade-web` (crate `nextclade-web`, `crate-type =
+     ["cdylib", "rlib"]`, `wasm-bindgen`, built with `wasm-pack build
+     --target=bundler`, `wasm-opt` with bulk memory and SIMD). It is not
+     published as a standalone npm package: it is built in-tree for the
+     app. Building it ourselves gives a called API rather than a command
+     line, at the cost of adding Rust and `wasm-pack` to the build. Worth
+     it only if the CLI route proves too coarse.
+
+   Where a Nextclade dataset exists for the virus, its reference tree also
+   gives a placement for each sequence.
+4. **VIRULIGN, compiled.** [VIRULIGN](https://doi.org/10.1093/bioinformatics/btz128)
+   is a C++ codon-correct aligner written for viruses, and it is the
+   closest in spirit to what these analyses want. **The build is easy and
+   the licence is the problem.** The build: plain CMake (`cmake ../
+   -DCMAKE_BUILD_TYPE=Release; make`), about ten source files plus three
+   vendored subdirectories (`libseq`, `mxml`, `mxml-utils`), and no
+   third-party library named anywhere in the build files — no Boost, no Wt,
+   no OpenMP, no threads. The only Emscripten questions are whether the
+   vendored code uses anything unsupported and that it reads its XML
+   orientation and annotation files at runtime, which means mounting them
+   in the virtual file system. That is a small job. The licence: VIRULIGN
+   is **GPL-2.0**, JBrowse is Apache-2.0, and the two are incompatible, so
+   VIRULIGN cannot be linked into an Apache-2.0 plugin bundle. What keeps
+   it usable is running it as what it is — a separate command-line program,
+   invoked over a shared virtual file system, as under Aioli below — rather
+   than linking it in. dart's own dual licence (`GPL-2.0-only OR
+   Apache-2.0`) means xrate can be the Apache-2.0 side of that boundary.
+   This ordering is also why it is third: the work is not the port, it is
+   getting the packaging right.
+5. **Trees**: neighbor-joining by xrate (as today) is quick but crude;
+   FastTree (biowasm ships 2.1.11 and 2.2.0, with SIMD builds; ViralWasm
+   uses it) gives maximum-likelihood trees for thousands of sequences;
    xrate can then fit branch lengths under the analysis's own model.
-4. **Genes, by way of msaview**: send a gene's homologs, found and aligned
+6. **Genes, by way of msaview**: send a gene's homologs, found and aligned
    by msaview, to an xrate analysis (with the coding sequences fetched
    for codon models, the protein alignment threading the codons), and show
    per-column xrate results (rates, ω, conservation) as msaview
    `columnTracks`.
 
-Tools compiled with [biowasm](https://github.com/biowasm/biowasm) run in a
-web worker through Aioli, with a shared virtual file system; packaging the
-xrate WebAssembly as an Aioli module would let it share files with
-minimap2, Kalign or FastTree in one worker without copying. The windows,
-priorities and saved results (below) apply to the alignment and tree steps
-as to xrate's runs: their results are keyed by a hash of their inputs.
+#### biowasm and Aioli
+
+[biowasm](https://github.com/biowasm/biowasm) has already compiled most of
+what these sources need: FastTree (2.1.11, 2.2.0), Kalign (3.3.1, 4.0.0),
+MAFFT (7.520), minimap2 (2.22, 2.31), MUSCLE (3.8.1551, 5.1.0), trimAl,
+tn93, HyPhy (2.5.57), Nextclade (3.30.0), and `cawlign` (0.1.0), which is
+itself a codon-aware aligner to a reference and so is worth trying beside
+Nextclade. IQ-TREE is not among them. HyPhy matters for a second reason:
+it gives an independent dN/dS implementation to check xrate's ω against.
+
+Aioli is the loader. One web worker hosts every module; a PROXYFS virtual
+file system is shared across them, so one tool's output is the next tool's
+input, and local files are mounted through WORKERFS without being read into
+memory. What it asks of a module is modest — Emscripten `-s MODULARIZE=1`,
+and a program driven as a command line (`CLI.exec("fasttree -nt in.fa")`).
+
+How restrictive is that for us? Not very, and not where it first appears:
+
+- **xrate already is a command-line program that reads and writes files**,
+  which is exactly Aioli's shape, so nothing about the model or the
+  grammars resists it.
+- **The single worker is the real constraint**: every tool in it runs one
+  at a time, so a long xrate window would block the aligner behind it. The
+  worker pool in [Running, caching and cancelling](#running-caching-and-cancelling)
+  exists precisely to overlap those.
+- **Our own module does not fit Aioli's conventions**: the xrate build uses
+  JSPI, and the WebGPU path in `doc/WebGPU.md` assumes our own module
+  setup. Aioli loads a MODULARIZE'd module and calls it synchronously.
+
+So the plan is two modules, not one: **xrate keeps its own module and its
+own worker**, and biowasm's tools run under Aioli in theirs, the two
+exchanging Stockholm and FASTA text. That costs a copy of a few kilobytes
+per window, which is nothing beside the DP. Publishing an xrate recipe to
+biowasm (a `biowasm.json` entry plus `tools/xrate/compile.sh`, built with
+their Emscripten version in their Docker image) is worth doing later for
+citability and for other people's pipelines — it is not a dependency of any
+of this, and it would mean giving up JSPI.
+
+The windows, priorities and saved results (below) apply to the alignment
+and tree steps as to xrate's runs: their results are keyed by a hash of
+their inputs.
 
 ### From xrate output to tracks
 
@@ -294,6 +392,66 @@ Grammars can contain Scheme, which runs inside the worker, with no access to
 the page or the network. Even so, a session that names a grammar URL runs
 that grammar's code; the view shows the grammar's source before the first
 run of a grammar that did not come with the plugin.
+
+### Training, and running on a region
+
+Annotation runs a fixed model; training fits one. Both should be available
+for any grammar, not only the ones an analysis ships, because the thing
+that makes a grammar worth training is rarely known in advance.
+
+- **A general training mode.** The analysis view gains a mode that takes
+  any grammar — one of the library's, or a file the user opens — and runs
+  `xrate -t` on it, showing the trained parameters and the log-likelihood
+  per round. This is genuinely useful for regular grammars (phylo-HMMs:
+  rate classes, conservation, lineage effects), where training is linear in
+  alignment length and a whole viral genome is tractable.
+- **It is not viable for genome-scale SCFG training.** A grammar with
+  base-pairing rules costs O(L²) memory and O(L³) time to train, and the
+  banding that makes *annotation* tractable (`-l`) does not rescue
+  training, which needs the posterior counts over the whole parse. So the
+  mode is offered for SCFGs only on a selected region, with a size limit
+  and a clear warning, and the shipped XDecoder analysis trains only its
+  base-pair probabilities, on a sample of windows.
+- **Selected regions.** The view takes an interval and runs on just that:
+  from the current region selection (an item added to the rubber-band
+  menu — "Run an xrate analysis on this region", "Train on this region"),
+  or from a feature's context menu, using the feature's extent. This is the
+  answer to both problems at once: it makes SCFG training possible at all,
+  and it makes annotation cheap to try. An interval is simply a one-window
+  run with explicit bounds, so it reuses the whole windowing, caching and
+  cancelling path rather than adding a second one.
+
+### Two extensions to xrate
+
+Both of these are general, not XDecoder-specific, and both are written so
+that a run that does not use them behaves exactly as it does today — which
+is the test that they are right: every existing test must still pass,
+unchanged.
+
+**Constraining an annotation row.** xrate can constrain the fold string
+(`fold-string-tag`) but no other annotation row, so a known reading frame
+from a CDS track cannot be fed to XDecoder's `RdFrame`. The general form:
+a repeatable `--constrain ROW=TAG` naming an annotation row of the grammar
+and an input row of the alignment, with `.` or `-` meaning unconstrained.
+A state may emit a column only if the state's character for that row
+matches the constraint character there. That is a filter on (state, column)
+pairs, which is exactly where the per-column emission cache already lives,
+so it costs nothing to evaluate, it generalizes `fold-string-tag` rather
+than duplicating it, and with no `--constrain` on the command line not one
+cell of the DP changes.
+
+**Loading a subset of parameters.** The conservation analyses need a
+neutral model, and sometimes it should come from elsewhere rather than from
+the region being analyzed. Rather than a mechanism for neutral models, a
+general one: `--params FILE` (repeatable) reads any grammar file and copies
+into the loaded grammar, **by name**, the value of every parameter that
+exists in both, leaving the rest alone; `--freeze-params` keeps those out
+of subsequent training. Because xrate already writes trained grammars in
+the same format it reads, this needs no new file format and no new syntax:
+the output of one run is the parameter source for the next. It is also how
+a grammar can be seeded from a related one — a trained `jukescantor.eg`
+feeding a bigger model's equilibrium frequencies, say — which is worth
+more than the neutral-model case that motivated it.
 
 ## The RNA structure plugin
 
@@ -515,11 +673,17 @@ constraints hide from ordinary folding methods.
   any [alignment source](#alignment-sources), with the reference genome in
   JBrowse. A known reading frame is not needed: XDecoder infers codon
   positions. 4 to 40 sequences.
+- **Grammar**: `grammars/XDecoder.eg`, which is the version to use; there
+  is no later one.
 - **Parameters**: maximum structure span (`-l`, default 150), window size
   (default 1000 columns) and overlap (at least the span), strand (forward,
-  or the reverse complement for negative-strand viruses), and whether to
+  or the reverse complement for negative-strand viruses), whether to
   train the base-pair probabilities on the alignment first (EM; most of
-  the grammar's rates are fixed at RNA-Decoder's published values).
+  the grammar's rates are fixed at RNA-Decoder's published values), and
+  optionally a CDS track to constrain `RdFrame` (`--constrain`, see
+  [Two extensions to xrate](#two-extensions-to-xrate)), which both speeds
+  the run up and stops it inferring a frame that contradicts the
+  annotation already on screen.
 - **Runs**: tree estimation once (`-nj -obl` with `jukescantor.eg`, or the
   alignment's tree), then XDecoder on each window with `-l`, and optionally
   training (`-t`) on a sample of windows before annotating.
@@ -547,10 +711,12 @@ constraints hide from ordinary folding methods.
    are the same program; checked by a test, as for the other analyses).
 2. Windowed results agree with whole-alignment runs on alignments short
    enough to run whole (a test on a few kilobases).
-3. Known structures in coding regions are found: for example the
-   structures in the core-coding region of hepatitis C virus and the
-   frameshift element of SARS-CoV-2 (Rfam RF00507), from alignments of a
-   few dozen genomes.
+3. Known structures in coding regions are found, on the
+   [test corpus](#phylo-grammar-analyses-in-jbrowse-design): the SARS-CoV-2
+   frameshift element (Rfam RF00507), the poliovirus 2C CRE, and the HIV-1
+   RRE and *gag-pol* frameshift site, from alignments of a few dozen
+   genomes each; AAV2's ITR structures should *not* be reported as
+   coding-region structures, since they lie outside the ORFs.
 
 ## Performance
 
@@ -597,13 +763,23 @@ deployments have; separate workers do not).
 6. **XDecoder**: the outputs above, training, validation on viral
    alignments.
 7. **Alignment sources**: the extension point, MAF tracks through
-   mafviewer, then a codon-aware aligner for viral genomes and a tree
-   builder; spliced CDSs for dN/dS; msaview interoperation.
+   mafviewer, then the protein aligner with codons threaded back, then
+   Nextclade's aligner and FastTree, then VIRULIGN; spliced CDSs for
+   dN/dS; msaview interoperation.
+8. **General training and selected regions**, and the two xrate extensions
+   (`--constrain`, `--params`).
+9. **JBrowse 5**: move the plugins to the released API.
 
 ## Decisions and open questions
 
-Decided here, unless you prefer otherwise:
+Decided:
 
+- **JBrowse 5** is the target. Development continues against 4.3 until 5 is
+  released, and the plugins are moved before publication.
+- **Deployment**: JBrowse Web and JBrowse Desktop, both. Embedded views are
+  wanted but are harder — an embedded component has no session, no track
+  selector and no worker conventions to rely on, and the analysis view
+  assumes all three — so they come after the paper, not before it.
 - Analyses are modules of one plugin, sharing one copy of the WebAssembly
   program, rather than separate plugins.
 - dN/dS uses the conventional ω (on nonsynonymous changes) in its own
@@ -613,29 +789,36 @@ Decided here, unless you prefer otherwise:
   xrate when a session is opened.
 - The built-in structure layout is the default renderer; R2DT and RNAcentral
   are opt-in, because they send sequences to EBI.
+- **XDecoder's grammar** is `grammars/XDecoder.eg`. Training its base-pair
+  probabilities is offered; the rest of its rates stay at RNA-Decoder's
+  published values.
+- **Reading frames** become an annotation output track like any other, and
+  a known frame can constrain a run through the general `--constrain`
+  option rather than anything XDecoder-specific.
+- **Neutral models**: both options. Train on the region, or load a model
+  trained elsewhere, through the general `--params` option.
+- **General training** is offered for any grammar, but only on a selected
+  region for grammars with base-pairing rules.
+- **Alignment sources**, in this order: the protein aligner already in the
+  browser with codons threaded back; then Nextclade's aligner; then
+  VIRULIGN. Trees from FastTree once an aligner is in place.
+- Extensions to xrate are kept general and in xrate's own idiom — a named
+  option that works for any grammar — rather than special cases for the
+  analyses that motivated them.
 
 Open questions:
 
-1. **Data for XDecoder.** Which alignments should it be developed and
-   validated on: whole viral genomes (which families?), and do they come as
-   MAF, Stockholm or FASTA? Is there a reference set of RNA-Decoder or
-   XDecoder predictions to compare with?
-2. **XDecoder's grammar.** Is `grammars/XDecoder.eg` the version to use, or
-   is there a later one? Its rates are fixed at RNA-Decoder's values: should
-   the plugin offer training them?
-3. **Reading frames.** Should a known reading frame (from a CDS track)
-   constrain XDecoder's `RdFrame`? xrate can constrain the structure
-   (`fold-string-tag`) but not other annotation rows, so this would need a
-   change to xrate or to the grammar.
-4. **Deployment.** Which JBrowse deployments should this run in (JBrowse
-   Web, JBrowse Desktop, embedded views), and should it target JBrowse 5
-   when it is released?
-5. **Neutral models** for the conservation analyses: train on the region
-   itself (simple, but conserved regions bias it), or load a model trained
-   elsewhere (as PhastCons does)? The lineage analysis works around the
-   bias by training its rates.
-6. **Where alignments come from** ([Alignment sources](#alignment-sources)):
-   which sources to build first, and, for viral genomes, whether to build
-   Nextclade's aligner as WebAssembly (codon-aware, reference-anchored, but
-   a build from its repository) or to thread codons through a protein
-   aligner that already runs in the browser.
+1. **Can Nextclade align without a curated dataset?** It reads GFF3, so a
+   reference and an annotation ought to be enough, but this is unverified
+   and decides how much of the Nextclade route is usable. Testing it
+   against biowasm's prebuilt `nextclade` CLI is cheap and comes first.
+2. **Sequence sets.** The corpus above names references, not alignments:
+   where the sequence sets come from (NCBI Virus, LAPIS/Pathoplexus, or
+   files committed to the repository for the tests) is not settled, and
+   fetching from NCBI needs its hosts allowed in the browser's environment.
+3. **Where VIRULIGN's XML files come from.** It is driven by orientation
+   and annotation XML per virus; the repository ships some (SARS-CoV-2),
+   and whether the others have to be written by hand is unknown.
+4. **The single Aioli worker.** Whether to run biowasm's tools in more than
+   one worker, which Aioli does not do, or to accept that aligning and
+   tree-building serialize against each other.
