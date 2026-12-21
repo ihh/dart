@@ -1,0 +1,12 @@
+# STOCKHOLM 1.0
+#=GF ID           small
+#=GF NH           ((A:0.1000000000,B:0.2000000000)AB:0.0500000000,(C:0.1500000000,D:0.1000000000)CD:0.0500000000)root;
+#=GF SC_sum_dinuc -66.3112 bits
+#=GS A DE         first sequence
+A                 acgtacgtac
+#=GR A PP         0123456789
+B                 acgtacgaac
+C                 acctacgtgc
+D                 acgtccgtgc
+#=GC SS_cons      <<....>>..
+//

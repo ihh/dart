@@ -1,0 +1,9 @@
+# STOCKHOLM 1.0
+#=GF NH           ((human:0.1000000000,chimp:0.1200000000)hc:0.0500000000,(mouse:0.3000000000,rat:0.2800000000)mr:0.0700000000)root;
+#=GF SC_max_codon -187.153 bits
+human             acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
+chimp             acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
+mouse             acgtatgtaatgcgcacgatgcagttagcatgcatcgattgaatgc
+rat               acgtatgtaatgcgcacgatgaagttagcatgcgtcgattgaatgc
+#=GC Codon        012012012012012012012012.012012012012012012012
+//

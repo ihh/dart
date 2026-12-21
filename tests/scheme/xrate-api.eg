@@ -1,0 +1,100 @@
+;; The procedures that xrate adds to Scheme: alignments (Stockholm), trees
+;; (Newick), running xrate on alignments, and gamma-distribution functions.
+;; See doc/XrateScheme.md.
+
+(&scheme-discard
+ (load "tests/scheme/check.scm")
+
+ ;; Stockholm alignments
+ (define s (stockholm-from-file "tests/data/small.stk"))
+ (check "stockholm?" (list (stockholm? s) (stockholm? "x") (stockholm? 3)) '(#t #f #f))
+ (check "stockholm-column-count" (stockholm-column-count s) 10)
+ (check "stockholm-unpack" (stockholm-unpack s)
+        '((("ID" "small") ("NH" "((A:0.1,B:0.2)AB:0.05,(C:0.15,D:0.1)CD:0.05)root;"))
+          (("SS_cons" "<<....>>.."))
+          ("A" (("DE" "first sequence")) "acgtacgtac" (("PP" "0123456789")))
+          ("B" () "acgtacgaac" ())
+          ("C" () "acctacgtgc" ())
+          ("D" () "acgtccgtgc" ())))
+ (define s2 (stockholm-from-string (stockholm->string s)))
+ (check "stockholm->string round trip" (stockholm-unpack s2) (stockholm-unpack s))
+ (define u (stockholm-from-string "# STOCKHOLM 1.0\nA acgt\nB ac-t\n//\n"))
+ (check "stockholm-from-string" (list (stockholm-column-count u) (cddr (stockholm-unpack u)))
+        '(4 (("A" () "acgt" ()) ("B" () "ac-t" ()))))
+ (define tmp "tests/scheme-api.tmp.stk")
+ (stockholm-to-file s tmp)
+ (check "stockholm-to-file" (stockholm-unpack (stockholm-from-file tmp)) (stockholm-unpack s))
+ (delete-file tmp)
+ (check-error "stockholm-from-file: missing file" (stockholm-from-file "tests/no-such-file.stk") "could not open")
+ (check-error "stockholm-column-count: wrong type" (stockholm-column-count 5) "expected a stockholm")
+
+ ;; Newick trees
+ (define t (newick-from-stockholm s))
+ (check "newick?" (list (newick? t) (newick? s) (newick? "((a,b));")) '(#t #f #f))
+ (check "newick-from-stockholm without a tree" (newick-from-stockholm u) #f)
+ (check "newick->string" (newick->string t)
+        "((A:0.1000000000,B:0.2000000000)AB:0.0500000000,(C:0.1500000000,D:0.1000000000)CD:0.0500000000)root;")
+ (check "newick-leaf-list" (newick-leaf-list t) '("A" "B" "C" "D"))
+ (check "newick-ancestor-list" (newick-ancestor-list t) '("root" "AB" "CD"))
+ (check-approx "newick-branch-list" (newick-branch-list t)
+               '(("root" "AB" .05) ("AB" "A" .1) ("AB" "B" .2) ("root" "CD" .05) ("CD" "C" .15) ("CD" "D" .1)))
+ (check-approx "newick-unpack" (newick-unpack t)
+               '((("A" .1) ("B" .2) "AB" .05) (("C" .15) ("D" .1) "CD" .05) "root" #f))
+ (check-approx "newick-from-string" (newick-unpack (newick-from-string "((A:1,B:2)C:3,D:4)E;"))
+               '((("A" 1) ("B" 2) "C" 3) ("D" 4) "E" #f))
+ (define tmp-tree "tests/scheme-api.tmp.nh")
+ (newick-to-file t tmp-tree)
+ (check "newick-to-file" (newick->string (newick-from-file tmp-tree)) (newick->string t))
+ (delete-file tmp-tree)
+ (check-error "newick-from-string: syntax error" (newick-from-string "((A,B);"))
+
+ ;; Running xrate
+ (define jc
+   '((grammar
+      (name JC)
+      (transform (from (S)) (to (X S*)))
+      (transform (from (S*)) (to (S)) (prob 1))
+      (transform (from (S*)) (to ()) (prob 1))
+      (update-rules 0)
+      (chain
+       (terminal (X))
+       (update-policy parametric)
+       (initial (state (a)) (prob .25)) (initial (state (c)) (prob .25))
+       (initial (state (g)) (prob .25)) (initial (state (t)) (prob .25))
+       (mutate (from (a)) (to (c)) (rate 1)) (mutate (from (a)) (to (g)) (rate 1)) (mutate (from (a)) (to (t)) (rate 1))
+       (mutate (from (c)) (to (a)) (rate 1)) (mutate (from (c)) (to (g)) (rate 1)) (mutate (from (c)) (to (t)) (rate 1))
+       (mutate (from (g)) (to (a)) (rate 1)) (mutate (from (g)) (to (c)) (rate 1)) (mutate (from (g)) (to (t)) (rate 1))
+       (mutate (from (t)) (to (a)) (rate 1)) (mutate (from (t)) (to (c)) (rate 1)) (mutate (from (t)) (to (g)) (rate 1))))
+     (alphabet (name DNA) (token (a c g t)) (complement (t g c a)) (wildcard *))))
+ (define validated (xrate-validate-grammar jc))
+ (check "xrate-validate-grammar" (list (caar validated) (cadar validated) (car (cadr validated)))
+        '(grammar (name JC) alphabet))
+ (check-error "xrate-validate-grammar: bad grammar" (xrate-validate-grammar '((grammar (name bad) (nonsense)))))
+ (define estimated (xrate-estimate-tree u jc))
+ (check "xrate-estimate-tree" (newick-leaf-list (newick-from-stockholm estimated)) '("A" "B"))
+ (define trained (xrate-train-grammar s jc))
+ (check "xrate-train-grammar" (list (caar trained) (cadar trained) (car (cadr trained)))
+        '(grammar (name JC) alphabet))
+ (check-true "xrate-train-grammar: expected counts" (assq 'expected-chain-counts (car trained)))
+ (define annotated (xrate-annotate-alignment s jc))
+ (check "xrate-annotate-alignment" (cddr (stockholm-unpack annotated)) (cddr (stockholm-unpack s)))
+ (check-error "xrate-train-grammar: not an alignment" (xrate-train-grammar 5 jc) "stockholm")
+
+ ;; Gamma distributions
+ (check-approx "ln-gamma" (ln-gamma 5) (log 24))
+ (check-approx "gamma-density" (gamma-density 1 2 1) (exp -1))
+ (check-approx "incomplete-gamma" (incomplete-gamma 1 2 1) (- 1 (* 2 (exp -1))))
+ (check-approx "incomplete-gamma-inverse" (incomplete-gamma (incomplete-gamma-inverse .5 2 1) 2 1) .5)
+ (check-approx "discrete-gamma-means" (discrete-gamma-means 1 1 4)
+               '(.13695378267140107 .4767518561766521 .9999999999795849 2.3862943611723617))
+ (check-approx "discrete-gamma-means average to the mean" (/ (apply + (discrete-gamma-means 2 1 8)) 8) 2)
+ (check-approx "discrete-gamma-medians" (discrete-gamma-medians 1 1 4)
+               '(.14578435572226658 .5131315936310955 1.070831045258295 2.2702530053883434))
+ (check-error "gamma-density: bad shape" (gamma-density 1 -2 1) "alpha")
+
+ ;; logging
+ (check-true "dart-log" (dart-log "6"))
+
+ (check-summary))
+
+(&include tests/scheme/minimal.eg)

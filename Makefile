@@ -7,7 +7,10 @@
 #   make DEBUG=1      build an unoptimized binary with extra run-time checks
 #   make wasm         build xrate as WebAssembly (needs the Emscripten SDK);
 #                     see doc/WebAssembly.md
-#   make test         run the test suite (see tests/README.md)
+#   make test         run the tests (see tests/README.md)
+#   make test-wasm    run the tests on the WebAssembly build (needs Node.js)
+#   make check-gc     run the Scheme tests with chibi-scheme's garbage
+#                     collector forced to run very often (slow)
 #   make clean        remove build products
 #
 # Object files go in build/<variant>/, executables in bin/.
@@ -37,6 +40,11 @@ CHIBI_OPTFLAGS ?= -O2
 # and by Node.js 17 and later.
 WASM_EH  ?= -fwasm-exceptions
 OPTFLAGS += $(WASM_EH)
+else ifeq ($(GC_STRESS),1)
+# chibi-scheme instrumented for GC stress testing. Usually invoked as 'make check-gc'.
+VARIANT   = gcstress
+OPTFLAGS ?= -O1 -g
+CHIBI_OPTFLAGS ?= -O1 -g
 else ifeq ($(DEBUG),1)
 VARIANT   = debug
 OPTFLAGS  = -g -O0 -include src/util/dartdebug.h
@@ -101,6 +109,13 @@ SCHEME_EMBEDDED_OBJ := $(BUILD)/obj/gen/scheme_embedded.o
 LIBXRATE := $(BUILD)/libxrate.a
 
 XRATE    := $(BINDIR)/xrate
+ifeq ($(GC_STRESS),1)
+XRATE    := $(BUILD)/xrate
+endif
+
+# C++ unit tests of the Scheme interpreter (tests/unit)
+UNIT_TEST := $(BUILD)/test_scheme
+NODE     ?= node
 
 # WebAssembly outputs (each .js/.mjs file loads the .wasm file of the same name):
 #   xrate.js       command-line program for Node.js, with access to the host's
@@ -121,7 +136,7 @@ ALL_SRCS := $(foreach m,$(MODULES),$(wildcard src/$(m)/*.cc src/$(m)/*.h))
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries clean
+.PHONY: all wasm wasm-binaries test test-wasm check-gc gc-stress-binaries clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -140,6 +155,45 @@ $(WASM_NODE): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
 
 $(WASM_WEB): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(WASM_LDFLAGS) $(WASM_WEB_LDFLAGS) -o $@ $< $(LIBXRATE) $(LDLIBS)
+
+# Tests. TESTS selects some of them (see tests/run-tests.pl), e.g.
+#   make test TESTS=scheme
+test: $(XRATE) $(UNIT_TEST)
+	$(UNIT_TEST)
+	$(PERL) tests/run-tests.pl $(TESTS)
+
+test-wasm: wasm
+	$(PERL) tests/run-tests.pl --xrate "$(NODE) $(WASM_NODE)" $(TESTS)
+
+# The GC stress test builds chibi-scheme with tools/chibi-gc-stress.patch
+# (into build/gcstress), then runs the unit tests and the Scheme tests with a
+# garbage collection forced on every allocation. This finds Scheme objects
+# that C++ code has failed to protect from the collector (see Scheme_root in
+# src/util/scheme.h).
+check-gc:
+	$(MAKE) GC_STRESS=1 gc-stress-binaries
+	XRATE_GC_STRESS=1 build/gcstress/test_scheme
+	XRATE_GC_STRESS=1 $(PERL) tests/run-tests.pl --xrate build/gcstress/xrate scheme/
+
+gc-stress-binaries: $(XRATE) $(UNIT_TEST)
+
+$(UNIT_TEST): $(BUILD)/obj/tests/test_scheme.o $(LIBXRATE)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LIBXRATE) $(LDLIBS)
+
+$(BUILD)/obj/tests/%.o: tests/unit/%.cc | $(LOGTAGS)
+	@mkdir -p $(dir $@)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c -o $@ $<
+
+ifeq ($(GC_STRESS),1)
+$(BUILD)/chibi-src/gc.c: $(CHIBI_DIR)/gc.c tools/chibi-gc-stress.patch
+	@mkdir -p $(dir $@)
+	cp $(CHIBI_DIR)/gc.c $@
+	patch $@ < tools/chibi-gc-stress.patch
+
+$(BUILD)/obj/chibi/gc.o: $(BUILD)/chibi-src/gc.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CHIBI_CPPFLAGS) $(CHIBI_CFLAGS) -I$(CHIBI_DIR) -MMD -MP -c -o $@ $<
+endif
 
 $(LIBXRATE): $(LIB_OBJS) $(CHIBI_OBJS) $(SCHEME_EMBEDDED_OBJ)
 	rm -f $@
@@ -170,4 +224,4 @@ $(BINDIR):
 clean:
 	rm -rf build $(XRATE) $(LOGTAGS) $(WASM_NODE) $(WASM_NODE:.js=.wasm) $(WASM_WEB) $(WASM_WEB:.mjs=.wasm)
 
--include $(LIB_OBJS:.o=.d) $(CHIBI_OBJS:.o=.d) $(SCHEME_EMBEDDED_OBJ:.o=.d) $(BUILD)/obj/ecfg/xrate.d
+-include $(LIB_OBJS:.o=.d) $(CHIBI_OBJS:.o=.d) $(SCHEME_EMBEDDED_OBJ:.o=.d) $(BUILD)/obj/ecfg/xrate.d $(BUILD)/obj/tests/test_scheme.d

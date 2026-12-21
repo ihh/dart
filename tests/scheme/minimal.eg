@@ -1,0 +1,15 @@
+;; A minimal grammar and alphabet, included at the end of each Scheme test so
+;; that xrate has something to load once the Scheme blocks have run.
+(grammar
+ (name minimal)
+ (transform (from (S)) (to (X S*)))
+ (transform (from (S*)) (to (S)) (prob .5))
+ (transform (from (S*)) (to ()) (prob .5))
+ (chain
+  (terminal (X))
+  (update-policy parametric)
+  (initial (state (a)) (prob .5))
+  (initial (state (c)) (prob .5))
+  (mutate (from (a)) (to (c)) (rate 1))
+  (mutate (from (c)) (to (a)) (rate 1))))
+(alphabet (name minimal) (token (a c)) (wildcard *))

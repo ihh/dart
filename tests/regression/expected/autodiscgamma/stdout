@@ -1,0 +1,58 @@
+# STOCKHOLM 1.0
+#=GF NH                   ((human:0.1000000000,chimp:0.1200000000)hc:0.0500000000,(mouse:0.3000000000,rat:0.2800000000)mr:0.0700000000)root;
+#=GF SC_max_AutoDiscGamma -152.047 bits
+#=GF SC_sum_AutoDiscGamma -148.92 bits
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	46	46	-0.894	.	.	ID=1;lgPost=-0.894;lgInside=-2.27725
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	45	46	-0.826	.	.	ID=2;lgPost=-0.826;lgInside=-4.60249
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	44	46	-0.76	.	.	ID=3;lgPost=-0.76;lgInside=-6.93474
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	43	46	-0.687	.	.	ID=4;lgPost=-0.687;lgInside=-9.26399
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	42	46	-0.606	.	.	ID=5;lgPost=-0.606;lgInside=-11.5862
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	41	46	-0.517	.	.	ID=6;lgPost=-0.517;lgInside=-13.8985
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	40	46	-0.433	.	.	ID=7;lgPost=-0.433;lgInside=-22.9982
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	39	46	-0.394	.	.	ID=8;lgPost=-0.394;lgInside=-25.3484
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	38	46	-0.377	.	.	ID=9;lgPost=-0.377;lgInside=-27.7267
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	37	46	-0.361	.	.	ID=10;lgPost=-0.361;lgInside=-30.1099
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	36	46	-0.342	.	.	ID=11;lgPost=-0.342;lgInside=-32.4922
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	35	46	-0.32	.	.	ID=12;lgPost=-0.32;lgInside=-34.8704
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	34	46	-0.304	.	.	ID=13;lgPost=-0.304;lgInside=-42.8723
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	33	46	-0.315	.	.	ID=14;lgPost=-0.315;lgInside=-45.2555
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	32	46	-0.331	.	.	ID=15;lgPost=-0.331;lgInside=-47.6518
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	31	46	-0.342	.	.	ID=16;lgPost=-0.342;lgInside=-50.051
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	30	46	-0.346	.	.	ID=17;lgPost=-0.346;lgInside=-52.4493
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	29	46	-0.341	.	.	ID=18;lgPost=-0.341;lgInside=-54.8435
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	28	46	-0.328	.	.	ID=19;lgPost=-0.328;lgInside=-57.2318
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	27	46	-0.309	.	.	ID=20;lgPost=-0.309;lgInside=-59.613
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	26	46	-0.286	.	.	ID=21;lgPost=-0.286;lgInside=-61.9853
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	25	46	-0.273	.	.	ID=22;lgPost=-0.273;lgInside=-71.146
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	24	46	-0.25	.	.	ID=23;lgPost=-0.25;lgInside=-73.5242
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	23	46	-0.246	.	.	ID=24;lgPost=-0.246;lgInside=-75.9204
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	22	46	-0.257	.	.	ID=25;lgPost=-0.257;lgInside=-83.9483
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	21	46	-0.263	.	.	ID=26;lgPost=-0.263;lgInside=-86.3286
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	20	46	-0.277	.	.	ID=27;lgPost=-0.277;lgInside=-88.7248
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	19	46	-0.29	.	.	ID=28;lgPost=-0.29;lgInside=-91.1261
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	18	46	-0.299	.	.	ID=29;lgPost=-0.299;lgInside=-93.5273
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	17	46	-0.303	.	.	ID=30;lgPost=-0.303;lgInside=-95.9256
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	16	46	-0.307	.	.	ID=31;lgPost=-0.307;lgInside=-98.3198
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	15	46	-0.325	.	.	ID=32;lgPost=-0.325;lgInside=-107.507
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	14	46	-0.366	.	.	ID=33;lgPost=-0.366;lgInside=-109.893
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	13	46	-0.411	.	.	ID=34;lgPost=-0.411;lgInside=-112.293
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	12	46	-0.449	.	.	ID=35;lgPost=-0.449;lgInside=-114.696
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	11	46	-0.477	.	.	ID=36;lgPost=-0.477;lgInside=-117.098
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	10	46	-0.495	.	.	ID=37;lgPost=-0.495;lgInside=-119.497
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	9	46	-0.503	.	.	ID=38;lgPost=-0.503;lgInside=-121.889
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	8	46	-0.503	.	.	ID=39;lgPost=-0.503;lgInside=-124.274
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	7	46	-0.501	.	.	ID=40;lgPost=-0.501;lgInside=-126.651
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	6	46	-0.519	.	.	ID=41;lgPost=-0.519;lgInside=-135.818
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	5	46	-0.587	.	.	ID=42;lgPost=-0.587;lgInside=-138.198
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	4	46	-0.662	.	.	ID=43;lgPost=-0.662;lgInside=-140.596
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	3	46	-0.733	.	.	ID=44;lgPost=-0.733;lgInside=-142.996
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	2	46	-0.799	.	.	ID=45;lgPost=-0.799;lgInside=-145.394
+#=GF GFF                  Alignment1	AutoDiscGamma	START	1	46	0	.	.	ID=46;lgPost=0;lgInside=-148.92
+#=GF GFF                  Alignment1	AutoDiscGamma	S2	1	46	-0.868	.	.	ID=47;lgPost=-0.868;lgInside=-147.788
+human                     acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
+chimp                     acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
+mouse                     acgtatgtaatgcgcacgatgcagttagcatgcatcgattgaatgc
+rat                       acgtatgtaatgcgcacgatgaagttagcatgcgtcgattgaatgc
+#=GC CONSERVATION         bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+#=GC PC_AutoDiscGamma     5566667777777778888888888887777788877777666555
+//

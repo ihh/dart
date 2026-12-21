@@ -1,0 +1,45 @@
+# Regression tests: xrate commands whose outputs are compared with the files
+# in tests/regression/expected/NAME/ (see tests/README.md).
+#
+# NAME | ARGUMENTS | EXIT STATUS (default 0) | REGEX THAT STANDARD ERROR MUST MATCH
+#
+# $OUT is the test's output directory.
+
+# Annotation with the built-in presets
+preset-rev               | -p rev tests/data/tree.stk
+preset-codon             | -p codon tests/data/tree.stk
+preset-aa-ancestors      | -p aa -ar data/xrate/Lysine.stock
+preset-dinuc-score       | -p dinuc -s tests/data/small.stk
+preset-irrev-train       | -p irrev -t $OUT/trained.eg -noa tests/data/tree.stk
+
+# Annotation with grammars
+pfold                    | -g grammars/pfold.eg -c -s data/xrate/Purine.stock
+conservation-phylohmm    | -g grammars/conservation_phylohmm.eg -pp tests/data/tree.stk
+dualstrand               | -g grammars/ncRnaDualStrand.eg -s tests/data/dualstrand.stk
+dualstrand-basepair      | -g grammars/ncRnaDualStrand.eg -s tests/data/bp.stk
+autodiscgamma            | -g grammars/autodiscgamma.eg -s -c tests/data/tree.stk
+nielsen-yang-score       | -g grammars/nielsen-yang.eg -s tests/data/codon.stk
+ny-phylohmm-score        | -g grammars/ny_phylohmm.eg -s tests/data/codon.stk
+hybrid-chains            | -g tests/data/hybrid.eg tests/data/hybrid.stock
+
+# Training
+hky85-train              | -g grammars/hky85.eg -t $OUT/trained.eg tests/data/tree.stk
+nielsen-yang-train       | -g grammars/nielsen-yang.eg -t $OUT/trained.eg -noa tests/data/codon.stk
+irreversible-train       | -g tests/data/bug1.eg -t $OUT/trained.eg tests/data/bug1.stock
+
+# Trees: neighbor-joining and branch-length optimization
+nj-branch-lengths        | -g grammars/jukescantor.eg -noa -obl tests/data/tiny.stk
+nj-no-tree               | -g grammars/jukescantor.eg -noa tests/data/notree.stk
+
+# Scheme in grammars
+scheme-splice            | -g tests/regression/scheme-splice.eg -x $OUT/expanded.eg -noa tests/data/tree.stk
+scheme-alignment         | -g tests/regression/scheme-alignment.eg -x $OUT/expanded.eg -noa tests/data/tree.stk
+scheme-no-alignment      | -g tests/regression/scheme-alignment.eg -x $OUT/expanded.eg -noa
+scheme-error             | -g tests/regression/scheme-error.eg -noa tests/data/tree.stk | 1 | Scheme error while evaluating.*\n.*car: not a pair
+scheme-not-data          | -g tests/regression/scheme-not-data.eg -noa tests/data/tree.stk | 1 | not plain data
+
+# Errors
+missing-grammar          | -g tests/no-such-grammar.eg tests/data/tree.stk | 1 | not found
+missing-alignment        | -p rev tests/no-such-alignment.stk | 1 | ERROR
+bad-expression           | -g tests/bad-grammars/00_bad_expr.eg tests/data/dummy.stock -noa | 1 | Not a non-negative numeric constant: \.3\+4
+not-atom                 | -g tests/bad-grammars/01_not_atom.eg tests/data/dummy.stock -noa | 1 | I was expecting this to be an atomic expression

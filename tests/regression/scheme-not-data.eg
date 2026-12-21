@@ -1,0 +1,6 @@
+;; Only plain data (numbers, strings, symbols, lists...) can be put into a
+;; grammar; a procedure cannot.
+(grammar
+ (name NotData)
+ (&scheme car))
+(&include tests/scheme/minimal.eg)

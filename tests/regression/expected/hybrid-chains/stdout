@@ -1,0 +1,9 @@
+# STOCKHOLM 1.0
+#=GF NH            (A:1.0000000000,(B:1.0000000000,C:1.0000000000)D:1.0000000000)root;
+#=GF SC_max_hybrid -19.4048 bits
+#=GS A HLABEL      Y
+A                  AGGG
+B                  GGGG
+C                  GGGG
+#=GC HYBRID        1111
+//

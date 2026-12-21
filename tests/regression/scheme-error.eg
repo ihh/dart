@@ -1,0 +1,5 @@
+;; A Scheme error stops xrate, with a message saying what went wrong.
+(&scheme-discard
+ (define x 1)
+ (car x))
+(&include tests/scheme/minimal.eg)

@@ -1,0 +1,27 @@
+# STOCKHOLM 1.0
+#=GF NH                    (X:0.0100000000,Y:0.0100000000);
+#=GF expected-chain-counts   ((term (X))
+#=GF expected-chain-counts    (initial (state (a)) (count 424))
+#=GF expected-chain-counts    (initial (state (c)) (count 277))
+#=GF expected-chain-counts    (initial (state (g)) (count 271))
+#=GF expected-chain-counts    (initial (state (t)) (count 400))
+#=GF expected-chain-counts    (wait (state (a)) (time 8.47067))
+#=GF expected-chain-counts    (mutate (from (a)) (to (c)) (count 3))
+#=GF expected-chain-counts    (mutate (from (a)) (to (g)) (count 2))
+#=GF expected-chain-counts    (mutate (from (a)) (to (t)) (count 8))
+#=GF expected-chain-counts    (wait (state (c)) (time 5.51969))
+#=GF expected-chain-counts    (mutate (from (c)) (to (a)) (count 4))
+#=GF expected-chain-counts    (mutate (from (c)) (to (g)) (count 1))
+#=GF expected-chain-counts    (mutate (from (c)) (to (t)) (count 2))
+#=GF expected-chain-counts    (wait (state (g)) (time 5.40846))
+#=GF expected-chain-counts    (mutate (from (g)) (to (a)) (count 4))
+#=GF expected-chain-counts    (mutate (from (g)) (to (c)) (count 2))
+#=GF expected-chain-counts    (mutate (from (g)) (to (t)) (count 3))
+#=GF expected-chain-counts    (wait (state (t)) (time 8.04118))
+#=GF expected-chain-counts    (mutate (from (t)) (to (a)) (count 3))
+#=GF expected-chain-counts    (mutate (from (t)) (to (c)) (count 1))
+#=GF expected-chain-counts    (mutate (from (t)) (to (g)) (count 3))
+#=GF expected-chain-counts   )  ;; end chain X
+X                          ctgtgcatcactcattcacagtctggattcaataaaaccccaaagcagcgttttgttagttagcagttaaacactgaaatatattacagtccgttcttggtgtgtagagcacggtaattattatatatacttgggtaaatgtccatccctaaggaatctaaacggtctatgatacttgttacatacgctaaatgatttaaattgaaaagctacagcgagaattgtcatataccctgcaggtgtttacgacagccatcacaaatttttatcaaatacatatctgtggcataaaaaaacgtataacttaggaaatcgatgtattcacatcggcatctatattatacacgccttggtggtacatgtcagcgagacaagtgggtagttaggtgagaccgtttaaacccgagtttgtttagtgtgtacattacctaagataaaaagatacttcggcaggggcgtgaactggcatcacctctaatacacattagatggacctgacccggagttgctcacagcatcactgcttccaattcactccgaactattcctaccgcgatgttcccacatcctgtataattttgatagcatgaaatatttgtgtcacatgcaaagggtactttggagaacgatacaaattgtaagccactactaaacgtctgaaccagatatgcacgtaattatgtgggaaaggcggctgtcaaaattaatgtgaacgagaaatagaggcacgtactttcattaatctatgaaacgtaagtctactcgccctaacccgttgtgacatggtctaaaactatttgaaatcaaggaatggttgttgctgcaacgctagctctcgttctcaagtgtctataaatccgtttattgtaaatccgtagacattaacccaaagtatctaatctctctcttatcgcgtataataacataaagttacaatccgacccagttattattggtaggcttacgttgtctttgctagtcctcgggctgagtaataggtggtatcttcgttatttcaactctggcagaatttgacagaccctaattcttctataacatgggaacctgtgtagtcacgcatttggacaatcggctttttacctgtacattatcgacaatagagacgtttctaattaataggcagctattagagcacgttccatgtaggttgcaatattgcattctccacaaagtcgttcaatatcagacgactgctaaacaatattaggttgtaggaaaggtatgattcagggtaggaaaatggtgatgttagtctctttcaatacaaatctcagaatggtacctatcaggagtactgaccaaatctaaactggagccgttgatatcacaactaggcaggatccacgtaacg
+Y                          ctgtgcatcactcattcacagtctggattcaatacaaccccaaagccgcgttttgttagatagcacttaaacactgaaatatattacagtccgttcttggtgtgtagagcacggtaattattatatatacttgggcaaatgtccatccctaaggaatctaaacggtctctgatacttgttacatacgctgaatgatttaaattgaaaagcgacagcgagaattgtcatatacccagcaggtgtttacgacagccatcacaaatttttatcaaatacatctatgtggcataaaaaaacgtataacttaggtaatcgatgtattcacatcggcatctatattatacacgccttggtggtacatgtcagcgagacaattgggtagttaggtgagaccgtttaaacccgagtttgtttagtgtgtacattacctaagataaaaagatacttcggcaggggcgtgaactggcatcacctctaatacacattagatggacctgacccggagttgctcacagcatcactgcttccacgtcactccgaactattcctaccgcgatgtacccacatcctgtataattttgatagcatgaaatattggtgtcacatgcaaagggtactttggagaacgaaacaaattgtaagccactactaaacgtccgaaccagatatgcacgtaattatgtgggaaagacggctgtcacaattaatgtgaacgagaaatagaggcacgtactttcattaatctaagaaacgtaagtctactcgccctaacccgttgtgacatggtctaaaactatttgaaatcaaggtatggttgttgctgcaacgctagctctcgttctcaagtgactataaatccgtttattgtaaatccgtagacattaacccaaagtatctaatctctctcttatcgcgtataataacataaagttacaatccgacccaattattattggtaggcttacgtggtctttgctagtcctcgggctgagtaataggtggtatcttcgttatttcaacactggcagaatttgacagaccctaattcttctataacatgggaacctgtgtagtcacgtatttggacaatcggctttttacctgtacattatcgacaatagagacgtttctaataaataagcagctattagagcacgttccatgtaggttgcaatattgcattctccaccaagtcgttcaatatgagacgactgctaaacaatattaggttgtaggaaaggtatgattcagggtaggaaaatggtgattttagtctctttcaatacgaatctcagaatggtacctatcaggagtactgaccaaaactaaactggagccgttgatatcacaactaggcaggatccacgtaacg
+//

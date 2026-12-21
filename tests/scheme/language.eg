@@ -1,0 +1,199 @@
+;; The Scheme language available in grammars: R7RS (scheme base) and the
+;; other built-in procedures of chibi-scheme's core environment.
+;;
+;; Scheme code in a grammar file is read by xrate's own S-expression parser
+;; before chibi sees it, so a few kinds of syntax (vector literals, #| |#
+;; comments) cannot be used here; files loaded with load or load-from-path
+;; can use them.
+
+(&scheme-discard
+ (load "tests/scheme/check.scm")
+
+ ;; syntax that passes through the grammar parser
+ (check "quote" '(a "b" #\c 1.5 #t) (list 'a "b" #\c 1.5 #t))
+ (check "quasiquote" `(1 ,(+ 1 1) ,@(list 3 4)) '(1 2 3 4))
+ (check "string escapes" (string-length "a\"b\\c") 5)
+ (check "semicolon in string" (string-length "a;b") 3)
+ (check "characters" (list (char->integer #\a) (char->integer #\space) (char->integer #\newline)) '(97 32 10))
+ (check "negative and exponent" (+ -1.5e-3 1.5e-3) 0.)
+
+ ;; numbers
+ (check "exact arithmetic" (+ 1/3 2/3) 1)
+ (check "exact->inexact" (exact->inexact 1/4) .25)
+ (check "exact, inexact" (list (exact 2.) (inexact 1/2)) '(2 .5))
+ (check "integer division" (list (quotient 7 2) (remainder -7 2) (modulo -7 2)) '(3 -1 1))
+ (check "floor/" (call-with-values (lambda () (floor/ -7 2)) list) '(-4 1))
+ (check "truncate/" (call-with-values (lambda () (truncate/ -7 2)) list) '(-3 -1))
+ (check "exact-integer-sqrt" (call-with-values (lambda () (exact-integer-sqrt 17)) list) '(4 1))
+ (check "square, expt" (list (square 3) (expt 2 10)) '(9 1024))
+ (check "bignums" (expt 2 100) 1267650600228229401496703205376)
+ (check-approx "transcendental" (list (exp 1) (log 100) (sqrt 2) (atan 1 1))
+               '(2.718281828459045 4.605170185988092 1.4142135623730951 .7853981633974483))
+ (check "rounding" (map round '(0.5 1.5 2.5 -1.5)) '(0. 2. 2. -2.))
+ (check "number->string" (list (number->string 255 16) (string->number "1e3")) '("ff" 1000.))
+ (check "min, max, abs" (list (min 3 1 2) (max 3 1 2) (abs -5)) '(1 3 5))
+ (check "gcd, lcm" (list (gcd 12 18) (lcm 4 6)) '(6 12))
+ (check "infinity" (list (> (/ 1. 0.) 1e308) (< (/ -1. 0.) -1e308)) '(#t #t))
+ (check "nan" (let ((x (/ 0. 0.))) (= x x)) #f)
+ (check "nan?, infinite?, finite?" (map (lambda (x) (list (nan? x) (infinite? x) (finite? x))) (list 1.5 (/ 1. 0.) (/ 0. 0.)))
+        '((#f #f #t) (#f #t #f) (#t #f #f)))
+
+ ;; lists
+ (check "list operations" (list (length '(1 2 3)) (reverse '(1 2 3)) (append '(1) '(2) '(3 4)))
+        '(3 (3 2 1) (1 2 3 4)))
+ (check "list-tail, list-ref" (list (list-tail '(1 2 3) 1) (list-ref '(1 2 3) 2)) '((2 3) 3))
+ (check "map with several lists" (map + '(1 2 3) '(10 20 30)) '(11 22 33))
+ (check "assoc family" (list (assq 'b '((a 1) (b 2))) (assoc "b" '(("a" . 1) ("b" . 2))) (assv 2 '((1 . a))))
+        '((b 2) ("b" . 2) #f))
+ (check "member family" (list (memq 'c '(a b c d)) (member '(1) '((0) (1) (2)))) '((c d) ((1) (2))))
+ (check "cxr" (list (caddr '(1 2 3)) (cdddr '(1 2 3 4)) (cadadr '(1 (2 3))) (cddddr '(1 2 3 4 5))) '(3 (4) 3 (5)))
+ (check "list-copy, list-set!" (let ((l (list-copy '(1 2 3)))) (list-set! l 1 'x) l) '(1 x 3))
+ (check "apply" (apply + 1 2 '(3 4)) 10)
+ (check "for-each order" (let ((acc '())) (for-each (lambda (x) (set! acc (cons x acc))) '(1 2 3)) acc) '(3 2 1))
+
+ ;; strings, characters and symbols
+ (check "string operations" (list (string-append "ab" "cd") (substring "hello" 1 3) (string-upcase "abc"))
+        '("abcd" "el" "ABC"))
+ (check "string comparisons" (list (string<? "abc" "abd") (string=? "a" "a" "a") (string-ci=? "AbC" "aBc"))
+        '(#t #t #t))
+ (check "string conversions" (list (string->list "abc") (list->string (list #\x #\y)) (string->symbol "s"))
+        '((#\a #\b #\c) "xy" s))
+ (check "string-map, string-for-each"
+        (list (string-map char-upcase "abc")
+              (let ((n 0)) (string-for-each (lambda (c) (set! n (+ n 1))) "abcd") n))
+        '("ABC" 4))
+ (check "string->utf8, utf8->string" (utf8->string (string->utf8 "hello" 1 4)) "ell")
+ (check "string-copy" (string-copy "hello" 2) "llo")
+ (check "characters" (list (char-upcase #\a) (char-numeric? #\5) (char-alphabetic? #\5) (digit-value #\7) (digit-value #\x))
+        '(#\A #t #f 7 #f))
+ (check "string case" (list (string-upcase "abC") (string-downcase "AbC") (string-foldcase "AbC")) '("ABC" "abc" "abc"))
+ (check "symbols" (list (symbol->string 'abc) (symbol=? 'a 'a) (eq? 'abc (string->symbol "abc")))
+        '("abc" #t #t))
+
+ ;; vectors and bytevectors
+ (check "vectors" (let ((v (make-vector 3 0))) (vector-set! v 1 'x) (vector->list v)) '(0 x 0))
+ (check "vector-map" (vector->list (vector-map + (vector 1 2) (vector 10 20))) '(11 22))
+ (check "vector-for-each" (let ((n 0)) (vector-for-each (lambda (x) (set! n (+ n x))) (vector 1 2 3)) n) 6)
+ (check "vector-append, vector-fill!" (vector->list (let ((v (vector-append (vector 1) (vector 2 3)))) (vector-fill! v 9) v))
+        '(9 9 9))
+ (check "vector<->string" (list (vector->string (vector #\a #\b)) (vector->list (string->vector "ab")))
+        '("ab" (#\a #\b)))
+ (check "bytevectors" (let ((b (bytevector 1 2 3))) (bytevector-u8-set! b 0 9) (list (bytevector-u8-ref b 0) (bytevector-length b)))
+        '(9 3))
+
+ ;; control
+ (check "named let" (let loop ((i 0) (acc '())) (if (= i 3) acc (loop (+ i 1) (cons i acc)))) '(2 1 0))
+ (check "do loop" (do ((i 0 (+ i 1)) (s 0 (+ s i))) ((= i 5) s)) 10)
+ (check "case" (case 3 ((1 2) 'low) ((3 4) 'mid) (else 'high)) 'mid)
+ (check "cond =>" (cond ((assv 2 '((1 . a) (2 . b))) => cdr) (else #f)) 'b)
+ (check "when, unless" (list (when (> 1 0) 'yes) (unless (> 1 0) 'no)) (list 'yes (if #f #f)))
+ (check "and, or" (list (and 1 2) (and) (or #f 3) (or)) '(2 #t 3 #f))
+ (check "tail calls" (let loop ((i 0)) (if (< i 1000000) (loop (+ i 1)) i)) 1000000)
+ (check "deep recursion" (let f ((n 100000)) (if (= n 0) 0 (+ 1 (f (- n 1))))) 100000)
+ (check "closures" (let ((make-counter (lambda () (let ((n 0)) (lambda () (set! n (+ n 1)) n)))))
+                     (let ((c (make-counter))) (c) (c)))
+        2)
+ (check "internal defines" (let () (define (even? n) (if (= n 0) #t (odd? (- n 1))))
+                              (define (odd? n) (if (= n 0) #f (even? (- n 1))))
+                              (even? 100))
+        #t)
+ (define plus (case-lambda ((a) a) ((a b) (+ a b)) ((a b . rest) (apply plus (+ a b) rest))))
+ (check "case-lambda" (list (plus 1) (plus 1 2) (plus 1 2 3 4)) '(1 3 10))
+ (check "letrec*" (letrec* ((a 1) (b (+ a 1))) b) 2)
+ (check "let-values" (let-values (((a b) (values 1 2)) ((c) (values 3))) (list a b c)) '(1 2 3))
+ (check "let*-values" (let*-values (((a b) (values 1 2)) ((c) (values (+ a b)))) c) 3)
+ (check "receive values" (call-with-values (lambda () (values 1 2)) +) 3)
+ (check "call/cc escape" (+ 1 (call/cc (lambda (k) (+ 10 (k 1))))) 2)
+ (check "dynamic-wind" (let ((log '()))
+                         (call/cc (lambda (k)
+                                    (dynamic-wind (lambda () (set! log (cons 'in log)))
+                                                  (lambda () (k 'escaped))
+                                                  (lambda () (set! log (cons 'out log))))))
+                         (reverse log))
+        '(in out))
+ (check "delay, force" (let* ((n 0) (p (delay (begin (set! n (+ n 1)) n)))) (force p) (force p)) 1)
+ (check "make-promise" (force (make-promise 5)) 5)
+
+ ;; definitions and macros
+ (define-values (dv-q dv-r) (floor/ 17 5))
+ (check "define-values" (list dv-q dv-r) '(3 2))
+ (define-syntax swap!
+   (syntax-rules ()
+     ((_ a b) (let ((tmp a)) (set! a b) (set! b tmp)))))
+ (check "syntax-rules hygiene" (let ((tmp 1) (y 2)) (swap! tmp y) (list tmp y)) '(2 1))
+ (define-syntax my-or
+   (syntax-rules ()
+     ((_) #f)
+     ((_ e) e)
+     ((_ e r ...) (let ((t e)) (if t t (my-or r ...))))))
+ (check "recursive macro" (let ((t 5)) (my-or #f t)) 5)
+ (define-record-type point (make-point x y) point? (x point-x set-point-x!) (y point-y))
+ (check "define-record-type" (let ((p (make-point 1 2))) (set-point-x! p 5) (list (point? p) (point-x p) (point-y p) (point? 5)))
+        '(#t 5 2 #f))
+
+ ;; parameters
+ (define radix (make-parameter 10))
+ (define doubled (make-parameter 1 (lambda (x) (* x 2))))
+ (check "make-parameter" (list (radix) (doubled)) '(10 2))
+ (check "parameterize" (list (parameterize ((radix 2) (doubled 5)) (list (radix) (doubled))) (radix) (doubled))
+        '((2 10) 10 2))
+
+ ;; errors
+ (check "guard catches error" (guard (e (#t (error-object-message e))) (error "boom" 1 2)) "boom")
+ (check "error-object-irritants" (guard (e ((error-object? e) (error-object-irritants e))) (error "boom" 1 2)) '(1 2))
+ (check "guard catches raise" (guard (e ((symbol? e) (list 'caught e))) (raise 'oops)) '(caught oops))
+ (check "guard else clause" (guard (e ((string? e) 'string) (else 'other)) (raise 42)) 'other)
+ (check "guard => clause" (guard (e ((assq 'a e) => cdr) (else #f)) (raise '((a . 42)))) 42)
+ (check "guard re-raises" (guard (outer (#t (list 'outer outer))) (guard (inner ((string? inner) 'inner)) (raise 'sym)))
+        '(outer sym))
+ (check "guard with no error" (guard (e (#t 'caught)) (+ 1 2)) 3)
+ (check "guard unwinds dynamic-wind"
+        (let ((log '()))
+          (guard (e (#t (reverse (cons 'handled log))))
+            (dynamic-wind (lambda () (set! log (cons 'in log)))
+                          (lambda () (raise 'x))
+                          (lambda () (set! log (cons 'out log))))))
+        '(in out handled))
+ (check "with-exception-handler, raise-continuable"
+        (with-exception-handler (lambda (c) (* c 2)) (lambda () (+ 1 (raise-continuable 20))))
+        41)
+ (check-error "error in primitive" (car 5) "car")
+ (check-error "undefined variable" (eval 'no-such-variable (interaction-environment)) "undefined")
+ (check-error "wrong number of arguments" ((lambda (x) x)))
+ (check-error "vector index" (vector-ref (vector 1 2) 5))
+
+ ;; ports
+ (check "string ports" (let ((out (open-output-string))) (write '(a "b") out) (display 1.5 out) (get-output-string out))
+        "(a \"b\")1.5")
+ (check "read" (read (open-input-string "(1 (2 . 3) \"x\")")) '(1 (2 . 3) "x"))
+ ;; (note that chibi evaluates the arguments of a procedure call from right to left)
+ (check "read-line" (let* ((in (open-input-string "ab\ncd\n")) (a (read-line in)) (b (read-line in)) (c (read-line in)))
+                      (list a b (eof-object? c)))
+        '("ab" "cd" #t))
+ (check "read-string, read-char, peek-char"
+        (let* ((in (open-input-string "abcdef")) (a (read-string 3 in)) (b (read-char in)) (c (peek-char in)) (d (read-string 10 in)))
+          (list a b c d))
+        '("abc" #\d #\e "ef"))
+ (check "write-string" (let ((out (open-output-string))) (write-string "hello" out 1 3) (get-output-string out)) "el")
+ (check "eof-object" (eof-object? (eof-object)) #t)
+ (check "with-output-to-string" (call-with-output-string (lambda (out) (display "hi" out))) "hi")
+
+ ;; equivalence
+ (check "eqv?, equal?" (list (eqv? 2 2) (eqv? "a" "a") (equal? "a" "a") (equal? '(1 (2)) '(1 (2)))) '(#t #f #t #t))
+ (check "boolean=?" (list (boolean=? #t #t) (boolean=? #t #f)) '(#t #f))
+
+ ;; eval and environments
+ (check "eval" (eval '(* 6 7) (interaction-environment)) 42)
+ (check "features" (and (memq 'r7rs (features)) #t) #t)
+ (check "environment" (eval '(+ 1 2) (environment '(scheme base))) 3)
+
+ ;; files, environment variables, time
+ (check "file-exists?" (list (file-exists? "tests/scheme/check.scm") (file-exists? "tests/no-such-file")) '(#t #f))
+ (check "get-environment-variable" (get-environment-variable "XRATE_NO_SUCH_VARIABLE") #f)
+ (check-true "current-second" (> (current-second) 1.5e9))
+ (check-true "current-jiffy" (let* ((a (current-jiffy)) (b (current-jiffy))) (<= a b)))
+ (check "jiffies-per-second" (jiffies-per-second) 1000000)
+
+ (check-summary))
+
+(&include tests/scheme/minimal.eg)

@@ -1,0 +1,35 @@
+;; Scheme code in a grammar can read the alignment that xrate was given (the
+;; first one, if there are several) as the variable 'alignment', which is #f
+;; if there is none.
+
+(&scheme-discard
+ (define names (if alignment (map car (cddr (stockholm-unpack alignment))) '()))
+ (define tree (and alignment (newick-from-stockholm alignment))))
+
+(grammar
+ (name AlignmentDependent)
+ (parametric)
+ (transform (from (S)) (to (X S*)))
+ (transform (from (S*)) (to (S)) (prob 1))
+ (transform (from (S*)) (to ()) (prob 1))
+
+ (const-rate
+  (n_sequences (&scheme (length names)))
+  (n_columns (&scheme (if alignment (stockholm-column-count alignment) 0)))
+  (n_branches (&scheme (if tree (length (newick-branch-list tree)) 0)))
+  (tree_length (&scheme (if tree (apply + (map caddr (newick-branch-list tree))) 0))))
+
+ (chain
+  (update-policy parametric)
+  (terminal (X))
+  (&scheme-discard (define tokens '(a c g t)))
+  (initial (state (a)) (prob .25))
+  (initial (state (c)) (prob .25))
+  (initial (state (g)) (prob .25))
+  (initial (state (t)) (prob .25))
+  (mutate (from (a)) (to (c)) (rate 1))
+  (mutate (from (c)) (to (g)) (rate 1))
+  (mutate (from (g)) (to (t)) (rate 1))
+  (mutate (from (t)) (to (a)) (rate 1))))
+
+(alphabet (name DNA) (token (a c g t)) (complement (t g c a)) (wildcard *))

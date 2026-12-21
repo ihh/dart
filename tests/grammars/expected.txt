@@ -1,0 +1,133 @@
+# Expected results of the 'grammars' suite of tests/run-tests.pl:
+# TEST exit=STATUS [fingerprint of the expanded grammar]
+# Update with: tests/run-tests.pl --update grammars
+grammars/2rate_hky85.eg:expand exit=0 lines=84 text=52d9de7fd3df51bfed44ca5d4b2ad922 numbers=10 sum=6 abs=6 weighted=7.617647059
+grammars/2rate_hky85.eg:expand-with-tree exit=0 lines=84 text=52d9de7fd3df51bfed44ca5d4b2ad922 numbers=10 sum=6 abs=6 weighted=7.617647059
+grammars/XDecoder.eg:expand exit=0 lines=3682 text=01cab0171f5f1c586878ddfc981bde83 numbers=2732 sum=1823.951955 abs=1823.951955 weighted=2674.269734
+grammars/XDecoder.eg:expand-with-tree exit=0 lines=3682 text=01cab0171f5f1c586878ddfc981bde83 numbers=2732 sum=1823.951955 abs=1823.951955 weighted=2674.269734
+grammars/akaksgc.eg:expand exit=0 lines=697 text=376a79a458ea83bfe788a008ca200d89 numbers=20 sum=10 abs=10 weighted=13
+grammars/akaksgc.eg:expand-with-tree exit=0 lines=697 text=376a79a458ea83bfe788a008ca200d89 numbers=20 sum=10 abs=10 weighted=13
+grammars/ancestral_codon_bias.eg:expand exit=1
+grammars/ancestral_codon_bias.eg:expand-with-tree exit=0 lines=25093 text=53f544086a137365ec839387fe73bb2e numbers=396 sum=18 abs=18 weighted=23.25827206
+grammars/ancestral_gc.eg:expand exit=1
+grammars/ancestral_gc.eg:expand-with-tree exit=0 lines=241 text=4379ff5f08c636f178f5f5a6231a4bf1 numbers=48 sum=66 abs=66 weighted=95.91176471
+grammars/ancestral_gc3.eg:expand exit=1
+grammars/ancestral_gc3.eg:expand-with-tree exit=0 lines=24745 text=587a2b4e22fc03ef173366c9f6927ac8 numbers=48 sum=30 abs=30 weighted=42.97058824
+grammars/autodiscgamma.eg:expand exit=0 lines=203 text=b84021f7dacf3a7fe5e07e44c3bc3729 numbers=77 sum=93.9999496 abs=93.9999496 weighted=134.4433861
+grammars/autodiscgamma.eg:expand-with-tree exit=0 lines=203 text=b84021f7dacf3a7fe5e07e44c3bc3729 numbers=77 sum=93.9999496 abs=93.9999496 weighted=134.4433861
+grammars/binary-dna-rich.eg:expand exit=0 lines=134 text=722751a1764999eed2f62bac33d246eb numbers=115 sum=145.00096 abs=145.00096 weighted=214.3444912
+grammars/binary-dna-rich.eg:expand-with-tree exit=0 lines=134 text=722751a1764999eed2f62bac33d246eb numbers=115 sum=145.00096 abs=145.00096 weighted=214.3444912
+grammars/binary-dna.eg:expand exit=0 lines=122 text=1f5c405d73e631f1c081380f672dd3fc numbers=103 sum=141.501 abs=141.501 weighted=208.0899412
+grammars/binary-dna.eg:expand-with-tree exit=0 lines=122 text=1f5c405d73e631f1c081380f672dd3fc numbers=103 sum=141.501 abs=141.501 weighted=208.0899412
+grammars/codon.eg:expand exit=0 lines=4206 text=63f67a584ee2ddc0b79f7807f407aabe numbers=4133 sum=79.752722 abs=79.752722 weighted=117.8770846
+grammars/codon.eg:expand-with-tree exit=0 lines=4206 text=63f67a584ee2ddc0b79f7807f407aabe numbers=4133 sum=79.752722 abs=79.752722 weighted=117.8770846
+grammars/conservation_phylohmm.eg:expand exit=0 lines=503 text=c160ccf49e315ba9f036d306ab27dee5 numbers=260 sum=993 abs=993 weighted=1458.044118
+grammars/conservation_phylohmm.eg:expand-with-tree exit=0 lines=503 text=c160ccf49e315ba9f036d306ab27dee5 numbers=260 sum=993 abs=993 weighted=1458.044118
+grammars/cpg-dinuc-r4p16.eg:expand exit=0 lines=338 text=5a3e7d80dc77d5dec665700c067b32f3 numbers=24 sum=9 abs=9 weighted=10.90073529
+grammars/cpg-dinuc-r4p16.eg:expand-with-tree exit=0 lines=338 text=5a3e7d80dc77d5dec665700c067b32f3 numbers=24 sum=9 abs=9 weighted=10.90073529
+grammars/cpg-gapped-dinuc-r8p25.eg:expand exit=0 lines=464 text=0b03aca1292178ce89ee82b4979d5863 numbers=37 sum=13 abs=13 weighted=18.10823529
+grammars/cpg-gapped-dinuc-r8p25.eg:expand-with-tree exit=0 lines=464 text=0b03aca1292178ce89ee82b4979d5863 numbers=37 sum=13 abs=13 weighted=18.10823529
+grammars/demaio-et-al-2013/S1.eg:expand exit=1
+grammars/demaio-et-al-2013/S1.eg:expand-with-tree exit=1
+grammars/demaio-et-al-2013/S2.eg:expand exit=1
+grammars/demaio-et-al-2013/S2.eg:expand-with-tree exit=1
+grammars/demaio-et-al-2013/S3.eg:expand exit=1
+grammars/demaio-et-al-2013/S3.eg:expand-with-tree exit=1
+grammars/dinuc.eg:expand exit=0 lines=310 text=37a7780d5b98c70dbaa4440c421c7a4a numbers=260 sum=19.00030754 abs=19.00030754 weighted=26.75030296
+grammars/dinuc.eg:expand-with-tree exit=0 lines=310 text=37a7780d5b98c70dbaa4440c421c7a4a numbers=260 sum=19.00030754 abs=19.00030754 weighted=26.75030296
+grammars/dna_alphabet.eg:expand exit=0 lines=22 text=7b82d5ed1d3c804af1bb1e18f306fa5d numbers=0 sum=0 abs=0 weighted=0
+grammars/dna_alphabet.eg:expand-with-tree exit=0 lines=22 text=7b82d5ed1d3c804af1bb1e18f306fa5d numbers=0 sum=0 abs=0 weighted=0
+grammars/dna_symmetric_gapsub.eg:expand exit=1
+grammars/dna_symmetric_gapsub.eg:expand-with-tree exit=1
+grammars/ecm-tokenized.eg:expand exit=0 lines=3633 text=0949bd3d4e9759be808f9c02488055b7 numbers=4316 sum=4726.054446 abs=4726.054446 weighted=6987.308782
+grammars/ecm-tokenized.eg:expand-with-tree exit=0 lines=3633 text=0949bd3d4e9759be808f9c02488055b7 numbers=4316 sum=4726.054446 abs=4726.054446 weighted=6987.308782
+grammars/exon.eg:expand exit=1
+grammars/exon.eg:expand-with-tree exit=1
+grammars/fels81.eg:expand exit=0 lines=87 text=daf3d4fe32494d103f6256b88233bc4b numbers=9 sum=5 abs=5 weighted=6.088235294
+grammars/fels81.eg:expand-with-tree exit=0 lines=87 text=daf3d4fe32494d103f6256b88233bc4b numbers=9 sum=5 abs=5 weighted=6.088235294
+grammars/generators/akaksgc.tmpl.eg:expand exit=1
+grammars/generators/akaksgc.tmpl.eg:expand-with-tree exit=1
+grammars/generators/codeml.tmpl.eg:expand exit=1
+grammars/generators/codeml.tmpl.eg:expand-with-tree exit=1
+grammars/generators/hky85.tmpl.eg:expand exit=0 lines=86 text=266c31c24e8c42fe574b0bde7eb6d730 numbers=9 sum=4 abs=4 weighted=4.941176471
+grammars/generators/hky85.tmpl.eg:expand-with-tree exit=0 lines=86 text=266c31c24e8c42fe574b0bde7eb6d730 numbers=9 sum=4 abs=4 weighted=4.941176471
+grammars/generators/sn.tmpl.eg:expand exit=1
+grammars/generators/sn.tmpl.eg:expand-with-tree exit=1
+grammars/heger-ponting-holmes-2009/codonML-transmembrane.eg:expand exit=0 lines=1286 text=97008878bf29d2b70ac88a9a5727938a numbers=27 sum=70.849848 abs=70.849848 weighted=101.3027927
+grammars/heger-ponting-holmes-2009/codonML-transmembrane.eg:expand-with-tree exit=0 lines=1286 text=97008878bf29d2b70ac88a9a5727938a numbers=27 sum=70.849848 abs=70.849848 weighted=101.3027927
+grammars/heger-ponting-holmes-2009/codonML.eg:expand exit=0 lines=1285 text=e4df5bb674952ae1acf8afa8f39266c2 numbers=26 sum=70.449848 abs=70.449848 weighted=100.691028
+grammars/heger-ponting-holmes-2009/codonML.eg:expand-with-tree exit=0 lines=1285 text=e4df5bb674952ae1acf8afa8f39266c2 numbers=26 sum=70.449848 abs=70.449848 weighted=100.691028
+grammars/hky85.eg:expand exit=0 lines=88 text=e2d06521e1f73c59d383f016333e8914 numbers=10 sum=4.5 abs=4.5 weighted=5.358823529
+grammars/hky85.eg:expand-with-tree exit=0 lines=88 text=e2d06521e1f73c59d383f016333e8914 numbers=10 sum=4.5 abs=4.5 weighted=5.358823529
+grammars/irrev.eg:expand exit=1
+grammars/irrev.eg:expand-with-tree exit=1
+grammars/jukescantor-parametric.eg:expand exit=0 lines=80 text=85976cb1aee21b21811d0f83302117c0 numbers=25 sum=9.3333 abs=9.3333 weighted=12.20584118
+grammars/jukescantor-parametric.eg:expand-with-tree exit=0 lines=80 text=85976cb1aee21b21811d0f83302117c0 numbers=25 sum=9.3333 abs=9.3333 weighted=12.20584118
+grammars/jukescantor.eg:expand exit=0 lines=70 text=7c76fcb84846098adbaa1f5afcdc0bf1 numbers=20 sum=7.9996 abs=7.9996 weighted=10.7935
+grammars/jukescantor.eg:expand-with-tree exit=0 lines=70 text=7c76fcb84846098adbaa1f5afcdc0bf1 numbers=20 sum=7.9996 abs=7.9996 weighted=10.7935
+grammars/kimura2.eg:expand exit=0 lines=79 text=ec74550552129d46f36fdcba8c62fc87 numbers=11 sum=1984.5 abs=1984.5 weighted=1985.623529
+grammars/kimura2.eg:expand-with-tree exit=0 lines=79 text=ec74550552129d46f36fdcba8c62fc87 numbers=11 sum=1984.5 abs=1984.5 weighted=1985.623529
+grammars/kosiol-holmes-goldman-2007/ecm-rest.eg:expand exit=0 lines=633 text=951a05a0771167e98e4df06ae8b4ef22 numbers=593 sum=72.2545482 abs=72.2545482 weighted=105.5366357
+grammars/kosiol-holmes-goldman-2007/ecm-rest.eg:expand-with-tree exit=0 lines=633 text=951a05a0771167e98e4df06ae8b4ef22 numbers=593 sum=72.2545482 abs=72.2545482 weighted=105.5366357
+grammars/kosiol-holmes-goldman-2007/ecm-unrest.eg:expand exit=0 lines=8 text=9d7cfb9122c3769830d5e5e5dbd196e5 numbers=0 sum=0 abs=0 weighted=0
+grammars/kosiol-holmes-goldman-2007/ecm-unrest.eg:expand-with-tree exit=0 lines=8 text=9d7cfb9122c3769830d5e5e5dbd196e5 numbers=0 sum=0 abs=0 weighted=0
+grammars/loopstem.eg:expand exit=0 lines=332 text=7e7b38a30fc7c32c76af647d09db606e numbers=247 sum=73.304643 abs=73.304643 weighted=105.6609693
+grammars/loopstem.eg:expand-with-tree exit=0 lines=332 text=7e7b38a30fc7c32c76af647d09db606e numbers=247 sum=73.304643 abs=73.304643 weighted=105.6609693
+grammars/ncRnaDualStrand.eg:expand exit=0 lines=424 text=a5f7223c8bcc0d97bf7c6bdaed648ebe numbers=278 sum=82.73241395 abs=82.73241395 weighted=117.4074798
+grammars/ncRnaDualStrand.eg:expand-with-tree exit=0 lines=424 text=a5f7223c8bcc0d97bf7c6bdaed648ebe numbers=278 sum=82.73241395 abs=82.73241395 weighted=117.4074798
+grammars/nielsen-yang.eg:expand exit=0 lines=704 text=9e0bc539cff0b39851d0d1a2b0f52682 numbers=808 sum=747.9999974 abs=747.9999974 weighted=1097.014461
+grammars/nielsen-yang.eg:expand-with-tree exit=0 lines=704 text=9e0bc539cff0b39851d0d1a2b0f52682 numbers=808 sum=747.9999974 abs=747.9999974 weighted=1097.014461
+grammars/nullprot.eg:expand exit=0 lines=415 text=096a968d5ff961d5cedead359f228ac1 numbers=372 sum=25.54385498 abs=25.54385498 weighted=36.82388665
+grammars/nullprot.eg:expand-with-tree exit=0 lines=415 text=096a968d5ff961d5cedead359f228ac1 numbers=372 sum=25.54385498 abs=25.54385498 weighted=36.82388665
+grammars/nullrna.eg:expand exit=0 lines=70 text=bcbae0810fa1eda17639a9e8909d4cdd numbers=20 sum=9.385 abs=9.385 weighted=12.50840059
+grammars/nullrna.eg:expand-with-tree exit=0 lines=70 text=bcbae0810fa1eda17639a9e8909d4cdd numbers=20 sum=9.385 abs=9.385 weighted=12.50840059
+grammars/ny_phylohmm.eg:expand exit=0 lines=6334 text=d4cdba0ada98f23210c5a336c6107fb9 numbers=3739 sum=4524 abs=4524 weighted=6605.705558
+grammars/ny_phylohmm.eg:expand-with-tree exit=0 lines=6334 text=d4cdba0ada98f23210c5a336c6107fb9 numbers=3739 sum=4524 abs=4524 weighted=6605.705558
+grammars/overprinter.eg:expand exit=0 lines=534 text=841519e7edcb5a79ba0530b6e17cfe2b numbers=179 sum=171.999999 abs=171.999999 weighted=252.6176456
+grammars/overprinter.eg:expand-with-tree exit=0 lines=534 text=841519e7edcb5a79ba0530b6e17cfe2b numbers=179 sum=171.999999 abs=171.999999 weighted=252.6176456
+grammars/pfold-loopmodel.eg:expand exit=0 lines=22 text=9baaec2d6fdc944f07133ef142a5aab3 numbers=0 sum=0 abs=0 weighted=0
+grammars/pfold-loopmodel.eg:expand-with-tree exit=0 lines=22 text=9baaec2d6fdc944f07133ef142a5aab3 numbers=0 sum=0 abs=0 weighted=0
+grammars/pfold-mix80-param.eg:expand exit=0 lines=651 text=5f594c29f1813c0cdcf166ccd166a94c numbers=281 sum=113.6511528 abs=113.6511528 weighted=160.3765734
+grammars/pfold-mix80-param.eg:expand-with-tree exit=0 lines=651 text=5f594c29f1813c0cdcf166ccd166a94c numbers=281 sum=113.6511528 abs=113.6511528 weighted=160.3765734
+grammars/pfold-mix80.eg:expand exit=0 lines=364 text=695908540ad5f864e857f3de0a1f28dd numbers=281 sum=43.2421037 abs=43.2421037 weighted=62.73972372
+grammars/pfold-mix80.eg:expand-with-tree exit=0 lines=364 text=695908540ad5f864e857f3de0a1f28dd numbers=281 sum=43.2421037 abs=43.2421037 weighted=62.73972372
+grammars/pfold-stemmodel.eg:expand exit=0 lines=22 text=9baaec2d6fdc944f07133ef142a5aab3 numbers=0 sum=0 abs=0 weighted=0
+grammars/pfold-stemmodel.eg:expand-with-tree exit=0 lines=22 text=9baaec2d6fdc944f07133ef142a5aab3 numbers=0 sum=0 abs=0 weighted=0
+grammars/pfold.eg:expand exit=0 lines=327 text=ae4f60831e68dd682aa288967b901aad numbers=245 sum=71.304643 abs=71.304643 weighted=100.7603535
+grammars/pfold.eg:expand-with-tree exit=0 lines=327 text=ae4f60831e68dd682aa288967b901aad numbers=245 sum=71.304643 abs=71.304643 weighted=100.7603535
+grammars/prot3.eg:expand exit=0 lines=1185 text=ee50cf39b262448443d790a76d29061f numbers=1111 sum=48.42172934 abs=48.42172934 weighted=69.31068975
+grammars/prot3.eg:expand-with-tree exit=0 lines=1185 text=ee50cf39b262448443d790a76d29061f numbers=1111 sum=48.42172934 abs=48.42172934 weighted=69.31068975
+grammars/prot3gap.eg:expand exit=0 lines=1322 text=dd5e528c0c2965df6e3faacfab3dce68 numbers=1120 sum=48.21172934 abs=48.21172934 weighted=70.53552058
+grammars/prot3gap.eg:expand-with-tree exit=0 lines=1322 text=dd5e528c0c2965df6e3faacfab3dce68 numbers=1120 sum=48.21172934 abs=48.21172934 weighted=70.53552058
+grammars/prot4.eg:expand exit=0 lines=1985 text=c3cca508f036fe5ff7c67df6e86aa3e8 numbers=1868 sum=73.36096985 abs=73.36096985 weighted=107.0735354
+grammars/prot4.eg:expand-with-tree exit=0 lines=1985 text=c3cca508f036fe5ff7c67df6e86aa3e8 numbers=1868 sum=73.36096985 abs=73.36096985 weighted=107.0735354
+grammars/protein_alphabet.eg:expand exit=0 lines=11 text=8351ce5afac1dc0ae2acf6edb80b30bc numbers=0 sum=0 abs=0 weighted=0
+grammars/protein_alphabet.eg:expand-with-tree exit=0 lines=11 text=8351ce5afac1dc0ae2acf6edb80b30bc numbers=0 sum=0 abs=0 weighted=0
+grammars/rescaled_branch_phylohmm.eg:expand exit=0 lines=117 text=d6ecfdbe3bb6488ee0ab8b97eefec741 numbers=12 sum=7.1 abs=7.1 weighted=8.905882353
+grammars/rescaled_branch_phylohmm.eg:expand-with-tree exit=0 lines=267 text=00807754e5393a73f8e1a3dce599ac25 numbers=84 sum=37.242871 abs=37.242871 weighted=54.14875824
+grammars/rev.eg:expand exit=0 lines=70 text=3d6fde15c760dee648852c1567349069 numbers=20 sum=5.12 abs=5.12 weighted=5.861764706
+grammars/rev.eg:expand-with-tree exit=0 lines=70 text=3d6fde15c760dee648852c1567349069 numbers=20 sum=5.12 abs=5.12 weighted=5.861764706
+grammars/rfam.eg:expand exit=0 lines=361 text=a54cdd3d40be37e18c2485ea19d61233 numbers=281 sum=54.87132988 abs=54.87132988 weighted=78.8181355
+grammars/rfam.eg:expand-with-tree exit=0 lines=361 text=a54cdd3d40be37e18c2485ea19d61233 numbers=281 sum=54.87132988 abs=54.87132988 weighted=78.8181355
+grammars/rgene.eg:expand exit=1
+grammars/rgene.eg:expand-with-tree exit=1
+grammars/rna_alphabet.eg:expand exit=0 lines=22 text=9baaec2d6fdc944f07133ef142a5aab3 numbers=0 sum=0 abs=0 weighted=0
+grammars/rna_alphabet.eg:expand-with-tree exit=0 lines=22 text=9baaec2d6fdc944f07133ef142a5aab3 numbers=0 sum=0 abs=0 weighted=0
+grammars/rnadecoder.eg:expand exit=0 lines=3822 text=f6370ecfa7617d4f08f90aaafc5dee5e numbers=520 sum=154.8832333 abs=154.8832333 weighted=221.8370639
+grammars/rnadecoder.eg:expand-with-tree exit=0 lines=3822 text=f6370ecfa7617d4f08f90aaafc5dee5e numbers=520 sum=154.8832333 abs=154.8832333 weighted=221.8370639
+grammars/simgenome-12fly-ncrna-pipeline.eg:expand exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.819714 abs=4364.819714 weighted=5073.355182
+grammars/simgenome-12fly-ncrna-pipeline.eg:expand-with-tree exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.819714 abs=4364.819714 weighted=5073.355182
+grammars/simgenome-original.eg:expand exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.759914 abs=4364.759914 weighted=5073.262241
+grammars/simgenome-original.eg:expand-with-tree exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.759914 abs=4364.759914 weighted=5073.262241
+grammars/simgenome.eg:expand exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.819714 abs=4364.819714 weighted=5073.355182
+grammars/simgenome.eg:expand-with-tree exit=0 lines=11491 text=918d4f440146b05c0b75e7a3c85420ac numbers=4715 sum=4364.819714 abs=4364.819714 weighted=5073.355182
+grammars/site_specific.eg:expand exit=1
+grammars/site_specific.eg:expand-with-tree exit=0 lines=1943 text=d1edd9391ef6cc19076ef9e5e0a1ab8a numbers=646 sum=2578 abs=2578 weighted=3765.441176
+grammars/site_specific_protein.eg:expand exit=1
+grammars/site_specific_protein.eg:expand-with-tree exit=0 lines=21068 text=22e88141389b41157aca7bfb839338fd numbers=2118 sum=3314 abs=3314 weighted=4846.920588
+grammars/sn.eg:expand exit=0 lines=735 text=e29ad0a18321a1fcdd41b7381d1ae911 numbers=20 sum=9 abs=9 weighted=11.52941176
+grammars/sn.eg:expand-with-tree exit=0 lines=735 text=e29ad0a18321a1fcdd41b7381d1ae911 numbers=20 sum=9 abs=9 weighted=11.52941176
+grammars/sqrt.eg:expand exit=0 lines=84 text=96b9f01841e90c659233f48bd59de130 numbers=22 sum=10.5 abs=10.5 weighted=14.32941176
+grammars/sqrt.eg:expand-with-tree exit=0 lines=84 text=96b9f01841e90c659233f48bd59de130 numbers=22 sum=10.5 abs=10.5 weighted=14.32941176
+grammars/template.eg:expand exit=1
+grammars/template.eg:expand-with-tree exit=1

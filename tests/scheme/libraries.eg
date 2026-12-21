@@ -1,0 +1,41 @@
+;; Loading Scheme files and libraries from grammars.
+
+(&scheme-discard
+ (load "tests/scheme/check.scm")
+
+ ;; load: a file, relative to the current directory
+ (load "tests/scheme/lib/helper.scm")
+ (check "load" (list (helper-double 21) (vector-length helper-vector)) '(42 3))
+ (check-error "load: missing file" (load "tests/scheme/lib/no-such-file.scm"))
+
+ ;; load-from-path: directories in %load-path, then the files built into xrate
+ (check-true "%load-path is a list of strings" (and (list? %load-path) (string? (car %load-path))))
+ (set! %load-path (cons "tests/scheme/lib" %load-path))
+ (define helper-vector #f)
+ (load-from-path "helper.scm")
+ (check "load-from-path from %load-path" (vector-length helper-vector) 3)
+ (load-from-path "xrate-stdlib.scm")
+ (check "load-from-path of a built-in file" (translation '(a t g)) 'M)
+ (check "primitive-load-path (Guile name)" (begin (primitive-load-path "xrate-stdlib.scm") (translation '(t g g))) 'W)
+ (check-error "load-from-path: missing file" (load-from-path "no-such-file.scm") "file not found")
+
+ ;; SRFI 1, Guile style
+ (define (last-pair x) 'local-definition)
+ (use-modules (srfi srfi-1))
+ (check "use-modules (srfi srfi-1)" (list (iota 3) (fold + 0 '(1 2 3)) (filter odd? '(1 2 3 4)) (delete-duplicates '(1 2 1 3 2)))
+        '((0 1 2) 6 (1 3) (1 2 3)))
+ (check "use-modules keeps local definitions" (last-pair '(1 2)) 'local-definition)
+ (check "SRFI 1 procedures" (list (take '(1 2 3 4) 2) (drop '(1 2 3 4) 2) (last '(1 2 3)) (reduce + 0 '(1 2 3 4))
+                                  (append-map (lambda (x) (list x x)) '(1 2)) (count even? '(1 2 4)) (any odd? '(2 4 5))
+                                  (every odd? '(1 3)) (find (lambda (x) (> x 2)) '(1 2 3 4)) (call-with-values (lambda () (partition odd? '(1 2 3))) list)
+                                  (lset-union eq? '(a b) '(b c)) (fold-right cons '() '(1 2 3)))
+        (list '(1 2) '(3 4) 3 10 '(1 1 2 2) 2 #t #t 3 '((1 3) (2)) '(c a b) '(1 2 3)))
+ ;; R7RS style; importing again does nothing
+ (import (srfi 1) (scheme base) (scheme write))
+ (check "import (srfi 1)" (first '(1 2 3)) 1)
+ (check-error "use-modules: unknown library" (use-modules (ice-9 regex)) "not available")
+ (check-error "import: unknown library" (import (srfi 999)) "not available")
+
+ (check-summary))
+
+(&include tests/scheme/minimal.eg)

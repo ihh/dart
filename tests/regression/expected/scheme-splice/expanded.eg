@@ -1,0 +1,77 @@
+;; Grammar SchemeSplice
+;;
+(grammar
+ (name SchemeSplice)
+ (parametric)
+ (update-rates 1)
+ (update-rules 1)
+
+ ;; Nonterminal declarations and modifiers
+
+ (nonterm (name S))
+
+ ;; Transformation rules for grammar symbols
+
+ ;; Nonterminal S
+ ;;
+ (transform (from (S)) (to (X S*)) (gaps-ok))
+ (transform (from (S*)) (to ()) (prob 1))
+ (transform (from (S*)) (to (S)) (prob 1))
+
+ ;; Probability and rate parameters
+
+ (const-rate
+  (scaled_1 4)
+  (scaled_2 8)
+  )  ;; end const-rate
+
+ (pgroup
+  ((pi_a 0.25)
+   (pi_c 0.25)
+   (pi_g 0.25)
+   (pi_t 0.25))
+  )  ;; end pgroup
+
+ (rate
+  (kappa 2)
+  (omega 0.5)
+  )  ;; end rate
+
+ ;; Markov chain substitution models
+
+ (chain
+  (update-policy parametric)
+  (term (X))
+
+  ;; initial probability distribution
+  (initial (state (a)) (prob pi_a))
+  (initial (state (c)) (prob pi_c))
+  (initial (state (g)) (prob pi_g))
+  (initial (state (t)) (prob pi_t))
+
+  ;; mutation rates
+  (mutate (from (a)) (to (c)) (rate omega * pi_c))
+  (mutate (from (a)) (to (g)) (rate kappa * pi_g))
+  (mutate (from (a)) (to (t)) (rate omega * pi_t))
+  (mutate (from (c)) (to (a)) (rate kappa * pi_a))
+  (mutate (from (c)) (to (g)) (rate kappa * pi_g))
+  (mutate (from (c)) (to (t)) (rate omega * pi_t))
+  (mutate (from (g)) (to (a)) (rate kappa * pi_a))
+  (mutate (from (g)) (to (c)) (rate omega * pi_c))
+  (mutate (from (g)) (to (t)) (rate omega * pi_t))
+  (mutate (from (t)) (to (a)) (rate kappa * pi_a))
+  (mutate (from (t)) (to (c)) (rate omega * pi_c))
+  (mutate (from (t)) (to (g)) (rate kappa * pi_g))
+ )  ;; end chain X
+
+)  ;; end grammar SchemeSplice
+
+;; Alphabet DNA
+;;
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (wildcard *)
+)  ;; end alphabet DNA
+

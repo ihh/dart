@@ -1,0 +1,77 @@
+;; xrate's Scheme library of helpers for codon models (scheme/xrate-stdlib.scm).
+
+(&scheme-discard
+ (load "tests/scheme/check.scm")
+ (load-from-path "xrate-stdlib.scm")
+
+ ;; list helpers
+ (check "xrate-fold" (xrate-fold cons '(1 2 3)) '(1 2 3))
+ (check "grep, grep-not" (list (grep odd? '(1 2 3 4 5)) (grep-not odd? '(1 2 3 4 5))) '((1 3 5) (2 4)))
+ (check "perl-map" (perl-map (lambda (x) (list x x)) '(1 2)) '(1 1 2 2))
+ (check "iszero?" (map iszero? (list 0 #f '() 1 'a)) '(#t #t #t #f #f))
+
+ ;; the standard genetic code, with codons in TCAG order
+ (define tcag '(t c a g))
+ (define codons-tcag
+   (apply append (map (lambda (x) (apply append (map (lambda (y) (map (lambda (z) (list x y z)) tcag)) tcag))) tcag)))
+ (check "genetic code"
+        (list->string (map (lambda (codon) (string-ref (symbol->string (translation codon)) 0)) codons-tcag))
+        "FFLLSSSSYY!!CC!WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG")
+ (check "translation" (list (translation '(a t g)) (translation '(t a t)) (translation '(t a g)) (translation '(1 2 3)))
+        '(M Y ! #f))
+ (check "stop-codon?" (list (stop-codon? '(a g t)) (stop-codon? '(t g a))) '(#f #t))
+ (check "all-codons" (length (all-codons)) 64)
+ (check "all-stop-codons" (all-stop-codons) '((t a a) (t a g) (t g a)))
+ (check "all-sense-codons" (length (all-sense-codons)) 61)
+ (check "synonymous?" (list (synonymous? '(a a a) '(a a c)) (synonymous? '(a a a) '(a a g)) (synonymous? '(t t a) '(c t a)))
+        '(#f #t #t))
+
+ ;; point mutations
+ (check "transition" (map transition '(a c g t n)) '(g t a c #f))
+ (check "transition?" (list (transition? 'a 'c) (transition? 'a 'g)
+                            (transition? '(a a a) '(a a a)) (transition? '(a a a) '(a c a))
+                            (transition? '(a a a) '(a a g)) (transition? '(a a a) '(a c g)))
+        '(#f #t #f #f #t #f))
+ (check "transversion?" (list (transversion? 'a 'c) (transversion? 'a 'g)
+                              (transversion? '(a a a) '(a a a)) (transversion? '(a a a) '(a c a))
+                              (transversion? '(a a a) '(a a g)) (transversion? '(a a a) '(a c g)))
+        '(#t #f #f #t #f #f))
+ (check "any-one-mismatch?" (list (any-one-mismatch? '(a a a) '(a c a)) (any-one-mismatch? '(a a a) '(c c a))
+                                  (any-one-mismatch? '(a a a) '(a a a)))
+        '(#t #f #f))
+
+ ;; building grammars
+ (check "xrate-chain"
+        (xrate-chain '(X) '((a) (c)) (lambda (s) (if (equal? s '(a)) 'pa 0)) (lambda (src dest) (if (equal? src dest) #f 'r)))
+        '(chain (update-policy parametric) (terminal (X))
+                (initial (state (a)) (prob pa))
+                (mutate (from (a)) (to (c)) (rate r))
+                (mutate (from (c)) (to (a)) (rate r))))
+ (check "xrate-codon-param" (xrate-codon-param 'pi_ '(a c g)) 'pi_acg)
+ (define ny (xrate-NY-grammar))
+ (define ny-chain (assq 'chain (cdr ny)))
+ (define (ny-rate from to)
+   (let lp ((items (cdr ny-chain)))
+     (cond ((null? items) #f)
+           ((and (eq? (caar items) 'mutate)
+                 (equal? (cadr (assq 'from (cdar items))) from)
+                 (equal? (cadr (assq 'to (cdar items))) to))
+            (cadr (assq 'rate (cdar items))))
+           (else (lp (cdr items))))))
+ (check "xrate-NY-grammar" (list (car ny) (assq 'name (cdr ny))) '(grammar (name Nielsen-Yang)))
+ (check "NY initial distribution" (length (grep (lambda (x) (eq? (car x) 'initial)) (cdr ny-chain))) 61)
+ (check "NY mutations: single-base changes between sense codons"
+        (length (grep (lambda (x) (eq? (car x) 'mutate)) (cdr ny-chain))) 526)
+ ;; (rate (TRANSITION-FACTOR SYNONYMOUS-FACTOR EQUILIBRIUM-PROB)): in this
+ ;; grammar, omega multiplies the rates of synonymous substitutions
+ (check "NY rate: synonymous transition" (ny-rate '(c t a) '(c t g)) '(kappa omega pi_ctg))
+ (check "NY rate: nonsynonymous transversion" (ny-rate '(a a a) '(a a c)) '(1 1 pi_aac))
+ (check "NY rate: two changes" (ny-rate '(a a a) '(a c c)) #f)
+ (check "NY rate: Leu to Phe" (ny-rate '(t t a) '(t t c)) '(1 1 pi_ttc))
+ (check "NY rate: Leu to Leu" (ny-rate '(t t a) '(c t a)) '(kappa omega pi_cta))
+ (check "xrate-NY-alphgram" (map car (xrate-NY-alphgram)) '(alphabet grammar))
+ (check "NY grammar is valid" (map car (xrate-validate-grammar (xrate-NY-alphgram))) '(grammar alphabet))
+
+ (check-summary))
+
+(&include tests/scheme/minimal.eg)

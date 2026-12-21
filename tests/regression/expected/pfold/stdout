@@ -1,0 +1,325 @@
+# STOCKHOLM 1.0
+#=GF NH                  (((AL591981.1/205922-205823:0.0021025987,AL596170.1/223345-223246:0.0087758879)node_37:0.6117163687,(AL596165.1/154156-154057:0.0134487506,AL591975.1/251119-251020:0.0176630655)node_38:0.4875136001)node_70:8.8705631486,(AE016809.1/202496-202595:0.0092058340,(AP001509.1/209873-209971:0.0196430898,(AE010606.1/4680-4581:0.1238187204,(AP003194.2/163700-163601:0.0655534334,(Z99107.2/14363-14264:0.0145279887,(AE006347.1/1212-1310:0.2244483216,(Z99123.2/194904-195003:0.0293711144,(AP001509.1/51442-51541:0.0729695104,(AP004595.1/169586-169685:0.0418269797,(AP003186.2/121422-121520:0.1813546782,(AP001509.1/53310-53409:0.0520794991,(AE007602.1/8615-8714:0.1024087672,(AP004595.1/160373-160472:0.1088151425,(AP004596.1/203844-203943:0.1237085877,(Z99107.2/82145-82244:0.0979573342,(AP003186.2/211688-211589:0.1524919372,(AP004595.1/186669-186768:0.1222706886,(U51115.1/15592-15691:0.0080207407,(Z99107.2/86084-86183:0.0003670140,(AF270087.1/2580-2679:0.0182984414,(AP003130.2/132799-132898:0.0443022241,(AP001509.1/79478-79577:0.0933336784,(AP001512.1/93773-93674:0.1022084022,(AB008757.1/115-16:0.0748899813,(AE007775.1/3558-3459:0.1924547681,(AE015944.1/141656-141558:0.1927257004,(X83878.1/168-267:0.1515774734,(AE013027.1/8237-8336:0.0747621486,(AP003193.2/214121-214023:0.0864869109,(AE007768.1/1788-1690:0.0508652605,(AE007476.1/6452-6548:0.1178170600,(AE014241.1/16113-16017:0.1708785669,AE014152.1/30424-30520:0.1382611121)node_39:0.1721750350)node_40:0.2817910039)node_41:0.2449137590)node_42:0.2627384906)node_43:0.1362315562)node_44:0.1644739078)node_45:0.1213260349)node_46:0.2207870642)node_47:0.2267502984)node_48:0.1815532842)node_49:0.3773752249)node_50:0.0832882915)node_51:0.5905159051)node_52:0.0012454840)node_53:0.1370344380)node_54:0.2336585605)node_55:0.2520198286)node_56:0.1932706880)node_57:0.1911212514)node_58:0.2095308012)node_59:0.3981141742)node_60:0.1745734669)node_61:0.3392185992)node_62:0.2757447026)node_63:0.5968669182)node_64:0.0856653728)node_65:0.4229741722)node_66:0.3157231028)node_67:0.3279225282)node_68:0.2073479610)node_69:0.8741824794)node_71:8.3429991509)root;
+#=GF SC_max_pfold        -4746.25 bits
+#=GF SC_sum_pfold        -4744.17 bits
+#=GF GFF                 Alignment1	pfold	pfoldL	1	1	1.74266e-13	.	.	ID=1;lgPost=1.74266e-13;lgInside=-49.8902
+#=GF GFF                 Alignment1	pfold	pfoldU	1	1	3.54779e-13	.	.	ID=2;lgPost=3.54779e-13;lgInside=-49.7302
+#=GF GFF                 Alignment1	pfold	pfoldL	2	2	1.94768e-13	.	.	ID=3;lgPost=1.94768e-13;lgInside=-55.0791
+#=GF GFF                 Alignment1	pfold	pfoldU	2	2	3.54779e-13	.	.	ID=4;lgPost=3.54779e-13;lgInside=-54.9191
+#=GF GFF                 Alignment1	pfold	pfoldL	3	3	7.17568e-14	.	.	ID=5;lgPost=7.17568e-14;lgInside=-53.1213
+#=GF GFF                 Alignment1	pfold	pfoldU	3	3	3.54779e-13	.	.	ID=6;lgPost=3.54779e-13;lgInside=-52.9613
+#=GF GFF                 Alignment1	pfold	pfoldL	4	4	5.43301e-13	.	.	ID=7;lgPost=5.43301e-13;lgInside=-78.3107
+#=GF GFF                 Alignment1	pfold	pfoldU	4	4	3.54779e-13	.	.	ID=8;lgPost=3.54779e-13;lgInside=-78.1507
+#=GF GFF                 Alignment1	pfold	pfoldL	5	5	5.12548e-14	.	.	ID=9;lgPost=5.12548e-14;lgInside=-78.3678
+#=GF GFF                 Alignment1	pfold	pfoldU	5	5	3.54779e-13	.	.	ID=10;lgPost=3.54779e-13;lgInside=-78.2078
+#=GF GFF                 Alignment1	pfold	pfoldL	6	6	-1.12761e-13	.	.	ID=11;lgPost=-1.12761e-13;lgInside=-75.0539
+#=GF GFF                 Alignment1	pfold	pfoldU	6	6	-3.01282e-13	.	.	ID=12;lgPost=-3.01282e-13;lgInside=-74.8939
+#=GF GFF                 Alignment1	pfold	pfoldL	7	7	-2.1527e-13	.	.	ID=13;lgPost=-2.1527e-13;lgInside=-68.5844
+#=GF GFF                 Alignment1	pfold	pfoldU	7	7	-3.01282e-13	.	.	ID=14;lgPost=-3.01282e-13;lgInside=-68.4244
+#=GF GFF                 Alignment1	pfold	pfoldL	8	8	7.17568e-14	.	.	ID=15;lgPost=7.17568e-14;lgInside=-67.8279
+#=GF GFF                 Alignment1	pfold	pfoldU	8	8	3.54779e-13	.	.	ID=16;lgPost=3.54779e-13;lgInside=-67.6679
+#=GF GFF                 Alignment1	pfold	pfoldL	9	9	1.12761e-13	.	.	ID=17;lgPost=1.12761e-13;lgInside=-62.4082
+#=GF GFF                 Alignment1	pfold	pfoldU	9	9	3.54779e-13	.	.	ID=18;lgPost=3.54779e-13;lgInside=-62.2482
+#=GF GFF                 Alignment1	pfold	pfoldL	10	10	-1.0251e-14	.	.	ID=19;lgPost=-1.0251e-14;lgInside=-72.1931
+#=GF GFF                 Alignment1	pfold	pfoldU	10	10	-3.01282e-13	.	.	ID=20;lgPost=-3.01282e-13;lgInside=-72.0331
+#=GF GFF                 Alignment1	pfold	pfoldL	11	11	2.35772e-13	.	.	ID=21;lgPost=2.35772e-13;lgInside=-68.1963
+#=GF GFF                 Alignment1	pfold	pfoldU	11	11	3.54779e-13	.	.	ID=22;lgPost=3.54779e-13;lgInside=-68.0363
+#=GF GFF                 Alignment1	pfold	pfoldL	12	12	1.33263e-13	.	.	ID=23;lgPost=1.33263e-13;lgInside=-67.9632
+#=GF GFF                 Alignment1	pfold	pfoldU	12	12	3.54779e-13	.	.	ID=24;lgPost=3.54779e-13;lgInside=-67.8032
+#=GF GFF                 Alignment1	pfold	pfoldL	13	13	-1.53764e-13	.	.	ID=25;lgPost=-1.53764e-13;lgInside=-62.2048
+#=GF GFF                 Alignment1	pfold	pfoldU	13	13	-3.01282e-13	.	.	ID=26;lgPost=-3.01282e-13;lgInside=-62.0448
+#=GF GFF                 Alignment1	pfold	pfoldL	14	14	2.1527e-13	.	.	ID=27;lgPost=2.1527e-13;lgInside=-80.4935
+#=GF GFF                 Alignment1	pfold	pfoldU	14	14	3.54779e-13	.	.	ID=28;lgPost=3.54779e-13;lgInside=-80.3335
+#=GF GFF                 Alignment1	pfold	pfoldL	15	15	-3.1778e-13	.	.	ID=29;lgPost=-3.1778e-13;lgInside=-73.3359
+#=GF GFF                 Alignment1	pfold	pfoldU	15	15	-3.01282e-13	.	.	ID=30;lgPost=-3.01282e-13;lgInside=-73.1759
+#=GF GFF                 Alignment1	pfold	pfoldL	16	16	-1.0251e-14	.	.	ID=31;lgPost=-1.0251e-14;lgInside=-84.1736
+#=GF GFF                 Alignment1	pfold	pfoldU	16	16	-3.01282e-13	.	.	ID=32;lgPost=-3.01282e-13;lgInside=-84.0136
+#=GF GFF                 Alignment1	pfold	pfoldL	17	17	7.17568e-14	.	.	ID=33;lgPost=7.17568e-14;lgInside=-82.191
+#=GF GFF                 Alignment1	pfold	pfoldU	17	17	3.54779e-13	.	.	ID=34;lgPost=3.54779e-13;lgInside=-82.031
+#=GF GFF                 Alignment1	pfold	pfoldL	18	18	-2.35772e-13	.	.	ID=35;lgPost=-2.35772e-13;lgInside=-82.4314
+#=GF GFF                 Alignment1	pfold	pfoldU	18	18	-3.01282e-13	.	.	ID=36;lgPost=-3.01282e-13;lgInside=-82.2714
+#=GF GFF                 Alignment1	pfold	pfoldL	19	19	-0.367	.	.	ID=37;lgPost=-0.367;lgInside=-51.7818
+#=GF GFF                 Alignment1	pfold	pfoldU	19	19	-0.367	.	.	ID=38;lgPost=-0.367;lgInside=-51.6218
+#=GF GFF                 Alignment1	pfold	pfoldL	28	28	-7.4832e-13	.	.	ID=39;lgPost=-7.4832e-13;lgInside=-50.9038
+#=GF GFF                 Alignment1	pfold	pfoldU	28	28	-9.57344e-13	.	.	ID=40;lgPost=-9.57344e-13;lgInside=-50.7438
+#=GF GFF                 Alignment1	pfold	pfoldL	29	29	-5.02297e-13	.	.	ID=41;lgPost=-5.02297e-13;lgInside=-51.4269
+#=GF GFF                 Alignment1	pfold	pfoldU	29	29	-3.01282e-13	.	.	ID=42;lgPost=-3.01282e-13;lgInside=-51.2669
+#=GF GFF                 Alignment1	pfold	pfoldL	30	30	-1.05585e-12	.	.	ID=43;lgPost=-1.05585e-12;lgInside=-67.346
+#=GF GFF                 Alignment1	pfold	pfoldU	30	30	-9.57344e-13	.	.	ID=44;lgPost=-9.57344e-13;lgInside=-67.186
+#=GF GFF                 Alignment1	pfold	pfoldL	36	36	-0.134	.	.	ID=45;lgPost=-0.134;lgInside=-48.7508
+#=GF GFF                 Alignment1	pfold	pfoldU	36	36	-0.134	.	.	ID=46;lgPost=-0.134;lgInside=-48.5908
+#=GF GFF                 Alignment1	pfold	pfoldL	37	37	-1.44539e-12	.	.	ID=47;lgPost=-1.44539e-12;lgInside=-14.3943
+#=GF GFF                 Alignment1	pfold	pfoldU	37	37	-1.61341e-12	.	.	ID=48;lgPost=-1.61341e-12;lgInside=-14.2343
+#=GF GFF                 Alignment1	pfold	pfoldL	38	38	-1.36338e-12	.	.	ID=49;lgPost=-1.36338e-12;lgInside=-22.5416
+#=GF GFF                 Alignment1	pfold	pfoldU	38	38	-1.61341e-12	.	.	ID=50;lgPost=-1.61341e-12;lgInside=-22.3816
+#=GF GFF                 Alignment1	pfold	pfoldL	39	39	-1.33006e-12	.	.	ID=51;lgPost=-1.33006e-12;lgInside=-12.7303
+#=GF GFF                 Alignment1	pfold	pfoldU	39	39	-1.61341e-12	.	.	ID=52;lgPost=-1.61341e-12;lgInside=-12.5703
+#=GF GFF                 Alignment1	pfold	pfoldL	40	40	-1.13786e-12	.	.	ID=53;lgPost=-1.13786e-12;lgInside=-48.0445
+#=GF GFF                 Alignment1	pfold	pfoldU	40	40	-9.57344e-13	.	.	ID=54;lgPost=-9.57344e-13;lgInside=-47.8845
+#=GF GFF                 Alignment1	pfold	pfoldL	41	41	-1.07123e-12	.	.	ID=55;lgPost=-1.07123e-12;lgInside=-23.5235
+#=GF GFF                 Alignment1	pfold	pfoldU	41	41	-9.57344e-13	.	.	ID=56;lgPost=-9.57344e-13;lgInside=-23.3635
+#=GF GFF                 Alignment1	pfold	pfoldL	42	42	-1.99161e-12	.	.	ID=57;lgPost=-1.99161e-12;lgInside=-23.5235
+#=GF GFF                 Alignment1	pfold	pfoldU	42	42	0.001	.	.	ID=58;lgPost=0.001;lgInside=-23.3635
+#=GF GFF                 Alignment1	pfold	pfoldS	43	43	-0.139	.	.	ID=59;lgPost=-0.139;lgInside=-6.16994
+#=GF GFF                 Alignment1	pfold	pfoldL	43	43	-0.134	.	.	ID=60;lgPost=-0.134;lgInside=-3.24394
+#=GF GFF                 Alignment1	pfold	pfoldU	43	43	-0.134	.	.	ID=61;lgPost=-0.134;lgInside=-3.08394
+#=GF GFF                 Alignment1	pfold	pfoldS	42	43	-0.139	.	.	ID=62;lgPost=-0.139;lgInside=-29.8965
+#=GF GFF                 Alignment1	pfold	pfoldB	42	43	-0.139	.	.	ID=63;lgPost=-0.139;lgInside=-29.6935
+#=GF GFF                 Alignment1	pfold	pfoldS	41	43	-0.139	.	.	ID=64;lgPost=-0.139;lgInside=-53.623
+#=GF GFF                 Alignment1	pfold	pfoldB	41	43	-0.139	.	.	ID=65;lgPost=-0.139;lgInside=-53.42
+#=GF GFF                 Alignment1	pfold	pfoldS	40	43	-0.139	.	.	ID=66;lgPost=-0.139;lgInside=-101.87
+#=GF GFF                 Alignment1	pfold	pfoldB	40	43	-0.139	.	.	ID=67;lgPost=-0.139;lgInside=-101.667
+#=GF GFF                 Alignment1	pfold	pfoldS	39	43	-0.139	.	.	ID=68;lgPost=-0.139;lgInside=-114.804
+#=GF GFF                 Alignment1	pfold	pfoldB	39	43	-0.139	.	.	ID=69;lgPost=-0.139;lgInside=-114.601
+#=GF GFF                 Alignment1	pfold	pfoldS	38	43	-0.139	.	.	ID=70;lgPost=-0.139;lgInside=-137.548
+#=GF GFF                 Alignment1	pfold	pfoldB	38	43	-0.139	.	.	ID=71;lgPost=-0.139;lgInside=-137.345
+#=GF GFF                 Alignment1	pfold	pfoldS	37	43	-0.139	.	.	ID=72;lgPost=-0.139;lgInside=-152.146
+#=GF GFF                 Alignment1	pfold	pfoldB	37	43	-0.139	.	.	ID=73;lgPost=-0.139;lgInside=-151.943
+#=GF GFF                 Alignment1	pfold	pfoldB	36	43	-0.139	.	.	ID=74;lgPost=-0.139;lgInside=-200.896
+#=GF GFF                 Alignment1	pfold	pfoldF	35	44	-0.004	.	.	ID=75;lgPost=-0.004;lgInside=-302.801
+#=GF GFF                 Alignment1	pfold	pfoldF	34	45	-6.99188e-13	.	.	ID=76;lgPost=-6.99188e-13;lgInside=-401.646
+#=GF GFF                 Alignment1	pfold	pfoldF	33	46	-6.99188e-13	.	.	ID=77;lgPost=-6.99188e-13;lgInside=-503.895
+#=GF GFF                 Alignment1	pfold	pfoldF	32	47	-6.99188e-13	.	.	ID=78;lgPost=-6.99188e-13;lgInside=-587.112
+#=GF GFF                 Alignment1	pfold	pfoldF	31	48	-1.25126e-12	.	.	ID=79;lgPost=-1.25126e-12;lgInside=-708.58
+#=GF GFF                 Alignment1	pfold	pfoldL	31	48	-9.02085e-13	.	.	ID=80;lgPost=-9.02085e-13;lgInside=-711.825
+#=GF GFF                 Alignment1	pfold	pfoldL	49	49	-1.15836e-12	.	.	ID=81;lgPost=-1.15836e-12;lgInside=-49.9569
+#=GF GFF                 Alignment1	pfold	pfoldU	49	49	0.001	.	.	ID=82;lgPost=0.001;lgInside=-49.7969
+#=GF GFF                 Alignment1	pfold	pfoldL	50	50	-8.91834e-13	.	.	ID=83;lgPost=-8.91834e-13;lgInside=-50.3865
+#=GF GFF                 Alignment1	pfold	pfoldU	50	50	-9.57344e-13	.	.	ID=84;lgPost=-9.57344e-13;lgInside=-50.2265
+#=GF GFF                 Alignment1	pfold	pfoldL	52	52	-0.08	.	.	ID=85;lgPost=-0.08;lgInside=-22.5416
+#=GF GFF                 Alignment1	pfold	pfoldU	52	52	-0.08	.	.	ID=86;lgPost=-0.08;lgInside=-22.3816
+#=GF GFF                 Alignment1	pfold	pfoldL	53	53	-1.32237e-12	.	.	ID=87;lgPost=-1.32237e-12;lgInside=-52.5903
+#=GF GFF                 Alignment1	pfold	pfoldU	53	53	-1.61341e-12	.	.	ID=88;lgPost=-1.61341e-12;lgInside=-52.4303
+#=GF GFF                 Alignment1	pfold	pfoldS	54	54	-0.08	.	.	ID=89;lgPost=-0.08;lgInside=-28.8422
+#=GF GFF                 Alignment1	pfold	pfoldL	54	54	-1.85727e-12	.	.	ID=90;lgPost=-1.85727e-12;lgInside=-25.9162
+#=GF GFF                 Alignment1	pfold	pfoldU	54	54	-1.61341e-12	.	.	ID=91;lgPost=-1.61341e-12;lgInside=-25.7562
+#=GF GFF                 Alignment1	pfold	pfoldS	53	54	-0.08	.	.	ID=92;lgPost=-0.08;lgInside=-81.6354
+#=GF GFF                 Alignment1	pfold	pfoldB	53	54	-0.08	.	.	ID=93;lgPost=-0.08;lgInside=-81.4324
+#=GF GFF                 Alignment1	pfold	pfoldB	52	54	-0.08	.	.	ID=94;lgPost=-0.08;lgInside=-104.177
+#=GF GFF                 Alignment1	pfold	pfoldS	51	55	-0.08	.	.	ID=95;lgPost=-0.08;lgInside=-129.592
+#=GF GFF                 Alignment1	pfold	pfoldF	51	55	-0.08	.	.	ID=96;lgPost=-0.08;lgInside=-123.421
+#=GF GFF                 Alignment1	pfold	pfoldL	51	55	-0.08	.	.	ID=97;lgPost=-0.08;lgInside=-126.666
+#=GF GFF                 Alignment1	pfold	pfoldS	50	55	-0.08	.	.	ID=98;lgPost=-0.08;lgInside=-180.181
+#=GF GFF                 Alignment1	pfold	pfoldB	50	55	-0.08	.	.	ID=99;lgPost=-0.08;lgInside=-179.978
+#=GF GFF                 Alignment1	pfold	pfoldS	49	55	-0.08	.	.	ID=100;lgPost=-0.08;lgInside=-230.341
+#=GF GFF                 Alignment1	pfold	pfoldB	49	55	-0.08	.	.	ID=101;lgPost=-0.08;lgInside=-230.138
+#=GF GFF                 Alignment1	pfold	pfoldS	31	55	-0.08	.	.	ID=102;lgPost=-0.08;lgInside=-942.369
+#=GF GFF                 Alignment1	pfold	pfoldB	31	55	-0.08	.	.	ID=103;lgPost=-0.08;lgInside=-942.166
+#=GF GFF                 Alignment1	pfold	pfoldS	30	55	-0.08	.	.	ID=104;lgPost=-0.08;lgInside=-1009.92
+#=GF GFF                 Alignment1	pfold	pfoldB	30	55	-0.08	.	.	ID=105;lgPost=-0.08;lgInside=-1009.72
+#=GF GFF                 Alignment1	pfold	pfoldS	29	55	-0.08	.	.	ID=106;lgPost=-0.08;lgInside=-1061.55
+#=GF GFF                 Alignment1	pfold	pfoldB	29	55	-0.08	.	.	ID=107;lgPost=-0.08;lgInside=-1061.35
+#=GF GFF                 Alignment1	pfold	pfoldB	28	55	-0.08	.	.	ID=108;lgPost=-0.08;lgInside=-1112.45
+#=GF GFF                 Alignment1	pfold	pfoldF	27	56	-0.08	.	.	ID=109;lgPost=-0.08;lgInside=-1138.72
+#=GF GFF                 Alignment1	pfold	pfoldF	26	57	-0.08	.	.	ID=110;lgPost=-0.08;lgInside=-1163.13
+#=GF GFF                 Alignment1	pfold	pfoldL	26	57	-0.08	.	.	ID=111;lgPost=-0.08;lgInside=-1166.37
+#=GF GFF                 Alignment1	pfold	pfoldL	58	58	-0.08	.	.	ID=112;lgPost=-0.08;lgInside=-28.9352
+#=GF GFF                 Alignment1	pfold	pfoldU	58	58	-0.08	.	.	ID=113;lgPost=-0.08;lgInside=-28.7752
+#=GF GFF                 Alignment1	pfold	pfoldL	65	65	-1.495	.	.	ID=114;lgPost=-1.495;lgInside=-26.739
+#=GF GFF                 Alignment1	pfold	pfoldU	65	65	-1.495	.	.	ID=115;lgPost=-1.495;lgInside=-26.579
+#=GF GFF                 Alignment1	pfold	pfoldL	66	66	0.001	.	.	ID=116;lgPost=0.001;lgInside=-28.9352
+#=GF GFF                 Alignment1	pfold	pfoldU	66	66	0.001	.	.	ID=117;lgPost=0.001;lgInside=-28.7752
+#=GF GFF                 Alignment1	pfold	pfoldL	67	67	0.001	.	.	ID=118;lgPost=0.001;lgInside=-28.9352
+#=GF GFF                 Alignment1	pfold	pfoldU	67	67	0.001	.	.	ID=119;lgPost=0.001;lgInside=-28.7752
+#=GF GFF                 Alignment1	pfold	pfoldL	68	68	0.001	.	.	ID=120;lgPost=0.001;lgInside=-53.8474
+#=GF GFF                 Alignment1	pfold	pfoldU	68	68	0.001	.	.	ID=121;lgPost=0.001;lgInside=-53.6874
+#=GF GFF                 Alignment1	pfold	pfoldL	69	69	-0.555	.	.	ID=122;lgPost=-0.555;lgInside=-31.6124
+#=GF GFF                 Alignment1	pfold	pfoldU	69	69	-0.555	.	.	ID=123;lgPost=-0.555;lgInside=-31.4524
+#=GF GFF                 Alignment1	pfold	pfoldL	70	70	3.58784e-13	.	.	ID=124;lgPost=3.58784e-13;lgInside=-23.8811
+#=GF GFF                 Alignment1	pfold	pfoldU	70	70	3.54779e-13	.	.	ID=125;lgPost=3.54779e-13;lgInside=-23.7211
+#=GF GFF                 Alignment1	pfold	pfoldL	71	71	6.16774e-13	.	.	ID=126;lgPost=6.16774e-13;lgInside=-14.3943
+#=GF GFF                 Alignment1	pfold	pfoldU	71	71	0.001	.	.	ID=127;lgPost=0.001;lgInside=-14.2343
+#=GF GFF                 Alignment1	pfold	pfoldL	72	72	-0.002	.	.	ID=128;lgPost=-0.002;lgInside=-14.3943
+#=GF GFF                 Alignment1	pfold	pfoldU	72	72	-0.002	.	.	ID=129;lgPost=-0.002;lgInside=-14.2343
+#=GF GFF                 Alignment1	pfold	pfoldS	73	73	-0.572	.	.	ID=130;lgPost=-0.572;lgInside=-36.5405
+#=GF GFF                 Alignment1	pfold	pfoldL	73	73	-0.571	.	.	ID=131;lgPost=-0.571;lgInside=-33.6145
+#=GF GFF                 Alignment1	pfold	pfoldU	73	73	-0.571	.	.	ID=132;lgPost=-0.571;lgInside=-33.4545
+#=GF GFF                 Alignment1	pfold	pfoldS	72	73	-0.574	.	.	ID=133;lgPost=-0.574;lgInside=-51.1378
+#=GF GFF                 Alignment1	pfold	pfoldB	72	73	-0.574	.	.	ID=134;lgPost=-0.574;lgInside=-50.9348
+#=GF GFF                 Alignment1	pfold	pfoldS	71	73	-0.574	.	.	ID=135;lgPost=-0.574;lgInside=-65.7351
+#=GF GFF                 Alignment1	pfold	pfoldB	71	73	-0.574	.	.	ID=136;lgPost=-0.574;lgInside=-65.5321
+#=GF GFF                 Alignment1	pfold	pfoldS	70	73	-0.574	.	.	ID=137;lgPost=-0.574;lgInside=-89.8192
+#=GF GFF                 Alignment1	pfold	pfoldB	70	73	-0.574	.	.	ID=138;lgPost=-0.574;lgInside=-89.6162
+#=GF GFF                 Alignment1	pfold	pfoldS	69	73	-1.496	.	.	ID=139;lgPost=-1.496;lgInside=-121.631
+#=GF GFF                 Alignment1	pfold	pfoldB	69	73	-1.496	.	.	ID=140;lgPost=-1.496;lgInside=-121.428
+#=GF GFF                 Alignment1	pfold	pfoldS	68	73	-1.496	.	.	ID=141;lgPost=-1.496;lgInside=-175.681
+#=GF GFF                 Alignment1	pfold	pfoldB	68	73	-1.496	.	.	ID=142;lgPost=-1.496;lgInside=-175.478
+#=GF GFF                 Alignment1	pfold	pfoldS	67	73	-1.496	.	.	ID=143;lgPost=-1.496;lgInside=-204.819
+#=GF GFF                 Alignment1	pfold	pfoldB	67	73	-1.496	.	.	ID=144;lgPost=-1.496;lgInside=-204.616
+#=GF GFF                 Alignment1	pfold	pfoldS	66	73	-1.496	.	.	ID=145;lgPost=-1.496;lgInside=-233.957
+#=GF GFF                 Alignment1	pfold	pfoldB	66	73	-1.496	.	.	ID=146;lgPost=-1.496;lgInside=-233.754
+#=GF GFF                 Alignment1	pfold	pfoldB	65	73	-0.572	.	.	ID=147;lgPost=-0.572;lgInside=-259.772
+#=GF GFF                 Alignment1	pfold	pfoldF	64	74	-6.99188e-13	.	.	ID=148;lgPost=-6.99188e-13;lgInside=-381.748
+#=GF GFF                 Alignment1	pfold	pfoldF	63	75	-6.99188e-13	.	.	ID=149;lgPost=-6.99188e-13;lgInside=-459.809
+#=GF GFF                 Alignment1	pfold	pfoldF	62	76	-6.99188e-13	.	.	ID=150;lgPost=-6.99188e-13;lgInside=-537.39
+#=GF GFF                 Alignment1	pfold	pfoldF	61	77	-6.99188e-13	.	.	ID=151;lgPost=-6.99188e-13;lgInside=-600.239
+#=GF GFF                 Alignment1	pfold	pfoldF	60	78	-6.99188e-13	.	.	ID=152;lgPost=-6.99188e-13;lgInside=-689.29
+#=GF GFF                 Alignment1	pfold	pfoldF	59	79	-5.95197e-13	.	.	ID=153;lgPost=-5.95197e-13;lgInside=-731.809
+#=GF GFF                 Alignment1	pfold	pfoldL	59	79	-2.99696e-13	.	.	ID=154;lgPost=-2.99696e-13;lgInside=-735.054
+#=GF GFF                 Alignment1	pfold	pfoldL	80	80	-0.039	.	.	ID=155;lgPost=-0.039;lgInside=-25.746
+#=GF GFF                 Alignment1	pfold	pfoldU	80	80	-0.039	.	.	ID=156;lgPost=-0.039;lgInside=-25.586
+#=GF GFF                 Alignment1	pfold	pfoldS	81	81	-8.09826e-13	.	.	ID=157;lgPost=-8.09826e-13;lgInside=-35.467
+#=GF GFF                 Alignment1	pfold	pfoldL	81	81	-1.02382e-12	.	.	ID=158;lgPost=-1.02382e-12;lgInside=-32.541
+#=GF GFF                 Alignment1	pfold	pfoldU	81	81	-9.57344e-13	.	.	ID=159;lgPost=-9.57344e-13;lgInside=-32.381
+#=GF GFF                 Alignment1	pfold	pfoldS	80	81	-0.039	.	.	ID=160;lgPost=-0.039;lgInside=-61.4159
+#=GF GFF                 Alignment1	pfold	pfoldB	80	81	-0.039	.	.	ID=161;lgPost=-0.039;lgInside=-61.2129
+#=GF GFF                 Alignment1	pfold	pfoldS	59	81	-0.039	.	.	ID=162;lgPost=-0.039;lgInside=-796.673
+#=GF GFF                 Alignment1	pfold	pfoldB	59	81	-0.039	.	.	ID=163;lgPost=-0.039;lgInside=-796.47
+#=GF GFF                 Alignment1	pfold	pfoldS	58	81	-0.08	.	.	ID=164;lgPost=-0.08;lgInside=-825.811
+#=GF GFF                 Alignment1	pfold	pfoldB	58	81	-0.08	.	.	ID=165;lgPost=-0.08;lgInside=-825.608
+#=GF GFF                 Alignment1	pfold	pfoldB	26	81	-3.74801e-13	.	.	ID=166;lgPost=-3.74801e-13;lgInside=-1992.1
+#=GF GFF                 Alignment1	pfold	pfoldF	25	82	-4.31261e-14	.	.	ID=167;lgPost=-4.31261e-14;lgInside=-2026.83
+#=GF GFF                 Alignment1	pfold	pfoldF	24	83	-4.31261e-14	.	.	ID=168;lgPost=-4.31261e-14;lgInside=-2051.23
+#=GF GFF                 Alignment1	pfold	pfoldF	23	84	-4.31261e-14	.	.	ID=169;lgPost=-4.31261e-14;lgInside=-2118.87
+#=GF GFF                 Alignment1	pfold	pfoldF	22	85	-4.31261e-14	.	.	ID=170;lgPost=-4.31261e-14;lgInside=-2147.76
+#=GF GFF                 Alignment1	pfold	pfoldF	21	86	-4.31261e-14	.	.	ID=171;lgPost=-4.31261e-14;lgInside=-2218.41
+#=GF GFF                 Alignment1	pfold	pfoldF	20	87	-8.0406e-14	.	.	ID=172;lgPost=-8.0406e-14;lgInside=-2275.99
+#=GF GFF                 Alignment1	pfold	pfoldL	20	87	-0.367	.	.	ID=173;lgPost=-0.367;lgInside=-2279.24
+#=GF GFF                 Alignment1	pfold	pfoldL	88	88	-0.367	.	.	ID=174;lgPost=-0.367;lgInside=-53.2141
+#=GF GFF                 Alignment1	pfold	pfoldU	88	88	-0.367	.	.	ID=175;lgPost=-0.367;lgInside=-53.0541
+#=GF GFF                 Alignment1	pfold	pfoldL	89	89	5.63803e-13	.	.	ID=176;lgPost=5.63803e-13;lgInside=-53.5387
+#=GF GFF                 Alignment1	pfold	pfoldU	89	89	3.54779e-13	.	.	ID=177;lgPost=3.54779e-13;lgInside=-53.3787
+#=GF GFF                 Alignment1	pfold	pfoldL	90	90	3.1778e-13	.	.	ID=178;lgPost=3.1778e-13;lgInside=-70.5614
+#=GF GFF                 Alignment1	pfold	pfoldU	90	90	3.54779e-13	.	.	ID=179;lgPost=3.54779e-13;lgInside=-70.4014
+#=GF GFF                 Alignment1	pfold	pfoldL	91	91	1.94768e-13	.	.	ID=180;lgPost=1.94768e-13;lgInside=-75.4215
+#=GF GFF                 Alignment1	pfold	pfoldU	91	91	3.54779e-13	.	.	ID=181;lgPost=3.54779e-13;lgInside=-75.2615
+#=GF GFF                 Alignment1	pfold	pfoldL	92	92	-2.1527e-13	.	.	ID=182;lgPost=-2.1527e-13;lgInside=-71.0784
+#=GF GFF                 Alignment1	pfold	pfoldU	92	92	-3.01282e-13	.	.	ID=183;lgPost=-3.01282e-13;lgInside=-70.9184
+#=GF GFF                 Alignment1	pfold	pfoldL	93	93	9.22587e-14	.	.	ID=184;lgPost=9.22587e-14;lgInside=-65.1161
+#=GF GFF                 Alignment1	pfold	pfoldU	93	93	3.54779e-13	.	.	ID=185;lgPost=3.54779e-13;lgInside=-64.9561
+#=GF GFF                 Alignment1	pfold	pfoldL	94	94	-3.07529e-14	.	.	ID=186;lgPost=-3.07529e-14;lgInside=-68.3731
+#=GF GFF                 Alignment1	pfold	pfoldU	94	94	-3.01282e-13	.	.	ID=187;lgPost=-3.01282e-13;lgInside=-68.2131
+#=GF GFF                 Alignment1	pfold	pfoldL	95	95	1.74266e-13	.	.	ID=188;lgPost=1.74266e-13;lgInside=-82.3324
+#=GF GFF                 Alignment1	pfold	pfoldU	95	95	3.54779e-13	.	.	ID=189;lgPost=3.54779e-13;lgInside=-82.1724
+#=GF GFF                 Alignment1	pfold	pfoldL	96	96	-2.56274e-13	.	.	ID=190;lgPost=-2.56274e-13;lgInside=-76.0538
+#=GF GFF                 Alignment1	pfold	pfoldU	96	96	-3.01282e-13	.	.	ID=191;lgPost=-3.01282e-13;lgInside=-75.8938
+#=GF GFF                 Alignment1	pfold	pfoldL	97	97	3.07529e-14	.	.	ID=192;lgPost=3.07529e-14;lgInside=-78.4309
+#=GF GFF                 Alignment1	pfold	pfoldU	97	97	3.54779e-13	.	.	ID=193;lgPost=3.54779e-13;lgInside=-78.2709
+#=GF GFF                 Alignment1	pfold	pfoldL	98	98	1.94768e-13	.	.	ID=194;lgPost=1.94768e-13;lgInside=-74.4235
+#=GF GFF                 Alignment1	pfold	pfoldU	98	98	3.54779e-13	.	.	ID=195;lgPost=3.54779e-13;lgInside=-74.2635
+#=GF GFF                 Alignment1	pfold	pfoldL	99	99	-3.07529e-14	.	.	ID=196;lgPost=-3.07529e-14;lgInside=-77.4418
+#=GF GFF                 Alignment1	pfold	pfoldU	99	99	-3.01282e-13	.	.	ID=197;lgPost=-3.01282e-13;lgInside=-77.2818
+#=GF GFF                 Alignment1	pfold	pfoldL	100	100	7.17568e-14	.	.	ID=198;lgPost=7.17568e-14;lgInside=-73.275
+#=GF GFF                 Alignment1	pfold	pfoldU	100	100	3.54779e-13	.	.	ID=199;lgPost=3.54779e-13;lgInside=-73.115
+#=GF GFF                 Alignment1	pfold	pfoldL	101	101	1.74266e-13	.	.	ID=200;lgPost=1.74266e-13;lgInside=-77.4542
+#=GF GFF                 Alignment1	pfold	pfoldU	101	101	3.54779e-13	.	.	ID=201;lgPost=3.54779e-13;lgInside=-77.2942
+#=GF GFF                 Alignment1	pfold	pfoldL	102	102	3.07529e-14	.	.	ID=202;lgPost=3.07529e-14;lgInside=-61.6779
+#=GF GFF                 Alignment1	pfold	pfoldU	102	102	3.54779e-13	.	.	ID=203;lgPost=3.54779e-13;lgInside=-61.5179
+#=GF GFF                 Alignment1	pfold	pfoldL	103	103	1.0251e-14	.	.	ID=204;lgPost=1.0251e-14;lgInside=-46.3991
+#=GF GFF                 Alignment1	pfold	pfoldU	103	103	-3.01282e-13	.	.	ID=205;lgPost=-3.01282e-13;lgInside=-46.2391
+#=GF GFF                 Alignment1	pfold	pfoldS	104	104	0	.	.	ID=206;lgPost=0;lgInside=-39.589
+#=GF GFF                 Alignment1	pfold	pfoldL	104	104	2.88308e-13	.	.	ID=207;lgPost=2.88308e-13;lgInside=-36.663
+#=GF GFF                 Alignment1	pfold	pfoldU	104	104	-3.01282e-13	.	.	ID=208;lgPost=-3.01282e-13;lgInside=-36.503
+#=GF GFF                 Alignment1	pfold	pfoldS	103	104	-1.0251e-14	.	.	ID=209;lgPost=-1.0251e-14;lgInside=-86.191
+#=GF GFF                 Alignment1	pfold	pfoldB	103	104	-2.55073e-14	.	.	ID=210;lgPost=-2.55073e-14;lgInside=-85.988
+#=GF GFF                 Alignment1	pfold	pfoldS	102	104	0	.	.	ID=211;lgPost=0;lgInside=-148.072
+#=GF GFF                 Alignment1	pfold	pfoldB	102	104	-2.55073e-14	.	.	ID=212;lgPost=-2.55073e-14;lgInside=-147.869
+#=GF GFF                 Alignment1	pfold	pfoldS	101	104	1.23012e-13	.	.	ID=213;lgPost=1.23012e-13;lgInside=-225.729
+#=GF GFF                 Alignment1	pfold	pfoldB	101	104	-2.55073e-14	.	.	ID=214;lgPost=-2.55073e-14;lgInside=-225.526
+#=GF GFF                 Alignment1	pfold	pfoldS	100	104	1.64015e-13	.	.	ID=215;lgPost=1.64015e-13;lgInside=-299.207
+#=GF GFF                 Alignment1	pfold	pfoldB	100	104	-2.55073e-14	.	.	ID=216;lgPost=-2.55073e-14;lgInside=-299.004
+#=GF GFF                 Alignment1	pfold	pfoldS	99	104	1.64015e-13	.	.	ID=217;lgPost=1.64015e-13;lgInside=-376.852
+#=GF GFF                 Alignment1	pfold	pfoldB	99	104	-2.55073e-14	.	.	ID=218;lgPost=-2.55073e-14;lgInside=-376.649
+#=GF GFF                 Alignment1	pfold	pfoldS	98	104	3.28031e-13	.	.	ID=219;lgPost=3.28031e-13;lgInside=-451.478
+#=GF GFF                 Alignment1	pfold	pfoldB	98	104	6.30554e-13	.	.	ID=220;lgPost=6.30554e-13;lgInside=-451.275
+#=GF GFF                 Alignment1	pfold	pfoldS	97	104	3.28031e-13	.	.	ID=221;lgPost=3.28031e-13;lgInside=-530.112
+#=GF GFF                 Alignment1	pfold	pfoldB	97	104	6.30554e-13	.	.	ID=222;lgPost=6.30554e-13;lgInside=-529.909
+#=GF GFF                 Alignment1	pfold	pfoldS	96	104	8.20077e-14	.	.	ID=223;lgPost=8.20077e-14;lgInside=-606.369
+#=GF GFF                 Alignment1	pfold	pfoldB	96	104	-2.55073e-14	.	.	ID=224;lgPost=-2.55073e-14;lgInside=-606.166
+#=GF GFF                 Alignment1	pfold	pfoldS	95	104	2.46023e-13	.	.	ID=225;lgPost=2.46023e-13;lgInside=-688.905
+#=GF GFF                 Alignment1	pfold	pfoldB	95	104	-2.55073e-14	.	.	ID=226;lgPost=-2.55073e-14;lgInside=-688.702
+#=GF GFF                 Alignment1	pfold	pfoldS	94	104	1.64015e-13	.	.	ID=227;lgPost=1.64015e-13;lgInside=-757.481
+#=GF GFF                 Alignment1	pfold	pfoldB	94	104	-2.55073e-14	.	.	ID=228;lgPost=-2.55073e-14;lgInside=-757.278
+#=GF GFF                 Alignment1	pfold	pfoldS	93	104	3.28031e-13	.	.	ID=229;lgPost=3.28031e-13;lgInside=-822.8
+#=GF GFF                 Alignment1	pfold	pfoldB	93	104	6.30554e-13	.	.	ID=230;lgPost=6.30554e-13;lgInside=-822.597
+#=GF GFF                 Alignment1	pfold	pfoldS	92	104	1.64015e-13	.	.	ID=231;lgPost=1.64015e-13;lgInside=-894.081
+#=GF GFF                 Alignment1	pfold	pfoldB	92	104	-2.55073e-14	.	.	ID=232;lgPost=-2.55073e-14;lgInside=-893.878
+#=GF GFF                 Alignment1	pfold	pfoldS	91	104	3.28031e-13	.	.	ID=233;lgPost=3.28031e-13;lgInside=-969.706
+#=GF GFF                 Alignment1	pfold	pfoldB	91	104	6.30554e-13	.	.	ID=234;lgPost=6.30554e-13;lgInside=-969.503
+#=GF GFF                 Alignment1	pfold	pfoldS	90	104	6.56062e-13	.	.	ID=235;lgPost=6.56062e-13;lgInside=-1040.47
+#=GF GFF                 Alignment1	pfold	pfoldB	90	104	6.30554e-13	.	.	ID=236;lgPost=6.30554e-13;lgInside=-1040.27
+#=GF GFF                 Alignment1	pfold	pfoldS	89	104	4.92046e-13	.	.	ID=237;lgPost=4.92046e-13;lgInside=-1094.21
+#=GF GFF                 Alignment1	pfold	pfoldB	89	104	6.30554e-13	.	.	ID=238;lgPost=6.30554e-13;lgInside=-1094.01
+#=GF GFF                 Alignment1	pfold	pfoldS	88	104	-0.367	.	.	ID=239;lgPost=-0.367;lgInside=-1147.63
+#=GF GFF                 Alignment1	pfold	pfoldB	88	104	-0.367	.	.	ID=240;lgPost=-0.367;lgInside=-1147.43
+#=GF GFF                 Alignment1	pfold	pfoldS	20	104	-0.367	.	.	ID=241;lgPost=-0.367;lgInside=-3427.07
+#=GF GFF                 Alignment1	pfold	pfoldB	20	104	-0.367	.	.	ID=242;lgPost=-0.367;lgInside=-3426.87
+#=GF GFF                 Alignment1	pfold	pfoldS	19	104	0	.	.	ID=243;lgPost=0;lgInside=-3478.69
+#=GF GFF                 Alignment1	pfold	pfoldB	19	104	-2.55073e-14	.	.	ID=244;lgPost=-2.55073e-14;lgInside=-3478.49
+#=GF GFF                 Alignment1	pfold	pfoldS	18	104	0	.	.	ID=245;lgPost=0;lgInside=-3561.32
+#=GF GFF                 Alignment1	pfold	pfoldB	18	104	-2.55073e-14	.	.	ID=246;lgPost=-2.55073e-14;lgInside=-3561.12
+#=GF GFF                 Alignment1	pfold	pfoldS	17	104	0	.	.	ID=247;lgPost=0;lgInside=-3643.72
+#=GF GFF                 Alignment1	pfold	pfoldB	17	104	-2.55073e-14	.	.	ID=248;lgPost=-2.55073e-14;lgInside=-3643.51
+#=GF GFF                 Alignment1	pfold	pfoldS	16	104	0	.	.	ID=249;lgPost=0;lgInside=-3728.09
+#=GF GFF                 Alignment1	pfold	pfoldB	16	104	-2.55073e-14	.	.	ID=250;lgPost=-2.55073e-14;lgInside=-3727.89
+#=GF GFF                 Alignment1	pfold	pfoldS	15	104	0	.	.	ID=251;lgPost=0;lgInside=-3801.63
+#=GF GFF                 Alignment1	pfold	pfoldB	15	104	6.30554e-13	.	.	ID=252;lgPost=6.30554e-13;lgInside=-3801.43
+#=GF GFF                 Alignment1	pfold	pfoldS	14	104	0	.	.	ID=253;lgPost=0;lgInside=-3882.33
+#=GF GFF                 Alignment1	pfold	pfoldB	14	104	-2.55073e-14	.	.	ID=254;lgPost=-2.55073e-14;lgInside=-3882.13
+#=GF GFF                 Alignment1	pfold	pfoldS	13	104	6.56062e-13	.	.	ID=255;lgPost=6.56062e-13;lgInside=-3944.74
+#=GF GFF                 Alignment1	pfold	pfoldB	13	104	6.30554e-13	.	.	ID=256;lgPost=6.30554e-13;lgInside=-3944.53
+#=GF GFF                 Alignment1	pfold	pfoldS	12	104	0	.	.	ID=257;lgPost=0;lgInside=-4012.9
+#=GF GFF                 Alignment1	pfold	pfoldB	12	104	-2.55073e-14	.	.	ID=258;lgPost=-2.55073e-14;lgInside=-4012.7
+#=GF GFF                 Alignment1	pfold	pfoldS	11	104	0	.	.	ID=259;lgPost=0;lgInside=-4081.3
+#=GF GFF                 Alignment1	pfold	pfoldB	11	104	-2.55073e-14	.	.	ID=260;lgPost=-2.55073e-14;lgInside=-4081.1
+#=GF GFF                 Alignment1	pfold	pfoldS	10	104	0	.	.	ID=261;lgPost=0;lgInside=-4153.7
+#=GF GFF                 Alignment1	pfold	pfoldB	10	104	-2.55073e-14	.	.	ID=262;lgPost=-2.55073e-14;lgInside=-4153.5
+#=GF GFF                 Alignment1	pfold	pfoldS	9	104	0	.	.	ID=263;lgPost=0;lgInside=-4216.31
+#=GF GFF                 Alignment1	pfold	pfoldB	9	104	-2.55073e-14	.	.	ID=264;lgPost=-2.55073e-14;lgInside=-4216.11
+#=GF GFF                 Alignment1	pfold	pfoldS	8	104	0	.	.	ID=265;lgPost=0;lgInside=-4284.34
+#=GF GFF                 Alignment1	pfold	pfoldB	8	104	-2.55073e-14	.	.	ID=266;lgPost=-2.55073e-14;lgInside=-4284.14
+#=GF GFF                 Alignment1	pfold	pfoldS	7	104	0	.	.	ID=267;lgPost=0;lgInside=-4353.13
+#=GF GFF                 Alignment1	pfold	pfoldB	7	104	-2.55073e-14	.	.	ID=268;lgPost=-2.55073e-14;lgInside=-4352.92
+#=GF GFF                 Alignment1	pfold	pfoldS	6	104	0	.	.	ID=269;lgPost=0;lgInside=-4428.38
+#=GF GFF                 Alignment1	pfold	pfoldB	6	104	-2.55073e-14	.	.	ID=270;lgPost=-2.55073e-14;lgInside=-4428.18
+#=GF GFF                 Alignment1	pfold	pfoldS	5	104	0	.	.	ID=271;lgPost=0;lgInside=-4506.96
+#=GF GFF                 Alignment1	pfold	pfoldB	5	104	-2.55073e-14	.	.	ID=272;lgPost=-2.55073e-14;lgInside=-4506.75
+#=GF GFF                 Alignment1	pfold	pfoldS	4	104	6.56062e-13	.	.	ID=273;lgPost=6.56062e-13;lgInside=-4585.47
+#=GF GFF                 Alignment1	pfold	pfoldB	4	104	6.30554e-13	.	.	ID=274;lgPost=6.30554e-13;lgInside=-4585.27
+#=GF GFF                 Alignment1	pfold	pfoldS	3	104	0	.	.	ID=275;lgPost=0;lgInside=-4638.79
+#=GF GFF                 Alignment1	pfold	pfoldB	3	104	6.30554e-13	.	.	ID=276;lgPost=6.30554e-13;lgInside=-4638.59
+#=GF GFF                 Alignment1	pfold	pfoldS	2	104	0	.	.	ID=277;lgPost=0;lgInside=-4694.08
+#=GF GFF                 Alignment1	pfold	pfoldB	2	104	-2.55073e-14	.	.	ID=278;lgPost=-2.55073e-14;lgInside=-4693.87
+#=GF GFF                 Alignment1	pfold	pfoldS	1	104	0	.	.	ID=279;lgPost=0;lgInside=-4744.17
+#=GF GFF                 Alignment1	pfold	pfoldB	1	104	-2.55073e-14	.	.	ID=280;lgPost=-2.55073e-14;lgInside=-4743.97
+X83878.1/168-267         UUACAAUAUAAUAGGAACACUCAUAUAAUCGCGUGGAUAUGG-CACGCAAGUUUCUACCGGGCA-CCGUAAA-UGUCCGACUAUGGGUGAGCAAUGGAACCGC-
+Z99107.2/14363-14264     AAUUAAAUAGCUAUUAUCACUUGUAUAACCUCAAUAAUAUGG-UUUGAGGGUGUCUACCAGGAA-CCGUAAA-AUCCUGAUUACAAAAUUUGUUUAUGACAUU-
+Z99107.2/86084-86183     ---GAAAUCAAAACACGACCUCAUAUAAUCUUGGGAAUAUGG-CCCAUAAGUUUCUACCCGGCAACCGUAAAUUGCCGGACUAUGCAGGAAAGUGAUCGAUAAA
+Z99107.2/82145-82244     AGAAAUCAAAUAAGAUGAAUUCGUAUAAUCGCGGGAAUAUGG-CUCGCAAGUCUCUACCAAGCUACCGUAAAUGGCUUGACUACGUAAACAUUUCUUUCGU---
+U51115.1/15592-15691     ---GAAAUCAAAACACGACCUCAUAUAAUCUUGGGAAUAUGG-CCCAUAAGUUUCUACCCGGCAACCGUAAAUUGCCGGACUAUGCAGGGAAGUGAUCGAUAAA
+Z99123.2/194904-195003   ---CUUAGAAAAAGACAUUCUUGUAUAUGAUCAGUAAUAUGG-UCUGAUUGUUUCUACCUAGUAACCGUAAAAAACUAGACUACAAGAAAGUUUGAAUAAAUUU
+AP001509.1/53310-53409   -AUAAAUCGAAAACAUCAUUUCGUAUAAUGGCAGGAAUAGGG-CCUGCGAGUUUCUACCAAGCUACCGUAAAUAGCUUGACUACGAAAAUAAUGGGUUUUUU--
+AP001509.1/79478-79577   ---UCUUUAUAUAAAGUACCUCAUAUAAUCUUGGGAAUAUGG-CCCAAAAGUUUCUACCUGCUGACCGUAAAUCGGCGGACUAUGGGGAAAGAUUUUGGAUCUU
+AP001509.1/51442-51541   ACAUGUAGAUAUCAUCCCUUUCGUAUAUACUUGGAGAUAAGG-UCCAGGAGUUUCUACCAGAUCACCGUAAAUGAUCUGACUAUGAAGGUGGAAUGGCUCG---
+AP001509.1/209873-209971 UUAAUCGAGCUCAACACUCUUCGUAUAUCCUC-UCAAUAUGG-GAUGAGGGUCUCUAC-AGGUA-CCGUAAA-UACCUAGCUACGAAAAGAAUGCAGUUAAUGU
+AP001512.1/93773-93674   -UUUACAUUAAAAAAAGCACUCGUAUAAUCGCGGGAAUAGGG-CCCGCAAGUUUCUACCAGGCUGCCGUAAACAGCCUGACUACGAGUGAUACUUUGACAUA--
+AB008757.1/115-16        AAUGAAUCACGCUGACUCACUCAUAUAAUCGCAAGAAUACGG-CUUGCGAGUCUCUACCAGCCGACCGUAAAUCGGCUGACUAUGAGUGGCAAUGUCAGGA---
+AP004596.1/203844-203943 -AACCUUAUAUAUAGUUUUUUCAUAUAAUCGCGGGGAUAUGG-CCUGCAAGUUUCUACCGGUUUACCGUAAAUGAACCGACUAUGGAAAAGCGGAAAAUUCG--
+AP004595.1/169586-169685 UGAUGUAAUUGAAUAGAAAUGCGUAUAAUUAAGGGGAUAUGG--CCCACAGUUUCUACCAGACCACCGUAAAUGGUUUGACUACGCAGUAAUUAUAUUUGUA--
+AP004595.1/186669-186768 --GACAAUUGAAAAUGAACCUCAUAUAAAUUUGAGAAUAUGG-CUCAGAAGUUUCUACCCAGCA-CCGUAAAUGGCUGGACUAUGAGGGAAGAUGGAUCAUUUC
+AP004595.1/160373-160472 CAAUUUUUAUCCAAUGCCUUUCGUAUAUCCUCGAUAAUAUGG-UUCGAAAGUAUCUACCGGGUCACCGUAAAUGAUCUGACUAUGAAGGCAGAAGCAGGUU---
+AL596165.1/154156-154057 AAUCGUCUACAAUAAUAAAGUCGUAUAAGUUCGGUAAUAUGG-ACCGUUCGUUUCUACCAGGCAACCGUAAAAUGCCAGGCUACGAGCUAUUGUAAAAUUU---
+AL591981.1/205922-205823 AUAACUUAAAACCGAAAUACUUGUAUAAUAGUUGCGAU-UGG-GCGACGAGUUUCUACCUGGUUACCGUAAAUAACCGGACUAUGAGUAGUUUGUAUAAAGA--
+AL591975.1/251119-251020 AAUCCGCUACAAUAAUAUAGUCGUAUAAGUUCGGUAAUAUGG-ACCGUUCGUUUCUACCAGGCAACCGUAAAAUGCCAGGCUACGAGCUAUUGUAAAAUUU---
+AL596170.1/223345-223246 AUAACUUAAAACCGAAAUACUUAUAUAAUAGUUGCGAU-UGG-GCGACGAGUUUCUACCUGGUUACCGUAAAUAACCGGACUAUGAGUAGUUUGUAUAAAGA--
+AP003130.2/132799-132898 --UAAAUAAUUUACAUAAACUCAUAUAAUCUAAAGAAUAUGGCUUUAGAAGUUUCUACCAUGUUGCCUUGAACGACAUGACUAUGAGUAACAACACAAUACU--
+AF270087.1/2580-2679     ---AAAAUAAUUUAUAUGACUCAUAUAAUCUAGAGAAUAUGGCUUUAGAAGUUUCUACCGUGUCGCCAUAAACGACACGACUAUGAGUAACAAUCCAAUACAU-
+AE007775.1/3558-3459     GAAAAGUAAUAACAUAUUACCCGUAUAUGCUUAGAAAUAUGG-UCUAAGCGUCUCUACCGGACUGCCGUAAAUUGUCUGACUAUGGGUGUUUAUAAGUAUU---
+AE015944.1/141656-141558 CUCUAUAAUAAAUUAUUGACUCAUAUAUCCCCU-UAAUAAGG-U-AGGGAGUAUCUACCAGAAG-CCUUAAA-CUUCUGACUAUGAGUGAAUAAAGCAUUGUCA
+AE007602.1/8615-8714     UAUAUAAAAAACUAAAUUUCUCGUAUA-CACCGGUAAUAUGG-UCCGGAAGUUUCUACCUGCUG-CCAUAAA-UAGCAGACUACGGGGUGUUAUUGAUAAUAUA
+AP003186.2/121422-121520 UGUACUUAUAUAAGUAUA--UCGUAUAUGCUCGACGAUAUGG-GUUGAGUGUUUCUACUAGGAGGCCGUAAACAUCCUAACUACGAAUAUAUAGGUGAUUUC--
+AP003193.2/214121-214023 AAAACGGAAUAUAAACAAACUCGUAUAA-GCUUUGAAUAAGG--CAAGGCGUUUCUACCGGAAA-CCUUAAA-UUUCCGUCUAUGAGUGAAUUUGAUAUACUAU
+AE007768.1/1788-1690     AAUCGUUAAUAUAGUUUAACUCAUAUAU-UUCCUGAAUAUGG--CAGGAUGUUUCUACAAGGAA-CCUUAAA-UUUCUUACUAUGAGUGAUUUGUUUGUAUGCA
+AP003194.2/163700-163601 -UAAAAAAAUAAAUUUUGCUUCGUAUAACUCUAAUGAUAUGG-AUUAGAGGUCUCUACCAAGAA-CCGAGAA-UUCUUGAUUACGAAGAAAGCUUAUUUGCUUU
+AP003186.2/211688-211589 UAAGUGUAUUAAAUUUUAACUCGUAUAUAAUCGGUAAUAUGG-UCCGAAAGUUUCUACCUGCUAACCGUAAAAUAGCAGACUACGAGGAGUUGUACUAUAA---
+AE013027.1/8237-8336     AAAAAUUUAAUAAGAAGCACUCAUAUAAUCCCGAGAAUAUGG-CUCGGGAGUCUCUACCGAACAACCGUAAAUUGUUCGACUAUGAGUGAAAGUGUACCUA---
+AE006347.1/1212-1310     UAGUCUAUAAUAGAACAAUCUUAUUUAU-ACCUAGGAUAUGG--CUGGGCGUUUCUACCUCGUA-CCGUAAA-UGCGAGACAAUAAGGAAAUUCGAUUUUUUAG
+AE014241.1/16113-16017   CAAUUAAAUAUAUGAUUUACUUAUUUAU-GCUGAGGAU-UGG-CUUAG-CGUCUCUACAAGACA-CCGU-AA-UGUCUAACAAUAAGUAAGCUAAUAAAUAGCU
+AE007476.1/6452-6548     AAAAUUGAAUAUCGUUUUACUUGUUUAU-GUCGUGAAU-UGG-CACGA-CGUUUCUACAAGGUG-CCGG-AA-CACCUAACAAUAAGUAAGUCAGCAGUGAGAU
+AE014152.1/30424-30520   UGAAUUCAAUAAUGACAUACUUAUUUAU-GCUGUGAAU-UGG--CGCAGCGUCUCUACAAGACA-CCUU-AA-UGUCUAACAAUAAGUAAGCUUUUAGGCUUGC
+AE010606.1/4680-4581     UAAAUAAUUUUAAUAAAAAUUCGUAUAA-GCCUAAUAUAUGG--AAGGGUGUCCCUAC-GGUUAACCAUAAAUUAACCAGCUACGAAAAAUGUUUUACUGUGUU
+AE016809.1/202496-202595 -ACUUUCGGCGAUCAACGCUUCAUAUAAUCCUAAUGAUAUGG-UUUGGGAGUUUCUACCAAGAG-CCUUAAA-CUCUUGAUUAUGAAGUCUGUCGCUUUAUCCG
+#=GC PC_pfold            99999999999999999979999999999999999999999999999999999999999999993999699969999999999999979999999999999999
+#=GC PFOLD               ...................<<<<<<<<...<<<<<........>>>>>..<...>>>.<<<<<<.........>>>>>>..>>>>>>.................
+#=GC SS_cons             .................<<<<<<<<...<<<<<<<........>>>>>>>........<<<<<<<.......>>>>>>>..>>>>>>>>...............
+//

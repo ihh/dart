@@ -1,0 +1,11 @@
+# STOCKHOLM 1.0
+#=GF ID small
+#=GF NH ((A:0.1,B:0.2)AB:0.05,(C:0.15,D:0.1)CD:0.05)root;
+#=GS A DE first sequence
+A    acgtacgtac
+#=GR A PP 0123456789
+B    acgtacgaac
+C    acctacgtgc
+D    acgtccgtgc
+#=GC SS_cons <<....>>..
+//

@@ -1,0 +1,8 @@
+# STOCKHOLM 1.0
+#=GF DE 15 codons, with synonymous and nonsynonymous differences, and no stop codons
+#=GF NH ((human:0.1,chimp:0.12)hc:0.05,(mouse:0.3,rat:0.28)mr:0.07)root;
+human  atggctaaactgcgtgaatacggcattccctggaccgatcagttt
+chimp  atggctaaactgcgcgaatacggcattccctggaccgaccagttt
+mouse  atggccaagctgcgtgagtatggcatcccatggactgatcaattc
+rat    atggcaaagttacgtgagtatggtatcccatggactgaacaattc
+//

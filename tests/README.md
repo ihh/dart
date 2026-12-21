@@ -1,0 +1,132 @@
+# xrate tests
+
+```sh
+make test              # build xrate, then run all the tests (about 20 seconds)
+make test TESTS=scheme # run only the tests whose names contain "scheme"
+make test-wasm         # run the tests on the WebAssembly build (Node.js)
+make check-gc          # Scheme tests with garbage collection on every allocation
+```
+
+`make test` first runs the C++ unit tests of the Scheme interpreter
+(`tests/unit/test_scheme.cc`), then `tests/run-tests.pl`, which runs xrate
+on test inputs and checks the results. The runner can also be used directly:
+
+```sh
+tests/run-tests.pl                          # all tests, using bin/xrate
+tests/run-tests.pl regression/pfold xrange  # tests whose names contain these
+tests/run-tests.pl --xrate "node bin/xrate.js"
+tests/run-tests.pl --list                   # list the tests
+tests/run-tests.pl --update regression      # store new expected outputs
+```
+
+Each test's files (the command, standard output and error, and any output
+files) are left in `tests/output/SUITE/TEST/`. The exit status is 0 if every
+test passed.
+
+## Test suites
+
+| Suite | What it tests | Files |
+|---|---|---|
+| `scheme` | The Scheme language available in grammars: R7RS, libraries, xrate's codon library, and xrate's own procedures (alignments, trees, training) | `scheme/*.eg` |
+| `regression` | xrate commands (annotation, training, tree estimation, presets, errors), compared with stored outputs | `regression/cases`, `regression/expected/` |
+| `grammars` | Loading and macro-expanding every grammar in `grammars/`, with and without an alignment | `grammars/expected.txt` |
+| `xrange` | Training on simulated alignments: the trained rates must fall in given ranges | `xrange/` |
+| `simulation` | Training on simulated alignments: expected substitution counts and trained parameters must agree with the simulation | `simulation/` |
+
+### scheme
+
+Each `tests/scheme/NAME.eg` is a grammar file whose `&scheme-discard`
+blocks load `tests/scheme/check.scm` and make checks such as
+
+```scheme
+(check "integer division" (quotient 7 2) 3)
+(check-approx "ln-gamma" (ln-gamma 5) (log 24))
+(check-error "car of a number" (car 5) "not a pair")
+(check-summary)
+```
+
+Each check prints `ok - NAME` or `not ok - NAME: details`; `check-summary`
+makes xrate exit with an error if any check failed. The files end by
+including `tests/scheme/minimal.eg`, a minimal grammar, because xrate needs
+one to run. A line `;; xrate-args: ARGUMENTS` changes xrate's arguments
+(default: `-noa -x $OUT/expanded.eg`, with no alignment).
+
+### regression
+
+Each line of `tests/regression/cases` is a test:
+
+```
+NAME | ARGUMENTS | EXIT STATUS | REGEX THAT STANDARD ERROR MUST MATCH
+```
+
+The last two fields are optional (the default exit status is 0); `$OUT` in
+the arguments is the test's output directory. Every file in
+`tests/regression/expected/NAME/` must match the file of the same name that
+the test produced (`stdout` is the standard output), and every non-empty
+file the test produced must have an expected version. Standard error is not
+compared, apart from the regular expression.
+
+### grammars
+
+Every grammar in `grammars/` is run with `-x` (write the macro-expanded
+grammar) and no alignment, and again with `tests/data/tree.stk` (so that
+tree-dependent macros such as `&foreach-node` are expanded). The exit status
+and a fingerprint of the expanded grammar (see below) are compared with
+`tests/grammars/expected.txt`. Some grammars are expected to fail: the
+grammar templates in `grammars/generators/`, grammars that need an
+alignment, and a few with errors (see the `exit=1` lines).
+
+### xrange and simulation
+
+These train grammars on alignments simulated from known models, and check
+that the trained parameters are close to the true ones.
+`tests/xrange/NAME.stockholm` gives xrate's options in a `#=GF CC xrate`
+line, and `NAME.xrange` gives a range `MIN:MAX` for each entry of the
+trained rate matrix, as printed by `perl/xgram2hsm.pl`.
+`tests/simulation/check-recovery.pl` compares expected substitution counts
+and trained parameters with the simulated ones, using tolerances given in
+the grammar files (see the comments in the script).
+
+## Comparing outputs
+
+Numbers in outputs may differ slightly between compilers, platforms and the
+WebAssembly build, so outputs are compared by `tests/tools/OutputCompare.pm`:
+lines are split into numbers and text; the text must be identical, and
+numbers must agree to a relative tolerance of 1e-4. The `(unix-time ...)`
+that xrate writes into trained grammars is ignored. `tests/tools/numdiff.pl
+EXPECTED ACTUAL` does the same comparison from the command line.
+
+Outputs larger than 100 kB are stored as fingerprints rather than in full
+(`FILE.fingerprint` in `regression/expected`, and all of
+`grammars/expected.txt`): the number of lines, the md5 of the text with
+every number replaced by `#`, the count of numbers, and three checksums of
+their values, which must agree to within 1e-5 of the sum of their absolute
+values. `tests/tools/numdiff.pl --fingerprint FILE` prints a fingerprint.
+
+## Updating expected outputs
+
+When a change to xrate changes its output on purpose, run the affected tests
+with `--update`, which stores the new outputs of the regression and grammars
+tests that ran as expected (with the right exit status), and review the
+changes with `git diff` before committing. Tests that fail in other ways
+must still be fixed.
+
+## Test data
+
+`tests/data/` holds small alignments, trees and grammars:
+
+| File | Contents |
+|---|---|
+| `tree.stk` | 4 DNA sequences (46 columns) with a tree: the main test alignment |
+| `codon.stk` | 4 coding sequences (15 codons) with a tree, for codon models |
+| `small.stk` | 4 sequences with GF, GS, GR and GC annotations, for the Scheme API |
+| `tiny.stk` | an alignment whose rows include internal nodes (wildcards), with a tree in an `NJ` tag |
+| `notree.stk` | an alignment with no tree, for neighbor-joining |
+| `dualstrand.stk`, `bp.stk` | pairs of alignments, each the reverse complement of the other, for the strand-symmetric `grammars/ncRnaDualStrand.eg` |
+| `hybrid.eg`, `hybrid.stock` | a grammar with hybrid chains, and an alignment for it |
+| `bug1.eg`, `bug1.stock` | an irreversible-substitution grammar that once crashed xrate during training |
+| `dummy.stock` | a one-column alignment |
+| `Short-Purine.mul`, `sane.stk`, `invrep.stk`, `dinuc.stk`, `bigtree.nh`, `tree.nh`, `newexample.eg` | further examples, not used by the tests |
+
+`data/xrate/` (used by some regression tests) holds two larger example
+alignments, `Purine.stock` (an Rfam RNA family) and `Lysine.stock`.

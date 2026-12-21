@@ -1,0 +1,59 @@
+;; Grammar AlignmentDependent
+;;
+(grammar
+ (name AlignmentDependent)
+ (parametric)
+ (update-rates 1)
+ (update-rules 1)
+
+ ;; Nonterminal declarations and modifiers
+
+ (nonterm (name S))
+
+ ;; Transformation rules for grammar symbols
+
+ ;; Nonterminal S
+ ;;
+ (transform (from (S)) (to (X S*)) (gaps-ok))
+ (transform (from (S*)) (to ()) (prob 1))
+ (transform (from (S*)) (to (S)) (prob 1))
+
+ ;; Probability and rate parameters
+
+ (const-rate
+  (n_sequences 0)
+  (n_columns 0)
+  (n_branches 0)
+  (tree_length 0)
+  )  ;; end const-rate
+
+ ;; Markov chain substitution models
+
+ (chain
+  (update-policy parametric)
+  (term (X))
+
+  ;; initial probability distribution
+  (initial (state (a)) (prob 0.25))
+  (initial (state (c)) (prob 0.25))
+  (initial (state (g)) (prob 0.25))
+  (initial (state (t)) (prob 0.25))
+
+  ;; mutation rates
+  (mutate (from (a)) (to (c)) (rate 1))
+  (mutate (from (c)) (to (g)) (rate 1))
+  (mutate (from (g)) (to (t)) (rate 1))
+  (mutate (from (t)) (to (a)) (rate 1))
+ )  ;; end chain X
+
+)  ;; end grammar AlignmentDependent
+
+;; Alphabet DNA
+;;
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (wildcard *)
+)  ;; end alphabet DNA
+

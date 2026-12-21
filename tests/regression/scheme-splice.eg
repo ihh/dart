@@ -1,0 +1,50 @@
+;; How Scheme expressions are expanded in a grammar file. Each expression in
+;; an (&scheme ...) block is evaluated, and its value (if it has one) takes
+;; the place of the block, so a block can produce any number of grammar
+;; elements; (&scheme-discard ...) blocks produce none.
+
+(&scheme-discard
+ (use-modules (srfi srfi-1))
+ (define tokens '(a c g t))
+ (define (symbol-append . parts)
+   (string->symbol (apply string-append (map (lambda (p) (if (symbol? p) (symbol->string p) p)) parts))))
+ (define (pi t) (symbol-append "pi_" t)))
+
+;; a whole alphabet (Scheme expressions are only expanded inside a grammar,
+;; or at the top level of the file)
+(&scheme `(alphabet (name ,"DNA") (token ,tokens) (complement (t g c a)) (wildcard *)))
+
+(grammar
+ (name SchemeSplice)
+ (parametric)
+ (transform (from (S)) (to (X S*)))
+ (transform (from (S*)) (to (S)) (prob (&scheme 1)))
+ (transform (from (S*)) (to ()) (prob 1))
+
+ ;; one value: a list
+ (&scheme `(pgroup ,(map (lambda (t) (list (pi t) .25)) tokens)))
+
+ ;; several values, including some with no value (which disappear)
+ (rate
+  (&scheme (if #f #f)
+	   '(kappa 2)
+	   (begin (define unused 1))
+	   '(omega .5)))
+
+ ;; inside other macros, which are expanded first
+ (&foreach-integer
+  N
+  (1 2)
+  (const-rate ((&cat scaled_ N) (&scheme (* N (length tokens))))))
+
+ ;; a whole chain
+ (&scheme-discard (define (rate-to t) (if (memq t '(a g)) 'kappa 'omega)))
+ (&scheme
+  `(chain
+    (update-policy parametric)
+    (terminal (X))
+    ,@(map (lambda (t) `(initial (state (,t)) (prob ,(pi t)))) tokens)
+    ,@(append-map (lambda (from)
+		    (map (lambda (to) `(mutate (from (,from)) (to (,to)) (rate (,(rate-to to) * ,(pi to)))))
+			 (remove (lambda (to) (eq? to from)) tokens)))
+		  tokens))))
