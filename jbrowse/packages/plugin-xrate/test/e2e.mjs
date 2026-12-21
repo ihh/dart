@@ -1,5 +1,5 @@
 // End-to-end test: serves JBrowse Web with the built plugins (pnpm build in
-// jbrowse/, which also builds plugin-rna-arcs and plugin-rna-dotplot) and
+// jbrowse/, which also builds the RNA plugins: arcs, dot plot and structure) and
 // a demo genome, then drives it in headless Chromium with Playwright.
 //
 //   node test/e2e.mjs [screenshot-directory]
@@ -84,6 +84,7 @@ function config(base) {
       { name: 'Xrate', esmUrl: `${base}/plugin/jbrowse-plugin-xrate.js` },
       { name: 'RnaArcs', esmUrl: `${base}/rna-arcs/jbrowse-plugin-rna-arcs.js` },
       { name: 'RnaDotplot', esmUrl: `${base}/rna-dotplot/jbrowse-plugin-rna-dotplot.js` },
+      { name: 'RnaStructure', esmUrl: `${base}/rna-structure/jbrowse-plugin-rna-structure.js` },
     ],
     assemblies: [
       {
@@ -153,6 +154,7 @@ const server = await serve([
   ['/plugin/', path.join(plugin, 'dist')],
   ['/rna-arcs/', path.join(workspace, 'packages/plugin-rna-arcs/dist')],
   ['/rna-dotplot/', path.join(workspace, 'packages/plugin-rna-dotplot/dist')],
+  ['/rna-structure/', path.join(workspace, 'packages/plugin-rna-structure/dist')],
   ['/data/', dataDir],
   ['/', await jbrowseWeb()],
 ])
@@ -266,6 +268,23 @@ async function test() {
       )
     check('the analysis shows base-pair probabilities as a Hi-C triangle (plugin-rna-dotplot)', painted > 100, `${painted} pixels painted`)
     check('no errors in the analysis tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
+
+    // a click on the structured region opens its details, where
+    // plugin-rna-structure draws the structure from its attributes
+    const regionTrack = analysisTrack('structures')
+    await regionTrack.scrollIntoViewIfNeeded()
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-analysis-before-click.png') })
+    const regionBox = await regionTrack.boundingBox()
+    await regionTrack.click({ position: { x: regionBox.width / 2, y: 5 } })
+    const structurePanel = page.locator('[data-testid="rna-structure-panel"]')
+    const drawn = await structurePanel
+      .locator('svg[data-testid="rna-structure-diagram"]')
+      .getAttribute('data-pairs', { timeout: 30000 })
+      .catch((e) => String(e).split('\n')[0])
+    const warnings = await structurePanel.locator('[data-testid="rna-structure-warning"]').allTextContents()
+    check('the structured region opens as a drawn structure (plugin-rna-structure)', drawn === '20' && !warnings.length, `${drawn} pairs; ${warnings.join(' | ')}`)
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-analysis-structure.png') })
+    await page.evaluate(() => window.JBrowseSession?.hideAllWidgets?.())
     if (screenshots) {
       await page.locator('[data-testid="view-container-demo-view"]').screenshot({ path: path.join(screenshots, 'jbrowse-analysis-tracks.png') })
       await page.screenshot({ path: path.join(screenshots, 'jbrowse-analysis.png') })

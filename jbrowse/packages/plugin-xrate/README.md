@@ -110,7 +110,9 @@ program.
 Base pairs are drawn by two companion plugins,
 [plugin-rna-arcs](../plugin-rna-arcs/README.md) (arcs) and
 [plugin-rna-dotplot](../plugin-rna-dotplot/README.md) (probabilities).
-Install them alongside this one; without them, base pairs are drawn with
+A third, [plugin-rna-structure](../plugin-rna-structure/README.md), draws
+the structured regions: click one to see its diagram. Install them
+alongside this one; without the first two, base pairs are drawn with
 JBrowse's own arc display and probabilities as arcs.
 
 **Long alignments** are cut into overlapping windows (the *Window*
