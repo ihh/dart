@@ -106,6 +106,32 @@ trained rate matrix, as printed by `perl/xgram2hsm.pl`.
 and trained parameters with the simulated ones, using tolerances given in
 the grammar files (see the comments in the script).
 
+## Windowing
+
+Two tools under `tests/tools/` measure and predict the error that the
+[JBrowse plugin's](../jbrowse/packages/plugin-xrate/README.md) overlapping
+windows introduce. They are not part of any test suite; they are run by hand,
+and [doc/Windowing.md](../doc/Windowing.md) records what they found.
+
+`tests/tools/window-overlap.pl GRAMMAR` works out from the grammar alone how
+much overlap a given tolerance needs: it expands the macros, classifies the
+grammar (regular, context-free, context-dependent), and for a regular grammar
+reduces it to a transition matrix over emitting states and reports its second
+eigenvalue and its Birkhoff contraction coefficient.
+
+`tests/tools/window-error.pl GRAMMAR ALIGNMENT` measures the error. With
+`--mode edge` it cuts the alignment at several points and runs each prefix and
+suffix on its own, reporting how much the results differ from the
+whole-alignment ones against distance from the cut; with `--mode windows` it
+reproduces the plugin's scheme end to end at several overlaps. It compares
+wiggle tracks, `#=GC` annotation rows and base-pair posteriors.
+
+```sh
+tests/tools/window-overlap.pl --epsilon 0.01 grammars/analyses/*.eg
+tests/tools/window-error.pl --rescale --out /tmp/w --mode edge --cuts 2000,4000 \
+  grammars/analyses/conservation-acceleration.eg /tmp/sim.stk
+```
+
 ## Comparing outputs
 
 Numbers in outputs may differ slightly between compilers, platforms and the

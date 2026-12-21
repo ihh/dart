@@ -11,6 +11,8 @@
 - [Scripts](scripts.md): the Perl and Python scripts in `perl/` and `python/`
 - [WebAssembly](WebAssembly.md): xrate in Node.js and web browsers; see also
   the [web page](../web/README.md) and the [JBrowse plugin](../jbrowse/packages/plugin-xrate/README.md)
+- [Windowing](Windowing.md): when running a long alignment in overlapping
+  windows changes the answer, and by how much
 
 The repository's [README](../README.md) describes how to build xrate, and
 [tests/README.md](../tests/README.md) the tests.
