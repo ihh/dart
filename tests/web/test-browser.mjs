@@ -75,6 +75,7 @@ try {
   check('output shows a predicted structure', /#=GC SS_cons/.test(output));
   const tabs = await page.$$eval('#result-tabs button', (buttons) => buttons.map((b) => b.textContent));
   check('result tabs', JSON.stringify(tabs) === JSON.stringify(['Output', 'Log']), JSON.stringify(tabs));
+  check('no rate matrix without a grammar to plot', await page.isHidden('#plots'));
 
   // Training with a library grammar gives a trained grammar to download
   await page.selectOption('#example', { label: 'DNA, four mammals (conservation phylo-HMM)' });
@@ -89,6 +90,29 @@ try {
   check('"Use as your grammar" switches to the custom grammar',
         (await page.inputValue('#grammar')).includes('ConservationPhyloHMM')
         && (await page.textContent('#command')).startsWith('xrate -g grammar.eg -t trained.eg'));
+
+  // The trained grammar is plotted: one bubble per rate, in a 4x4 grid,
+  // and one per initial probability
+  check('the trained grammar is plotted', await page.isVisible('#plots') && await page.isVisible('#plot svg'));
+  const chains = await page.$$eval('#plot-chain option', (options) => options.map((o) => o.textContent));
+  check('a chain can be chosen', chains.length === 10 && chains[0] === 'X1 (4 nucleotide states)',
+        JSON.stringify(chains));
+  const bubbles = () => page.$$eval('#plot circle title', (titles) => titles.map((t) => t.textContent));
+  const first = await bubbles();
+  check('the plot has a bubble for every rate and every initial probability',
+        first.filter((title) => title.includes('→')).length === 12
+        && first.filter((title) => title.includes('initial probability')).length === 4,
+        JSON.stringify(first.slice(0, 3)));
+  check('the rows and columns are labelled with the chain\'s states',
+        (await page.$$eval('#plot text', (texts) => texts.map((t) => t.textContent)))
+          .filter((text) => text.length === 1 && 'ACGTU'.includes(text)).length === 8 + 4);
+  await page.selectOption('#plot-chain', { index: 1 });
+  check('choosing another chain redraws the plot', JSON.stringify(await bubbles()) !== JSON.stringify(first));
+  const download = await Promise.all([page.waitForEvent('download'), page.click('#plot-download')]);
+  const saved = fs.readFileSync(await download[0].path(), 'utf8');
+  check('the plot can be downloaded as an SVG file',
+        download[0].suggestedFilename().endsWith('.svg') && saved.includes('<svg xmlns="http://www.w3.org/2000/svg"')
+        && (saved.match(/<circle/g) || []).length >= 16, download[0].suggestedFilename());
   await page.uncheck('#opt-train');
 
   // Errors show the log
@@ -97,6 +121,7 @@ try {
   await page.waitForFunction(() => /Finished|error/.test(document.getElementById('status').textContent), null, { timeout: 60000 });
   check('a grammar error is reported', /error/.test(await page.textContent('#status'))
         && /car: not a pair/.test(await page.textContent('#result-view')));
+  check('the rate matrix goes away with the grammar', await page.isHidden('#plots'));
 
   if (screenshot) {
     await page.selectOption('#example', { label: 'Purine riboswitch (Pfold)' });

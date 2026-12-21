@@ -181,6 +181,11 @@ them. It needs MetaPost (`mpost`), LaTeX and `dvips`, plus `ps2epsi` and
 in the current directory. If these programs are missing, it reports that
 it created the output file although it did not.
 
+The [web page](../web/README.md#rate-matrices) draws the same plots as SVG
+in the browser, from a grammar xrate has just trained, with no MetaPost or
+LaTeX; `web/bubble-plot.js` can be used on its own to draw a rate matrix
+in another page.
+
 ## Log viewer
 
 ### dartlog.pl

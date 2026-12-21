@@ -2,6 +2,8 @@
 // (xrate-client.js → xrate-worker.js → xrate-runner.js).
 
 import { XrateClient } from './xrate-client.js';
+import { grammarChains } from './xrate-grammar.js';
+import { alphabetOf, alphabetTitle, bubblePlotElement, bubblePlotSvg, colorSchemes, plottedStates, stateOrders } from './bubble-plot.js';
 
 const $ = (id) => document.getElementById(id);
 const ALIGNMENT_FILE = 'alignment.stk';
@@ -13,6 +15,8 @@ let library = { grammars: [], examples: [] };
 const grammarCache = new Map();
 let results = [];      // [{ label, name, text, kind }]
 let selected = 0;
+let chains = [];       // the Markov chains of the grammar the run trained
+let chainSource = '';  // the file they came from
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -53,6 +57,11 @@ function wireInputs() {
   $('grammar-file').addEventListener('change', (event) => readFileInto(event, $('grammar')));
   $('library').addEventListener('change', describeLibraryGrammar);
   $('edit-library').addEventListener('click', editLibraryGrammar);
+
+  $('plot-chain').addEventListener('change', () => { fillSchemes(); drawPlot(); });
+  $('plot-scheme').addEventListener('change', drawPlot);
+  $('plot-order').addEventListener('change', drawPlot);
+  $('plot-download').addEventListener('click', downloadPlot);
 
   $('download').addEventListener('click', downloadResult);
   $('copy').addEventListener('click', () => navigator.clipboard.writeText(results[selected].text));
@@ -318,6 +327,7 @@ function showResults(tabs, index = 0) {
     bar.append(button);
   });
   selectResult(index);
+  showPlots(tabs);
 }
 
 function selectResult(index) {
@@ -342,12 +352,107 @@ function appendLog(line) {
 
 function downloadResult() {
   const tab = results[selected];
-  const url = URL.createObjectURL(new Blob([tab.text], { type: 'text/plain' }));
+  download(new Blob([tab.text], { type: 'text/plain' }), tab.name);
+}
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = tab.name;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ---------------------------------------------------------------------------
+// Bubble plots of the rate matrices a run trained
+//
+// A trained (or macro-expanded) grammar holds one Markov chain per
+// substitution model; each is drawn as a grid of bubbles whose areas are
+// the substitution rates. The panel stays hidden when a run produces no
+// grammar to plot.
+
+function showPlots(tabs) {
+  chains = [];
+  chainSource = '';
+  const grammars = tabs.filter((tab) => tab.kind === 'sexpr' && tab.text);
+  // the file 'xrate -t' wrote, if the run asked for one, else any grammar
+  const trained = buildArgs().args;
+  const wanted = trained[trained.indexOf('-t') + 1];
+  for (const tab of [...grammars].sort((a, b) => (b.name === wanted) - (a.name === wanted))) {
+    let found = [];
+    try {
+      found = grammarChains(tab.text).filter((chain) => chain.states.length > 1);
+    } catch {
+      continue;  // not a grammar we can read
+    }
+    if (found.length) {
+      chains = found;
+      chainSource = tab.name;
+      break;
+    }
+  }
+  $('plots').hidden = chains.length === 0;
+  if (!chains.length) {
+    $('plot').replaceChildren();
+    return;
+  }
+  const select = $('plot-chain');
+  select.replaceChildren();
+  chains.forEach((chain, index) => {
+    select.append(new Option(chainTitle(chain, index), String(index)));
+  });
+  $('plot-chain-label').hidden = chains.length < 2;
+  fillSchemes();
+  drawPlot();
+}
+
+function chainTitle(chain, index) {
+  const alphabet = alphabetOf(chain.states);
+  const name = chain.name || `chain ${index + 1}`;
+  return `${name} (${chain.states.length} ${alphabetTitle(alphabet)} states)`;
+}
+
+function currentChain() {
+  return chains[Number($('plot-chain').value) || 0];
+}
+
+function fillSchemes() {
+  const alphabet = alphabetOf(currentChain().states);
+  fillSelect($('plot-scheme'), colorSchemes(alphabet));
+  $('plot-scheme-label').hidden = $('plot-scheme').options.length < 2;
+  fillSelect($('plot-order'), stateOrders(alphabet));
+  $('plot-order-label').hidden = $('plot-order').options.length < 2;
+}
+
+function fillSelect(select, options) {
+  select.replaceChildren();
+  for (const option of options) select.append(new Option(option.label, option.value));
+}
+
+function plotOptions() {
+  return { scheme: $('plot-scheme').value, order: $('plot-order').value };
+}
+
+function drawPlot() {
+  const chain = currentChain();
+  $('plot').replaceChildren(bubblePlotElement(chain, plotOptions()));
+  const notes = ['Bubble area is proportional to the rate, or to the probability in the lower panel;'
+                 + ' point at a bubble for its value.'];
+  if (plottedStates(chain.states).length < chain.states.length) notes.push('Stop codons are not shown.');
+  if (chain.unresolved.length) {
+    notes.push(`Rates using ${chain.unresolved.slice(0, 3).join(', ')} are plotted as zero:`
+               + ' the grammar does not give those parameters a value.');
+  }
+  notes.push(chains.length < 2 && chain.name ? `Chain ${chain.name}, from ${chainSource}.` : `From ${chainSource}.`);
+  $('plot-note').textContent = notes.join(' ');
+}
+
+function downloadPlot() {
+  const chain = currentChain();
+  const svg = bubblePlotSvg(chain, plotOptions());
+  const name = `${baseName(chainSource).replace(/\.\w+$/, '')}-${chain.name || 'chain'}`.replace(/\s+/g, '-');
+  download(new Blob([svg], { type: 'image/svg+xml' }), `${name}.svg`);
 }
 
 // ---------------------------------------------------------------------------

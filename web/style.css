@@ -133,6 +133,7 @@ select { width: auto; max-width: 100%; font: inherit; }
 }
 
 .toolbar label { display: flex; gap: 0.4rem; align-items: center; color: var(--muted); }
+.toolbar label[hidden] { display: none; }
 
 button, .file-button {
   font: inherit;
@@ -235,6 +236,28 @@ pre#result-view {
 }
 
 pre#result-view.empty { color: var(--muted); font-family: inherit; }
+
+/* Bubble plots of rate matrices, below the form and the results */
+#plots {
+  width: calc(100% - 3rem);
+  max-width: 1352px;
+  margin: 0 auto 1.25rem;
+}
+
+.plot {
+  overflow-x: auto;
+  text-align: center;
+  padding: 0.5rem 0;
+}
+
+.plot svg {
+  max-width: 100%;
+  height: auto;
+  background: #ffffff;
+  border-radius: 6px;
+}
+
+#plot-note { margin-top: 0.5rem; }
 
 /* Stockholm highlighting */
 .sto-header, .sto-end { color: var(--markup); font-weight: 600; }

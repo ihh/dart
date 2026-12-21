@@ -73,7 +73,8 @@ describes both.
 ## The web page and the JBrowse plugin
 
 - `make web` builds a static web site, in `build/web`, that runs xrate on
-  alignments and grammars pasted or opened in the browser. See
+  alignments and grammars pasted or opened in the browser, and draws the
+  rate matrices of a grammar it has trained as bubble plots. See
   [web/README.md](../web/README.md).
 - `make jbrowse` builds a plugin for the [JBrowse 2](https://jbrowse.org)
   genome browser that runs xrate on alignments and shows its annotations as

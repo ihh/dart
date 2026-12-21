@@ -32,7 +32,8 @@ const exists = (file) => fs.existsSync(path.join(site, file));
 const tail = (text) => text.split('\n').slice(-4).join(' | ');
 
 // The page's files
-for (const file of ['index.html', 'style.css', 'app.js', 'xrate-client.js', 'xrate-worker.js', 'xrate-runner.js']) {
+for (const file of ['index.html', 'style.css', 'app.js', 'xrate-client.js', 'xrate-worker.js', 'xrate-runner.js',
+                    'xrate-grammar.js', 'bubble-plot.js']) {
   check(`${file} is in the site`, exists(file));
 }
 

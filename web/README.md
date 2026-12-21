@@ -21,7 +21,8 @@ works otherwise, but loads more slowly.
 
 `make test-web` checks the site: every grammar in the library loads, every
 example runs, and (if [Playwright](https://playwright.dev) is installed) the
-page works in headless Chromium.
+page works in headless Chromium. `node tests/web/test-bubbles.mjs` checks
+the bubble plots on their own; it needs nothing but Node.js.
 
 ## What the page does
 
@@ -41,12 +42,55 @@ log. A trained grammar can be used as the starting point for the next run
 ("Use as your grammar"). The alignment and your grammar are remembered by
 the browser between visits.
 
+## Rate matrices
+
+When a run writes a grammar — by training it (`-t`) or by expanding its
+macros (`-x`) — the page draws a *bubble plot* of each Markov chain in
+that grammar, below the results. There is nothing to set up: the panel
+appears when there is a grammar to plot and stays hidden otherwise.
+
+The plot is a grid with one row per *from* state and one column per *to*
+state. The area of the bubble in a cell is the substitution rate from that
+row's state to that column's state; the diagonal is empty. The panel below
+the grid shows the chain's initial probability distribution in the same
+way. The two panels have separate scales, so a bubble in one cannot be
+compared with a bubble in the other; the reference bubble above the top
+left corner says what area means what rate. Point at any bubble for the
+exact value.
+
+Colour says what kind of substitution a bubble is. Which schemes apply
+depends on the chain's alphabet, which is read from its states:
+
+| Alphabet | Colour schemes |
+| --- | --- |
+| nucleotide (4 states) | transition or transversion |
+| dinucleotide (16) | number of nucleotide differences; canonical pairing kept or broken; transition and transversion counts |
+| codon (61, or 64 with stop codons) | number of differences; synonymous or not; both together; transition and transversion counts, in two colourings; which positions differ |
+| amino acid (20) | biochemical group (aromatic, hydrophobic, hydrophilic) |
+
+Codon plots can also be reordered: alphabetically, by the genetic code, by
+amino acid, by biochemical similarity, or in the order of Urbina and Tang
+(2006). The last two draw the grid in blocks of synonymous codons. Stop
+codons are not plotted. A chain over anything else — states with hidden
+rate classes, say — is drawn in one colour, with its own state names as
+labels.
+
+"Download SVG" saves the figure as a standalone SVG file.
+
+This is the plot that [`perl/visualizeRates.pl`](../doc/scripts.md) draws
+with MetaPost and LaTeX, with the same geometry, areas, colours and
+orderings; it is drawn here in the browser instead, with no PostScript and
+no LaTeX. The Perl program stays as it is, and is still the way to make a
+figure for printing.
+
 ## Files
 
 | File | Purpose |
 | --- | --- |
 | `index.html`, `style.css`, `app.js` | The page |
 | `library.json` | The grammars and example alignments the page offers |
+| `xrate-grammar.js` | Reads the grammars xrate writes: S-expressions, parameters, and chains as rate matrices |
+| `bubble-plot.js` | Draws a chain as a bubble plot, as an SVG document |
 | `xrate-runner.js` | Runs xrate (`xrate-web.mjs` and `xrate-web.wasm`, built by `make wasm`) from JavaScript |
 | `xrate-worker.js` | A Web Worker that runs xrate with `xrate-runner.js` |
 | `xrate-client.js` | Runs jobs in that worker from the page, with progress and cancellation |
@@ -91,3 +135,43 @@ const result = await xrate.run({ args: ['-p', 'rev', 'a.stk'], files: { 'a.stk':
 ```
 
 `tests/web/test-runner.mjs` shows its use under Node.js.
+
+## Drawing a rate matrix in your own page
+
+`xrate-grammar.js` and `bubble-plot.js` are independent of the page and of
+the WebAssembly build: given the text of a grammar, they draw its chains.
+Neither needs a build step or any other library.
+
+```js
+import { grammarChains } from './xrate-grammar.js';
+import { alphabetOf, bubblePlotElement, bubblePlotSvg, colorSchemes } from './bubble-plot.js';
+
+const chains = grammarChains(trainedGrammarText);   // one per (chain ...) block
+element.append(bubblePlotElement(chains[0]));       // an <svg> element
+const text = bubblePlotSvg(chains[0], { scheme: 'tstv' });   // the same, as a file
+colorSchemes(alphabetOf(chains[0].states));         // [{ value, label }, ...] for a menu
+```
+
+A chain is a plain object — `name`, `states` (uppercase, with U read as
+T), `initial`, `rates` (`rates[from * n + to]`), `rna`, and `unresolved`
+for any parameter the grammar leaves undefined — so a rate matrix from
+somewhere else can be plotted without going through xrate:
+
+```js
+bubblePlotSvg({ states: ['A', 'C', 'G', 'T'], initial: [0.3, 0.2, 0.2, 0.3],
+                rates: [[0, 1, 4, 1], [1, 0, 1, 4], [4, 1, 0, 1], [1, 4, 1, 0]] });
+```
+
+The options are `scheme` and `order` (as in the menus above),
+`probabilities: false` to draw the rate matrix alone, `legend: false` to
+leave out the colour key, `gu: true` to count GU as a canonical pair,
+`rna` to label nucleotides with U, `rateScale` and `probScale` to resize
+the bubbles of either panel, `unit` for the size of one cell in SVG units,
+and `title`. `bubblePlotData(model, options)` returns the plot as data —
+where each bubble is, how big it is and what colour — for drawing it some
+other way, or for testing.
+
+The two modules are also what the page uses, so anything the page does can
+be done from another application: `grammarChains` is the small function
+that turns the S-expressions xrate writes into rate matrices, and takes
+care of rates written as expressions over the grammar's parameters.

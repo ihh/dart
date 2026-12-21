@@ -74,7 +74,7 @@ See [doc/WebAssembly.md](doc/WebAssembly.md).
 | [doc/formats.md](doc/formats.md) | file formats: Stockholm, Newick, GFF, wiggle |
 | [doc/scripts.md](doc/scripts.md) | the Perl and Python scripts in `perl/` and `python/` |
 | [doc/WebAssembly.md](doc/WebAssembly.md) | the WebAssembly build |
-| [web/README.md](web/README.md) | the web page, and running xrate from JavaScript |
+| [web/README.md](web/README.md) | the web page, bubble plots of rate matrices, and running xrate from JavaScript |
 | [jbrowse/README.md](jbrowse/README.md) | the JBrowse 2 plugins |
 | [tests/README.md](tests/README.md) | the tests |
 

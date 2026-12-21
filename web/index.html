@@ -109,6 +109,24 @@
 </section>
 </main>
 
+<section id="plots" class="panel" hidden>
+  <h2>Rate matrix</h2>
+  <div class="toolbar">
+    <label id="plot-chain-label" hidden>Chain
+      <select id="plot-chain"></select>
+    </label>
+    <label id="plot-scheme-label" hidden>Colour
+      <select id="plot-scheme"></select>
+    </label>
+    <label id="plot-order-label" hidden>Order
+      <select id="plot-order"></select>
+    </label>
+    <button type="button" id="plot-download">Download SVG</button>
+  </div>
+  <div id="plot" class="plot"></div>
+  <p id="plot-note" class="hint"></p>
+</section>
+
 <footer>
   <p>xrate is free software (GPL). Grammars and file formats are described in the
   <a href="https://github.com/ihh/dart/tree/master/doc">documentation</a>.</p>
