@@ -1,6 +1,11 @@
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <sstream>
+
+#include <sys/stat.h>
 
 #include "util/scheme.h"
 #include "util/scheme-keywords.h"
@@ -14,6 +19,7 @@
 // Embedded files loaded when an interpreter is created.
 #define SCHEME_INIT_FILE    "init-7.scm"
 #define SCHEME_PRELUDE_FILE "xrate-prelude.scm"
+#define SCHEME_R7RS_FILE    "xrate-r7rs.scm"
 
 // ---------------------------------------------------------------------------
 // Scheme_root
@@ -135,6 +141,143 @@ sexp prim_gamma_density (sexp ctx, sexp self, sexp_sint_t, sexp x_arg, sexp alph
     });
 }
 
+// (set-current-environment! ENV): used by chibi's 'load' (in init-7.scm), but
+// only defined by chibi along with its module system, which xrate leaves out.
+sexp prim_set_current_environment (sexp ctx, sexp self, sexp_sint_t, sexp env)
+{
+  if (!sexp_envp (env))
+    return sexp_type_exception (ctx, self, SEXP_ENV, env);
+  const sexp previous = sexp_context_env (ctx);
+  sexp_context_env (ctx) = env;
+  return previous;
+}
+
+// R7RS (scheme base) procedures that chibi implements in C libraries
+// ((chibi ast), (srfi 39), (chibi io)), which xrate does not build.
+
+// (error-object? OBJ)
+sexp prim_error_object_p (sexp, sexp, sexp_sint_t, sexp obj)
+{
+  return sexp_make_boolean (sexp_exceptionp (obj));
+}
+
+// (error-object-message EXN)
+sexp prim_error_object_message (sexp ctx, sexp self, sexp_sint_t, sexp exn)
+{
+  if (!sexp_exceptionp (exn))
+    return sexp_type_exception (ctx, self, SEXP_EXCEPTION, exn);
+  const sexp message = sexp_exception_message (exn);
+  return sexp_stringp (message) ? message : sexp_c_string (ctx, "", 0);
+}
+
+// (error-object-irritants EXN)
+sexp prim_error_object_irritants (sexp ctx, sexp self, sexp_sint_t, sexp exn)
+{
+  if (!sexp_exceptionp (exn))
+    return sexp_type_exception (ctx, self, SEXP_EXCEPTION, exn);
+  return sexp_exception_irritants (exn);
+}
+
+// (%make-parameter VALUE CONVERTER): from chibi's lib/srfi/39/param.c
+sexp prim_make_parameter (sexp ctx, sexp self, sexp_sint_t, sexp init, sexp conv)
+{
+  Scheme_root cell (ctx);
+  cell = sexp_cons (ctx, SEXP_FALSE, init);
+  return sexp_make_opcode (ctx, self, SEXP_FALSE, sexp_make_fixnum (SEXP_OPC_PARAMETER),
+			   sexp_make_fixnum (SEXP_OP_PARAMETER_REF), SEXP_ZERO, SEXP_ONE,
+			   sexp_make_fixnum (SEXP_OBJECT), sexp_make_fixnum (SEXP_OBJECT), SEXP_ZERO,
+			   cell, conv, NULL);
+}
+
+// (parameter-converter PARAM)
+sexp prim_parameter_converter (sexp ctx, sexp self, sexp_sint_t, sexp param)
+{
+  if (!sexp_opcodep (param))
+    return sexp_type_exception (ctx, self, SEXP_OPCODE, param);
+  const sexp conv = sexp_opcode_data2 (param);
+  return conv ? conv : SEXP_FALSE;
+}
+
+// (%string->utf8 STRING) and (%utf8->string BYTEVECTOR), for string->utf8 and
+// utf8->string in xrate-r7rs.scm. chibi stores strings as UTF-8, so both copy bytes.
+sexp prim_string_to_utf8 (sexp ctx, sexp self, sexp_sint_t, sexp str)
+{
+  if (!sexp_stringp (str))
+    return sexp_type_exception (ctx, self, SEXP_STRING, str);
+  const sexp_uint_t size = sexp_string_size (str);
+  const sexp bytes = sexp_make_bytes (ctx, sexp_make_fixnum (size), SEXP_ZERO);  // does not move str
+  if (!sexp_exceptionp (bytes))
+    std::memcpy (sexp_bytes_data (bytes), sexp_string_data (str), size);
+  return bytes;
+}
+
+sexp prim_utf8_to_string (sexp ctx, sexp self, sexp_sint_t, sexp bytes)
+{
+  if (!sexp_bytesp (bytes))
+    return sexp_type_exception (ctx, self, SEXP_BYTES, bytes);
+  return sexp_c_string (ctx, sexp_bytes_data (bytes), sexp_bytes_length (bytes));
+}
+
+// (scheme file), (scheme process-context) and (scheme time) procedures that
+// chibi defines in C libraries
+
+// (file-exists? PATH)
+sexp prim_file_exists_p (sexp ctx, sexp self, sexp_sint_t, sexp path)
+{
+  if (!sexp_stringp (path))
+    return sexp_type_exception (ctx, self, SEXP_STRING, path);
+  struct stat info;
+  return sexp_make_boolean (stat (sexp_string_data (path), &info) == 0);
+}
+
+// (delete-file PATH)
+sexp prim_delete_file (sexp ctx, sexp self, sexp_sint_t, sexp path)
+{
+  if (!sexp_stringp (path))
+    return sexp_type_exception (ctx, self, SEXP_STRING, path);
+  if (std::remove (sexp_string_data (path)) != 0)
+    return sexp_file_exception (ctx, self, "could not delete file", path);
+  return SEXP_VOID;
+}
+
+// (get-environment-variable NAME)
+sexp prim_get_environment_variable (sexp ctx, sexp self, sexp_sint_t, sexp name)
+{
+  if (!sexp_stringp (name))
+    return sexp_type_exception (ctx, self, SEXP_STRING, name);
+  const char* value = std::getenv (sexp_string_data (name));
+  return value ? sexp_c_string (ctx, value, -1) : SEXP_FALSE;
+}
+
+// (current-second): seconds since the epoch, as a real number
+sexp prim_current_second (sexp ctx, sexp, sexp_sint_t)
+{
+  const auto now = std::chrono::system_clock::now().time_since_epoch();
+  return sexp_make_flonum (ctx, std::chrono::duration<double> (now).count());
+}
+
+// (current-jiffy): microseconds since an arbitrary epoch
+sexp prim_current_jiffy (sexp ctx, sexp, sexp_sint_t)
+{
+  const auto now = std::chrono::steady_clock::now().time_since_epoch();
+  return sexp_make_integer (ctx, std::chrono::duration_cast<std::chrono::microseconds> (now).count());
+}
+
+// (gc): run the garbage collector (as in chibi's (chibi ast) library);
+// returns the number of bytes freed
+sexp prim_gc (sexp ctx, sexp, sexp_sint_t)
+{
+  size_t freed = 0;
+  sexp_gc (ctx, &freed);
+  return sexp_make_integer (ctx, (sexp_sint_t) freed);
+}
+
+// (jiffies-per-second)
+sexp prim_jiffies_per_second (sexp, sexp, sexp_sint_t)
+{
+  return sexp_make_fixnum (1000000);
+}
+
 bool read_file (const std::string& path, std::string& text)
 {
   std::ifstream in (path.c_str(), std::ios::in | std::ios::binary);
@@ -194,10 +337,7 @@ Scheme_interpreter::Scheme_interpreter()
     {
       load_standard_environment();
       register_builtin_primitives();
-      const char* prelude = embedded_file (SCHEME_PRELUDE_FILE);
-      if (!prelude)
-	THROWEXPR ("Missing embedded Scheme file " SCHEME_PRELUDE_FILE);
-      load_source (prelude, SCHEME_PRELUDE_FILE);
+      load_embedded (SCHEME_PRELUDE_FILE);
     }
   catch (...)
     {
@@ -238,10 +378,27 @@ void Scheme_interpreter::load_standard_environment()
   sym = sexp_intern (ctx, "current-exception-handler", -1);
   sexp_global (ctx, SEXP_G_ERR_HANDLER) = sexp_env_ref (ctx, env, sym, SEXP_FALSE);
 
-  const char* init = embedded_file (SCHEME_INIT_FILE);
-  if (!init)
-    THROWEXPR ("Missing embedded Scheme file " SCHEME_INIT_FILE);
-  load_source (init, SCHEME_INIT_FILE);
+  load_embedded (SCHEME_INIT_FILE);
+
+  // The rest of R7RS (scheme base): chibi provides it as libraries, which
+  // need its module system, so xrate loads their source files directly.
+  define_primitive ("error-object?", 1, (Primitive) &prim_error_object_p);
+  define_primitive ("error-object-message", 1, (Primitive) &prim_error_object_message);
+  define_primitive ("error-object-irritants", 1, (Primitive) &prim_error_object_irritants);
+  define_primitive ("%make-parameter", 2, (Primitive) &prim_make_parameter);
+  define_primitive ("parameter-converter", 1, (Primitive) &prim_parameter_converter);
+  define_primitive ("%string->utf8", 1, (Primitive) &prim_string_to_utf8);
+  define_primitive ("%utf8->string", 1, (Primitive) &prim_utf8_to_string);
+  define_primitive ("file-exists?", 1, (Primitive) &prim_file_exists_p);
+  define_primitive ("delete-file", 1, (Primitive) &prim_delete_file);
+  define_primitive ("get-environment-variable", 1, (Primitive) &prim_get_environment_variable);
+  define_primitive ("current-second", 0, (Primitive) &prim_current_second);
+  define_primitive ("current-jiffy", 0, (Primitive) &prim_current_jiffy);
+  define_primitive ("jiffies-per-second", 0, (Primitive) &prim_jiffies_per_second);
+  define_primitive ("gc", 0, (Primitive) &prim_gc);
+  for (const char* file : { "scheme/define-values.scm", "scheme/extras.scm", "srfi/9.scm",
+			    "srfi/39/syntax-no-threads.scm", SCHEME_R7RS_FILE })
+    load_embedded (file);
 
   sexp_set_parameter (ctx, env, sexp_global (ctx, SEXP_G_INTERACTION_ENV_SYMBOL), env);
 }
@@ -258,6 +415,8 @@ void Scheme_interpreter::register_builtin_primitives()
 
   define_primitive (SCHEME_LOAD_FROM_PATH_PRIMITIVE, 1, (Primitive) &prim_load_from_path);
   define_primitive (SCHEME_USE_LIBRARY_PRIMITIVE, 1, (Primitive) &prim_use_library);
+
+  define_primitive ("set-current-environment!", 1, (Primitive) &prim_set_current_environment);
 
   define_primitive (SCHEME_LOG_DIRECTIVE, 1, (Primitive) &prim_dart_log);
   define_primitive (SCHEME_DISCRETE_GAMMA_MEDIANS, 3, (Primitive) &prim_discrete_gamma_medians);
@@ -353,6 +512,14 @@ const char* Scheme_interpreter::embedded_file (const std::string& name)
     if (name == f->name)
       return f->text;
   return nullptr;
+}
+
+void Scheme_interpreter::load_embedded (const std::string& name)
+{
+  const char* text = embedded_file (name);
+  if (!text)
+    THROWEXPR ("Missing embedded Scheme file " << name);
+  load_source (text, name);
 }
 
 sexp Scheme_interpreter::load_from_path (const std::string& name)

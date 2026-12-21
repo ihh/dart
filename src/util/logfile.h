@@ -43,7 +43,7 @@
 
 // helpful exception stuff
 
-#define THROW              CLOG(7) << "Exception thrown\n", throw
+#define THROW              CLOG(4) << "Exception thrown\n", throw
 #define THROWSTR           "", THROW Standard_exception (ERRSTR.c_str())
 #define THROWEXPR(EXPR)    { ERRSTR.clear(); ERRSTR << EXPR; THROW Standard_exception (ERRSTR.c_str()); }
 #define THROWIFTRUE(EXPR)  { if (EXPR) { ERRSTR.clear(); ERRSTR << #EXPR; THROW Standard_exception (ERRSTR.c_str()); } }

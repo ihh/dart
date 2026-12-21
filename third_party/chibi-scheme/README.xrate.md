@@ -13,7 +13,8 @@ that xrate embeds as its Scheme interpreter.
 | `*.c`, `include/chibi/*.h`, `opt/*` | The interpreter core (reader, GC, compiler, VM), unmodified apart from the patches below |
 | `include/chibi/install.h` | Hand-written; replaces the file upstream generates at build time |
 | `lib/init-7.scm` | The R7RS-small core environment. Compiled into the xrate binary |
-| `lib/srfi/1.sld`, `lib/srfi/1/*.scm` | SRFI-1 list library. Compiled into the binary and loaded on demand by `(use-modules (srfi srfi-1))` |
+| `lib/scheme/define-values.scm`, `lib/scheme/extras.scm`, `lib/srfi/9.scm`, `lib/srfi/39/syntax-no-threads.scm` | Most of the rest of R7RS `(scheme base)`: the Scheme sources of chibi's `(scheme base)`, `(srfi 9)` (records) and `(srfi 39)` (parameters) libraries. Compiled into the binary and loaded at startup, after `init-7.scm`; the C parts of those libraries, and the remaining definitions, are in xrate's `src/util/scheme.cc` and `scheme/xrate-r7rs.scm` |
+| `lib/srfi/1.sld`, `lib/srfi/1/*.scm` | SRFI-1 list library. Compiled into the binary and loaded on demand by `(use-modules (srfi srfi-1))` or `(import (srfi 1))` |
 
 Everything else in the upstream distribution (the module system, the standard
 library modules, the `chibi-scheme` executable, the FFI generator, the tests)

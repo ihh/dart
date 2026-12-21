@@ -490,6 +490,12 @@ SExpr SExpr_Scheme_evaluator::evaluate_sexpr (SExpr& sexpr)
   return scheme.to_sexpr (result);
 }
 
+bool SExpr_Scheme_evaluator::is_quote_prefix (const SExpr& sexpr)
+{
+  return sexpr.is_atom() && !sexpr.atom.is_quoted
+    && (sexpr.atom == "'" || sexpr.atom == "`" || sexpr.atom == "," || sexpr.atom == ",@");
+}
+
 SExpr SExpr_Scheme_evaluator::evaluate_values (SExpr& sexpr)
 {
   if (sexpr.is_atom())
@@ -499,11 +505,23 @@ SExpr SExpr_Scheme_evaluator::evaluate_values (SExpr& sexpr)
 
   Scheme_interpreter& scheme = Scheme_interpreter::shared();
   sstring result_string;
+  // xrate's S-expression parser reads the quote in 'X or `X (where X is a
+  // list) as a separate atom, so join any such prefixes to the next expression
+  std::string quote_prefix;
   // iterate over all but the first child
   SExpr::SExprIter iter = sexpr.child.begin();
   for (++iter; iter != sexpr.child.end(); ++iter)
     {
-      Scheme_root result (scheme.context(), scheme.eval (*iter));
+      if (is_quote_prefix (*iter))
+	{
+	  quote_prefix += iter->atom;
+	  continue;
+	}
+      Scheme_root result (scheme.context(),
+			  quote_prefix.empty()
+			  ? scheme.eval (*iter)
+			  : scheme.eval (scheme.read (quote_prefix + iter->to_parenthesized_string())));
+      quote_prefix.clear();
       if (result.value == SEXP_VOID || result.value == SEXP_UNDEF)
 	CTAG(3,SCHEME) << "Discarding unspecified return value from Scheme evaluation\n";
       else
@@ -513,6 +531,8 @@ SExpr SExpr_Scheme_evaluator::evaluate_values (SExpr& sexpr)
 	  result_string << text << ' ';
 	}
     }
+  if (!quote_prefix.empty())
+    THROWEXPR ("Scheme block ends with '" << quote_prefix << "', which must be followed by an expression: " << sexpr.to_parenthesized_string());
   // convert to SExpr, and return
   const SExpr result_sexpr (result_string.begin(), result_string.end());
   return result_sexpr;

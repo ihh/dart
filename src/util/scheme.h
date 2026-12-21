@@ -100,6 +100,7 @@ public:
 
   // Embedded files.
   static const char* embedded_file (const std::string& name);  // null if absent
+  void load_embedded (const std::string& name);  // throws if absent
 
   // Conversion between Scheme values and dart S-expressions.
   std::string write_string (sexp x);  // as Scheme's 'write' would print it

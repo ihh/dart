@@ -81,6 +81,7 @@ public:
   // Evaluate all children of sexpr except the first; return the list of
   // results, omitting unspecified values (such as the value of a define).
   static SExpr evaluate_values (SExpr& sexpr);
+  static bool is_quote_prefix (const SExpr& sexpr);  // a quote, quasiquote, unquote or unquote-splicing atom
 
 protected:
   // Override to define extra Scheme functions and variables. Called by initialize().
