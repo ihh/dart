@@ -1,10 +1,11 @@
 #include "ecfg/ecfg_branch_length_em.h"
 
-ECFG_branch_state_counts_map::ECFG_branch_state_counts_map (ECFG_scores& ecfg, Stockholm& stock, Tree_alignment& tree_align, double prior_param) :
+ECFG_branch_state_counts_map::ECFG_branch_state_counts_map (ECFG_scores& ecfg, Stockholm& stock, Tree_alignment& tree_align, double prior_param, int max_subseq_len) :
   ecfg (ecfg),
   stock (stock),
   tree_align (tree_align),
   prior_param (prior_param),
+  max_subseq_len (max_subseq_len),
   em_max_iter (-1),
   forgive (0),
   em_min_inc (.001)
@@ -105,7 +106,6 @@ Loge ECFG_branch_state_counts_map::do_EM (double resolution, double tmax, double
   PHYLIP_tree best_tree;
 
   // get CYK matrix & trace
-  const int max_subseq_len = -1;   // unlimit subsequence lengths
   ECFG_auto_envelope env (stock, ecfg, max_subseq_len);  // create fold envelope
 
   Aligned_score_profile asp;
@@ -299,7 +299,7 @@ double ECFG_bell_funcs::bell_max()
   return find_max();
 }
 
-Loge ECFG_EM_tree_alignment_database::optimise_branch_lengths_by_ECFG_EM (ECFG_scores& ecfg, double prior_param, int em_max_iter, int forgive, double em_min_inc, double resolution, double tmax, double tmin)
+Loge ECFG_EM_tree_alignment_database::optimise_branch_lengths_by_ECFG_EM (ECFG_scores& ecfg, double prior_param, int em_max_iter, int forgive, double em_min_inc, double resolution, double tmax, double tmin, int max_subseq_len)
 {
   CTAG(7,TREE_EM) << "Optimizing branch lengths of all trees in alignment database, using EM\n";
 
@@ -310,7 +310,7 @@ Loge ECFG_EM_tree_alignment_database::optimise_branch_lengths_by_ECFG_EM (ECFG_s
   list<Stockholm>::iterator stock_iter = stock_db->align.begin();
   for_contents (list<Tree_alignment>, tree_align_list, tree_align)
     {
-      ECFG_branch_state_counts_map tree_counts (ecfg, *stock_iter, *tree_align, prior_param);
+      ECFG_branch_state_counts_map tree_counts (ecfg, *stock_iter, *tree_align, prior_param, max_subseq_len);
       tree_counts.em_max_iter = em_max_iter;
       tree_counts.forgive = forgive;
       tree_counts.em_min_inc = em_min_inc;

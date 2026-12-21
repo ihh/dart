@@ -375,7 +375,7 @@ void ECFG_main::estimate_trees (SExpr* grammar_alphabet_sexpr, Sequence_database
 	  align_db.optimise_branch_lengths_by_EM (nj_hsm, 0., em_max_iter, em_forgive, em_min_inc, BRANCH_LENGTH_RES, BRANCH_LENGTH_MAX, min_branch_len);
 	}
       else
-	align_db.optimise_branch_lengths_by_ECFG_EM (*tree_estimation_grammar, 0., em_max_iter, em_forgive, em_min_inc, BRANCH_LENGTH_RES, BRANCH_LENGTH_MAX, min_branch_len);
+	align_db.optimise_branch_lengths_by_ECFG_EM (*tree_estimation_grammar, 0., em_max_iter, em_forgive, em_min_inc, BRANCH_LENGTH_RES, BRANCH_LENGTH_MAX, min_branch_len, max_subseq_len);
       // copy trees to Stockholm database (do this every time trees are changed)
       copy_trees_to_stock_db();
     }
@@ -384,7 +384,7 @@ void ECFG_main::estimate_trees (SExpr* grammar_alphabet_sexpr, Sequence_database
   if (attach_rows && unattached_rows())
     {
       CTAG(6,XRATE) << "Placing unattached alignment rows on trees\n";
-      align_db.attach_rows (*tree_estimation_grammar, 0., BRANCH_LENGTH_RES, BRANCH_LENGTH_MAX, min_branch_len);
+      align_db.attach_rows (*tree_estimation_grammar, 0., BRANCH_LENGTH_RES, BRANCH_LENGTH_MAX, min_branch_len, max_subseq_len);
       // copy trees to Stockholm database (do this every time trees are changed)
       copy_trees_to_stock_db();
     }

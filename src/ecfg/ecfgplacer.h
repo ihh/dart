@@ -23,9 +23,10 @@ struct ECFG_placer
   Tree_alignment& tree_align;  // this must be constructed from stock
   vector<int> unattached_rows;
   double prior_param;  // P(branch_length=t) = exp(-prior_param*t)
+  int max_subseq_len;  // maximum infix subsequence length for the CYK parse (-1 = unlimited)
 
   // constructor
-  ECFG_placer (ECFG_scores& ecfg, Stockholm& stock, Tree_alignment& tree_align, double prior_param = 0.);
+  ECFG_placer (ECFG_scores& ecfg, Stockholm& stock, Tree_alignment& tree_align, double prior_param = 0., int max_subseq_len = -1);
 
   // method to attach unattached alignment rows to the tree
   void attach (double tres = .01, double tmax = DART_MAX_BRANCH_LENGTH, double tmin = 0.);
@@ -53,7 +54,8 @@ struct ECFG_attachable_tree_alignment_database : ECFG_EM_tree_alignment_database
 
   // method to attach all unattached rows
   void attach_rows (ECFG_scores& ecfg, double prior_param = 0.,
-		    double time_resolution = TINY, double time_max = DART_MAX_BRANCH_LENGTH, double time_min = 0.);
+		    double time_resolution = TINY, double time_max = DART_MAX_BRANCH_LENGTH, double time_min = 0.,
+		    int max_subseq_len = -1);
 };
 
 
