@@ -40,9 +40,11 @@ Further easy wins are listed in [Other analyses](#other-analyses).
   to a linear genome view, mapping alignment columns to genome coordinates
   through a reference row. It targets JBrowse 4.3 and is tested end to end in
   JBrowse Web.
-- **Grammars** for the analyses below, in `grammars/` (see
-  [doc/grammars.md](../doc/grammars.md)), with known defects noted where
-  they matter.
+- **Grammars** for the analyses below, in `grammars/analyses/` (templates
+  whose `&define`s an analysis fills in), validated by simulating
+  alignments from them and scoring what they recover
+  ([doc/grammars.md](../doc/grammars.md#analysis-grammars)); the older
+  grammars are in `grammars/`, with known defects noted where they matter.
 
 ## Architecture
 
@@ -123,27 +125,102 @@ genome view and a summary panel.
 
 ### Alignment sources
 
-An analysis runs on an alignment of the region shown in the genome view:
+Every analysis needs a column alignment of the region shown, with a row
+for the reference genome, and a tree with branch lengths. Today the xrate
+plugin gets them only from the user:
 
-1. **A Stockholm file**, URL or pasted text, with a reference row whose
-   sequence is the genome's (as today). Row names of the form
-   `NAME/START-END` give the reference's coordinates.
-2. **A multiple-alignment track** from
-   [jbrowse-plugin-mafviewer](https://github.com/GMOD/jbrowse-plugin-mafviewer)
-   (`BigMafAdapter`, `MafTabixAdapter`, `BgzipTaffyAdapter`). That plugin's
-   `MafGetSequences` RPC method returns a region of such a track as an
-   aligned FASTA, one row per species, in reference coordinates (optionally
-   with the insertions relative to the reference); the tree comes from the
-   adapter's `nhLocation` (a Newick file) or is estimated. This makes
-   whole-genome alignments (such as UCSC's) a source for every analysis.
-3. **FASTA alignments**, converted to Stockholm.
+- the **xrate track** (`XrateAdapter`) reads a Stockholm alignment from a
+  URL (`alignmentLocation`) or from its configuration (`alignment`); the
+  tree is the alignment's `#=GF NH` line, or is estimated if the track's
+  `args` include `-nj`. `referenceRow`, `refName`, `start` and `reverse`
+  (or row names of the form `NAME/START-END`) map the reference row to the
+  genome;
+- the **analysis view** takes a pasted or opened Stockholm or aligned FASTA
+  file, and the same reference settings; if the alignment has no tree,
+  `run.withTree` estimates one with xrate (`-nj -obl`: neighbor-joining,
+  then branch lengths by EM), once, and reuses it for every window.
 
-The core (`src/core/`) converts any of these to Stockholm, keeps the mapping from
-alignment columns to reference coordinates (columns where the reference has
-a gap map to no position), and handles the reverse strand (reverse
-complement, mapped back). If there is no tree, the analysis estimates one by
-neighbor-joining with branch-length optimization (`-e` with a simple model),
-once per alignment, and reuses it for every window.
+The core (`src/core/`) keeps the mapping from alignment columns to
+reference coordinates (columns where the reference has a gap map to no
+position) and handles the reverse strand. Gaps are missing data to xrate's
+substitution models, so an alignment anchored on the reference, with the
+insertions relative to the reference left out, loses nothing that an
+annotation of reference positions uses.
+
+#### Other plugins that hold alignments and trees
+
+- **[jbrowse-plugin-msaview](https://github.com/GMOD/jbrowse-plugin-msaview)**
+  shows protein alignments and trees in their own view, linked to a
+  transcript in the genome view (a column lights up its codon). From a
+  gene, it finds homologs (NCBI orthologs, PANTHER, UniRef clusters, or a
+  phmmer or BLAST search at the EBI) and aligns them, at the EBI (Clustal
+  Omega, MUSCLE, Kalign or MAFFT, which also return a guide tree) or in the
+  browser (each sequence aligned pairwise to the query with BLOSUM62, and
+  the pairs merged on the query); it also opens FASTA, Stockholm or Clustal
+  files and Newick trees, and shows values per column (`columnTracks`).
+  Other plugins can launch it through an extension point.
+- **[jbrowse-plugin-mafviewer](https://github.com/GMOD/jbrowse-plugin-mafviewer)**
+  shows whole-genome alignments (`BigMafAdapter`, `MafTabixAdapter`,
+  `BgzipTaffyAdapter`) as tracks in reference coordinates, with a Newick
+  tree (`nhLocation`) drawn beside the rows. Its `MafGetSequences` RPC
+  method returns a region as an aligned FASTA, one row per species.
+
+msaview is built around proteins; mafviewer around alignments made
+elsewhere. Neither builds a nucleotide alignment, and a protein alignment
+is the wrong thing for a viral genome or for dN/dS, which need nucleotide
+alignments whose gaps fall in whole codons inside genes.
+
+#### Sources to add
+
+An `AlignmentSource` extension point in the xrate plugin: given the region,
+the reference sequence and the gene annotations shown in the view, a
+source returns a reference-anchored alignment (Stockholm, or aligned
+FASTA), optionally a tree (Newick), and its provenance (for the cache key
+and the track metadata). Stockholm and Newick are the interchange formats,
+so any tool, in the browser or remote, can be a source. In order of value
+for the effort:
+
+1. **Files** (as today), plus **mafviewer tracks**: a region of a MAF,
+   BigMaf or TAF track through `MafGetSequences`, with the track's tree.
+   Whole-genome alignments (UCSC's, Cactus) then work with every analysis,
+   with no aligning in the browser.
+2. **Viral genomes, codon-aware.** Sequences come from a FASTA file or a
+   database (NCBI Virus through the Datasets API; LAPIS for Loculus and
+   Pathoplexus, which also serves sequences already aligned by Nextclade).
+   Each is aligned to the reference, using the gene annotation:
+   - [Nextclade](https://github.com/nextstrain/nextclade)'s aligner does
+     this already: a banded affine alignment to the reference whose
+     gap-open penalty is lower at codon boundaries inside genes and higher
+     out of frame, with gaps pushed outside genes, so that coding regions
+     keep their frame. Insertions are left out (and reported), so the
+     result is reference-anchored. Nextclade is Rust, and runs as
+     WebAssembly in Nextclade Web, but it is not published as a library:
+     the source would build its wasm package from the Nextclade
+     repository, with a "dataset" made on the fly from the genome's
+     sequence and GFF3 annotation (Nextclade 3 reads GFF3). Where a
+     Nextclade dataset exists for the virus, its reference tree also gives
+     a placement for each sequence.
+   - Alternatives: translate each CDS, align the proteins (Kalign, or
+     msaview's aligner) and thread the codons back (as PAL2NAL does), with
+     the non-coding parts aligned as nucleotides; or compile
+     [VIRULIGN](https://doi.org/10.1093/bioinformatics/btz128), a C++
+     codon-correct aligner for viruses, to wasm.
+3. **Trees**: neighbor-joining by xrate (as today) is quick but crude;
+   FastTree (compiled to WebAssembly by the biowasm project and used by
+   ViralWasm) gives maximum-likelihood trees for thousands of sequences;
+   xrate can then fit branch lengths under the analysis's own model.
+4. **Genes, by way of msaview**: send a gene's homologs, found and aligned
+   by msaview, to an xrate analysis (with the coding sequences fetched
+   for codon models, the protein alignment threading the codons), and show
+   per-column xrate results (rates, ω, conservation) as msaview
+   `columnTracks`.
+
+Tools compiled with [biowasm](https://github.com/biowasm/biowasm) run in a
+web worker through Aioli, with a shared virtual file system; packaging the
+xrate WebAssembly as an Aioli module would let it share files with
+minimap2, Kalign or FastTree in one worker without copying. The windows,
+priorities and saved results (below) apply to the alignment and tree steps
+as to xrate's runs: their results are keyed by a hash of their inputs.
 
 ### From xrate output to tracks
 
@@ -292,69 +369,88 @@ needs, and what it shows. All work on DNA or RNA alignments unless stated.
 the neutral rate?*
 
 - **Model**: a phylo-HMM in the manner of PhastCons, extended with faster
-  classes. A neutral substitution model (HKY85) is first trained on the
-  whole alignment (or on a user-supplied set of neutral sites, such as
-  fourfold-degenerate sites); then a phylo-HMM whose states scale it by
-  rates ρ₁ < … < 1 < … < ρₖ (for example 0.1, 0.3, 1, 3) is trained for its
-  transition probabilities and ρs, and used to annotate.
-  `grammars/conservation_phylohmm.eg` has only classes slower than a trained
-  rate (0.1 to 1); the analysis generates its own grammar, with classes on
-  both sides of 1, from the trained neutral model.
-- **Outputs**: per-column posterior probability of the conserved and of the
-  accelerated classes (two wiggles), segments of the most likely class, and
-  each segment's log-odds score; the trained ρs in the summary.
-- **Needs**: a tree (estimated if absent). An HMM, so fast: xrate's
-  ten-state `conservation_phylohmm.eg` annotates 10,000 columns of 8
-  sequences, with posterior probabilities, in 10 seconds.
+  classes. A neutral substitution model
+  (`grammars/analyses/neutral-hky85.eg`, HKY85) is first trained on the
+  whole alignment (or on a set of neutral sites, such as fourfold-degenerate
+  sites); its parameters fill the `&define`s of
+  `grammars/analyses/conservation-acceleration.eg`, whose five classes scale
+  it by ρ = 0.1, 0.3, 1, 3 and 10. Training estimates the class frequencies
+  and the probability of staying in a class; the ρs are fixed.
+- **Outputs**: the posterior probability of the conserved and of the
+  accelerated classes and the posterior mean rate per column (wiggles
+  `Conserved`, `Accelerated`, `MeanRate`), and segments of the most likely
+  class (annotation row `RATE`).
+- **Needs**: a tree (estimated if absent). Fast: on 5,000 simulated columns
+  of 12 sequences, training and annotating take 3.7 s, annotating alone
+  1.4 s; the class is right for 95% of columns, and the `Conserved` and
+  `Accelerated` tracks separate the classes with an AUC of 0.997 and 0.999
+  ([doc/grammars.md](../doc/grammars.md#analysis-grammars) has the
+  validation).
 
 ### Lineage-specific acceleration
 
 *On which branch of the tree did a region's rate change?*
 
 - **Model**: a phylo-HMM in the manner of DLESS
-  (`grammars/rescaled_branch_phylohmm.eg`): a regular state, and for each
-  branch a state in which that branch's rate is rescaled, using hybrid
-  chains that select a different rate on one branch. The grammar is
-  generated from the alignment's tree (it uses tree macros). The analysis
-  fixes the grammar's defect first: the probability of starting in a
-  branch state is written 1 + 1/*B* (more than 1) instead of 1/(1 + *B*).
-- **Variants**: rescaling a whole clade (the `:NODE` annotation) instead of a
-  branch; faster only, slower only, or both.
-- **Outputs**: for each branch, the posterior probability of rescaling
-  (one wiggle per branch, grouped in a track list), segments labelled with
-  the branch, and the trained rates; a tree diagram in the summary with
-  branches colored by how much of the region they explain.
-- **Needs**: a tree. 2*B* + 1 states, so time grows with the number of
-  branches; fine for tens of species.
+  (`grammars/analyses/lineage-acceleration.eg`): a conserved state, a
+  neutral state, and for each named branch a state in which that branch is
+  accelerated and the others conserved (*B* + 2 states for *B* branches),
+  using hybrid chains that select a different rate on one branch. The three
+  rates are trained along with the state frequencies, as the neutral model
+  trained on a whole alignment is biased by its conserved columns. (The
+  older `grammars/rescaled_branch_phylohmm.eg`, whose transition
+  probabilities were wrong, has been fixed.)
+- **Variants**: accelerating a whole clade (`SELECT` set to `:`) instead
+  of a branch.
+- **Outputs**: for each branch, the posterior probability of its
+  acceleration (wiggle `ACC_NODE`, grouped in a track list) and its
+  segments (annotation row `ACC_NODE`); the overall `Conserved` and
+  `Accelerated` tracks; the trained rates; later, a tree diagram in the
+  summary with branches colored by how much of the region they explain.
+- **Needs**: a tree with named nodes. Time grows with the number of
+  branches: 5,000 columns and 22 branches take 20 s to train and annotate.
+  On simulated data the state is right for 88% of columns, and 78% of the
+  accelerated columns are called on the right branch; acceleration on the
+  shortest branches (length 0.02 to 0.03) is missed.
 
 ### dN/dS
 
 *Is a coding sequence under purifying or positive selection, overall and
 codon by codon?*
 
-- **Global ω**: the Nielsen–Yang (M0) codon model, trained twice, with ω
-  free and with ω = 1. The summary gives ω, κ, both log-likelihoods, and the
-  likelihood-ratio test (χ², one degree of freedom). The analysis uses its
-  own grammar, in which ω multiplies the rates of **nonsynonymous** changes.
-  The library function `xrate-NY-grammar` and `grammars/ny_phylohmm.eg` put
-  ω on synonymous changes instead (so their ω is the reciprocal of dN/dS);
-  see [Decisions](#decisions-and-open-questions).
-- **ω along the gene**: a codon phylo-HMM with ω classes (for example 0.05,
-  0.2, 0.5, 1, 2, 5), like `ny_phylohmm.eg` but with the conventional ω. It
-  shows the posterior mean ω for each codon (a wiggle), the posterior
-  probability that ω > 1 (positive selection), and segments of the most
-  likely class.
+- **Global ω**: the Nielsen–Yang (M0) codon model
+  (`grammars/analyses/dnds-m0.eg`), with a synonymous rate Rs and a
+  nonsynonymous rate Rn, so that ω = Rn/Rs is the conventional dN/dS, and
+  κ. The codon frequencies are fixed at F3x4 (or F61) frequencies counted
+  in the alignment (`xrate-codon-frequencies`), as training them distorted
+  the test. The null model (ω = 1) is trained first, then the full model
+  from its Rs and κ; the summary gives ω, κ, both log-likelihoods and the
+  likelihood-ratio test (χ², one degree of freedom). The older
+  `xrate-NY-grammar` and `grammars/ny_phylohmm.eg` put ω on synonymous
+  changes (their ω is the reciprocal of dN/dS); see
+  [Decisions](#decisions-and-open-questions).
+- **ω along the gene**: a codon phylo-HMM with six fixed ω classes (0.05,
+  0.2, 0.5, 1, 2, 5) using M0's Rs and κ
+  (`grammars/analyses/dnds-classes.eg`). It shows the posterior mean ω for
+  each codon (wiggle `MeanOmega`), the posterior probability that ω > 1
+  (`Positive`), and segments of the most likely class (annotation row
+  `OMEGA`).
 - **Branch ω** (later): ω on chosen branches through hybrid chains, tested
   against a single ω.
-- **Needs**: an in-frame alignment of a coding sequence. The analysis takes
-  the CDS from an annotation track (start, end, strand, phase), extracts its
-  columns from the alignment, and checks the frame (no frameshifting gaps,
-  no internal stop codons in the reference). Version 1 handles single-exon
-  CDSs (prokaryotes, viruses, or a selected exon in frame); spliced CDSs
-  need their exons' columns concatenated, which the MAF source makes
-  possible later.
-- Codon models have 61 states, but a gene of a few hundred codons still
-  takes well under a second (300 codons of 8 sequences: 0.3 s).
+- **Needs**: a **codon-aware** alignment of a coding sequence (gaps in
+  whole codons, in frame; see [Alignment sources](#alignment-sources)).
+  The analysis takes the CDS from an annotation track (start, end, strand,
+  phase), extracts its columns from the alignment, and checks the frame (no
+  frameshifting gaps, no internal stop codons in the reference; other stop
+  codons become gaps). Version 1 handles single-exon CDSs (prokaryotes,
+  viruses, or a selected exon in frame); spliced CDSs need their exons'
+  columns concatenated.
+- **Time**: codon models are slow to train. For 500 codons of 12
+  sequences, M0 takes about 30 s for each of the null and the full model
+  (it needs `-mi 1e-5` to converge); annotating 1,000 codons with the ω
+  classes takes 7 s. On simulated genes, ω was estimated as 0.20, 1.01 and
+  2.16 for true values 0.2, 1 and 2, and the class of 97% of codons was
+  right.
 
 ### RNA structure prediction
 
@@ -500,7 +596,9 @@ deployments have; separate workers do not).
    (Pfold) as the first windowed analysis.
 6. **XDecoder**: the outputs above, training, validation on viral
    alignments.
-7. **MAF alignment tracks** as a source; spliced CDSs for dN/dS.
+7. **Alignment sources**: the extension point, MAF tracks through
+   mafviewer, then a codon-aware aligner for viral genomes and a tree
+   builder; spliced CDSs for dN/dS; msaview interoperation.
 
 ## Decisions and open questions
 
@@ -534,4 +632,10 @@ Open questions:
    when it is released?
 5. **Neutral models** for the conservation analyses: train on the region
    itself (simple, but conserved regions bias it), or load a model trained
-   elsewhere (as PhastCons does)?
+   elsewhere (as PhastCons does)? The lineage analysis works around the
+   bias by training its rates.
+6. **Where alignments come from** ([Alignment sources](#alignment-sources)):
+   which sources to build first, and, for viral genomes, whether to build
+   Nextclade's aligner as WebAssembly (codon-aware, reference-anchored, but
+   a build from its repository) or to thread codons through a protein
+   aligner that already runs in the browser.
