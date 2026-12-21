@@ -1,0 +1,16 @@
+# xrate documentation
+
+- [Tutorial](tutorial.md): building models step by step, from Jukes-Cantor
+  to a gamma-distributed rate-class phylo-HMM
+- [The xrate program](xrate.md): what it does, its options, common tasks
+- [Grammar format](grammar-format.md): the grammar language
+- [Macros](macros.md) in grammar files
+- [Scheme](XrateScheme.md) in grammar files
+- [Grammar catalogue](grammars.md): the grammars in `grammars/`
+- [File formats](formats.md): Stockholm, Newick, GFF, wiggle
+- [Scripts](scripts.md): the Perl and Python scripts in `perl/` and `python/`
+- [WebAssembly](WebAssembly.md): xrate in Node.js and web browsers; see also
+  the [web page](../web/README.md) and the [JBrowse plugin](../jbrowse/README.md)
+
+The repository's [README](../README.md) describes how to build xrate, and
+[tests/README.md](../tests/README.md) the tests.

@@ -1,5 +1,14 @@
-This directory contains grammars for xrate.
+This directory contains example phylo-grammars for xrate (.eg files),
+grammars from published papers (in subdirectories), and the templates and
+scripts that generate some of them (generators/).
 
-File format documentation:
+To use a grammar:
 
-http://biowiki.org/XrateFormat
+    xrate -g grammars/hky85.eg alignment.stk
+
+The catalogue of these grammars, with what each one models, how to use it,
+and which ones do not load with the current xrate, is in
+
+    ../doc/grammars.md
+
+The grammar file format is described in ../doc/grammar-format.md.

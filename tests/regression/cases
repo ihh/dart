@@ -8,7 +8,7 @@
 # Annotation with the built-in presets
 preset-rev               | -p rev tests/data/tree.stk
 preset-codon             | -p codon tests/data/tree.stk
-preset-aa-ancestors      | -p aa -ar data/xrate/Lysine.stock
+preset-aa-ancestors      | -p aa -ar python/XGram/data/pf00017_withtree.stk
 preset-dinuc-score       | -p dinuc -s tests/data/small.stk
 preset-irrev-train       | -p irrev -t $OUT/trained.eg -noa tests/data/tree.stk
 

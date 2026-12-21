@@ -1,0 +1,436 @@
+# STOCKHOLM 1.0
+#=GF SC_max_null_grammar                    -15281.2
+#=GF NH                                     (SPK1_DUGTI/100-184:0.0087448721,(SPT6_YEAST/1258-1339:2.4886840899,(ZAP70_MOUSE/10-87:0.0253337411,(KSYK_HUMAN/15-92:0.0404338776,(ZAP70_HUMAN/163-239:0.0413827772,(TEC_MOUSE/246-329:0.2114902723,(P85B_BOVIN/326-401:0.1342384763,(MATK_HUMAN/122-196:0.1463366983,(VAV_MOUSE/671-745:0.2592798553,(BTKL_DROME/410-488:0.2303170005,(FPS_DROME/960-1032:0.3342075920,(FPS_FUJSV/511-581:0.0619879452,(FES_MOUSE/458-528:0.0306242392,(SHC1_HUMAN/488-559:0.0424662129,(BTK_HUMAN/280-361:0.1652337604,(PLCG2_RAT/646-720:0.3893237983,(PLCG1_RAT/668-741:0.0124295716,(P85A_HUMAN/624-698:0.0570387905,(P85B_BOVIN/618-692:0.0139163968,(RASA1_HUMAN/351-426:0.1877283208,(CRKL_HUMAN/14-88:0.2609891819,(PTN6_MOUSE/110-194:0.0462254497,(RASA1_HUMAN/181-256:0.0208244926,(KIN31_CAEEL/20-101:0.3668508322,(ITK_HUMAN/239-323:0.1528543958,(TXK_HUMAN/150-231:0.1164768457,(FER_HUMAN/460-531:0.1827278831,(CSK_CHICK/82-156:0.0253610909,(KSYK_PIG/163-238:0.1003305678,(PLCG1_RAT/550-639:0.0144701624,(PLCG2_HUMAN/532-617:0.0135791171,(GRB2_CHICK/60-135:0.0111370520,(NCK1_HUMAN/282-356:0.4974374128,(SEM5_CAEEL/60-136:0.1738933515,(DRK_DROME/60-134:0.0424126234,(ABL2_HUMAN/173-248:0.1209194108,(ABL1_CAEEL/194-269:0.0275822127,(SRC64_DROME/162-244:0.2904451986,(SRK4_SPOLA/122-199:0.0411027008,(SRK1_SPOLA/122-199:0.0376148576,(SRC_RSVP/147-229:0.2248380653,(STK_HYDAT/126-203:0.1439923881,(FRK_HUMAN/116-193:0.2216723773,(YES_XIPHE/158-240:0.1527014646,(HCK_MOUSE/141-223:0.0835778226,(LYN_MOUSE/128-210:0.1285299469,(FGR_HUMAN/144-226:0.1532954881,(LCK_CHICK/125-207:0.0871048226,(LCK_MOUSE/126-208:0.0321357369,(BLK_MOUSE/117-198:0.0119647489,(PTN6_MOUSE/4-79:0.0819818935,(CSW_DROME/6-81:0.1161308998,(PTN11_MOUSE/6-81:0.0682325464,(CSW_DROME/111-186:0.0077335455,(STAT3_MOUSE/584-674:0.0310279581,(STAT4_MOUSE/570-646:0.4037557517,(STAT6_HUMAN/537-616:0.4195411411,STA5A_SHEEP/589-670:0.6428246497)node_58:0.3955962364)node_59:0.5666322966)node_60:1.8319803449)node_61:0.5334462017)node_62:0.0269675043)node_63:0.0958793436)node_64:1.0690916362)node_65:0.2158405944)node_66:0.0791571740)node_67:0.1293861746)node_68:0.0832787104)node_69:0.0808494454)node_70:0.1048852713)node_71:0.1770296910)node_72:0.2437994298)node_73:0.0846520935)node_74:0.4900653117)node_75:0.2479982848)node_76:0.2009402068)node_77:0.8696866458)node_78:0.2055207616)node_79:0.7553755751)node_80:0.1233688142)node_81:0.1004107953)node_82:0.1538538592)node_83:1.0161901647)node_84:0.2977605693)node_85:0.6077039548)node_86:0.4336869682)node_87:0.4949038956)node_88:0.4294496428)node_89:0.2195377859)node_90:0.5575745010)node_91:0.5972650112)node_92:0.8968151726)node_93:0.5268174168)node_94:0.3934855204)node_95:1.4238992303)node_96:0.0696502220)node_97:1.2577478816)node_98:0.1001049054)node_99:0.6354595338)node_100:0.6629699645)node_101:1.1732825693)node_102:0.0480661429)node_103:0.1889453887)node_104:0.5510386219)node_105:0.5636666317)node_106:0.7201756033)node_107:0.6697965644)node_108:0.8443427565)node_109:0.5041248827)node_110:1.0818777232)node_111:0.1804018221)node_112:2.3570308923)node_113:0.0111064745)root;
+#=GF SC_max_aa                              -17713.3 bits
+#=GF SC_sum_aa                              -17713.3 bits
+#=GS ZAP70_MOUSE/10-87 AC                   P43404
+#=GS KSYK_HUMAN/15-92 AC                    P43405
+#=GS KSYK_HUMAN/15-92 DR                    PDB; 1a81 A;92 
+#=GS ZAP70_HUMAN/163-239 AC                 P43403
+#=GS ZAP70_HUMAN/163-239 DR                 PDB; 1m61 A;239 
+#=GS KSYK_PIG/163-238 AC                    Q00655
+#=GS MATK_HUMAN/122-196 AC                  P42679
+#=GS MATK_HUMAN/122-196 DR                  PDB; 1jwo A;196 
+#=GS CSK_CHICK/82-156 AC                    P41239
+#=GS CRKL_HUMAN/14-88 AC                    P46109
+#=GS STK_HYDAT/126-203 AC                   P17713
+#=GS SRK4_SPOLA/122-199 AC                  P42690
+#=GS SRK1_SPOLA/122-199 AC                  P42686
+#=GS FRK_HUMAN/116-193 AC                   P42685
+#=GS LYN_MOUSE/128-210 AC                   P25911
+#=GS BLK_MOUSE/117-198 AC                   P16277
+#=GS BLK_MOUSE/117-198 DR                   PDB; 1blk ;95 
+#=GS LCK_MOUSE/126-208 AC                   P06240
+#=GS LCK_CHICK/125-207 AC                   P42683
+#=GS HCK_MOUSE/141-223 AC                   P08103
+#=GS FGR_HUMAN/144-226 AC                   P09769
+#=GS YES_XIPHE/158-240 AC                   P27447
+#=GS SRC_RSVP/147-229 AC                    P00526
+#=GS SRC64_DROME/162-244 AC                 P00528
+#=GS SEM5_CAEEL/60-136 AC                   P29355
+#=GS GRB2_CHICK/60-135 AC                   Q07883
+#=GS DRK_DROME/60-134 AC                    Q08012
+#=GS NCK1_HUMAN/282-356 AC                  P16333
+#=GS P85B_BOVIN/618-692 AC                  P23726
+#=GS P85A_HUMAN/624-698 AC                  P27986
+#=GS P85A_HUMAN/624-698 DR                  PDB; 1pic A;86 
+#=GS ABL2_HUMAN/173-248 AC                  P42684
+#=GS ABL1_CAEEL/194-269 AC                  P03949
+#=GS SHC1_HUMAN/488-559 AC                  P29353
+#=GS SHC1_HUMAN/488-559 DR                  PDB; 1mil ;80 
+#=GS PLCG1_RAT/550-639 AC                   P10686
+#=GS PLCG2_HUMAN/532-617 AC                 P16885
+#=GS RASA1_HUMAN/181-256 AC                 P20936
+#=GS PTN11_MOUSE/6-81 AC                    P35235
+#=GS PTN11_MOUSE/6-81 DR                    PDB; 1ayc A;81 
+#=GS CSW_DROME/6-81 AC                      P29349
+#=GS PTN6_MOUSE/4-79 AC                     P29351
+#=GS CSW_DROME/111-186 AC                   P29349
+#=GS PTN6_MOUSE/110-194 AC                  P29351
+#=GS PLCG2_RAT/646-720 AC                   P24135
+#=GS PLCG1_RAT/668-741 AC                   P10686
+#=GS KIN31_CAEEL/20-101 AC                  P34265
+#=GS FPS_FUJSV/511-581 AC                   P00530
+#=GS FES_MOUSE/458-528 AC                   P16879
+#=GS FER_HUMAN/460-531 AC                   P16591
+#=GS FPS_DROME/960-1032 AC                  P18106
+#=GS P85B_BOVIN/326-401 AC                  P23726
+#=GS TXK_HUMAN/150-231 AC                   P42681
+#=GS TEC_MOUSE/246-329 AC                   P24604
+#=GS BTK_HUMAN/280-361 AC                   Q06187
+#=GS ITK_HUMAN/239-323 AC                   Q08881
+#=GS BTKL_DROME/410-488 AC                  P08630
+#=GS RASA1_HUMAN/351-426 AC                 P20936
+#=GS VAV_MOUSE/671-745 AC                   P27870
+#=GS SPK1_DUGTI/100-184 AC                  P42687
+#=GS STAT6_HUMAN/537-616 AC                 P42226
+#=GS STA5A_SHEEP/589-670 AC                 P42231
+#=GS STAT4_MOUSE/570-646 AC                 P42228
+#=GS STAT3_MOUSE/584-674 AC                 P42227
+#=GS STAT3_MOUSE/584-674 DR                 PDB; 1bg1 A;674 
+#=GS SPT6_YEAST/1258-1339 AC                P23615
+ZAP70_MOUSE/10-87                           FFYGSISR-----AEAEEHLKLA----GMADGLFLLRQCLR-SLGG---YVLSLVHDV---------RFHHFPIERQLNG-------TYAIAGGKA--HCGPAELCQFY
+#=GR ZAP70_MOUSE/10-87 ancrec_CYK_MAP       ffygsisr-----aeaeehlkla----gmadglfllrqclr-slgg---yvlslvhdv---------rfhhfpierqlng-------tyaiaggka--hcgpaelcqfy
+#=GR ZAP70_MOUSE/10-87 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---+++++++++---------+++++++++++++-------+++++++++--+++++++++++
+KSYK_HUMAN/15-92                            FFFGNITR-----EEAEDYLVQG----GMSDGLYLLRQSRN-YLGG---FALSVAHGR---------KAHHYTIERELNG-------TYAIAGGRT--HASPADLCHYH
+#=GR KSYK_HUMAN/15-92 SA                    10000000.....0201310053....30350000002010.2250...000000334.........5210010242973.......110059354..06302400620
+#=GR KSYK_HUMAN/15-92 SS                    TEESSCCH.....HHHHHHHHTT....TCCTTEEEEEECSS.STTC...EEEEEECSS.........SEEEEEEEECTTS.......CEEETTSCC..BSSHHHHHHHH
+#=GR KSYK_HUMAN/15-92 ancrec_CYK_MAP        fffgnitr-----eeaedylvqg----gmsdglyllrqsrn-ylgg---falsvahgr---------kahhytierelng-------tyaiaggrt--haspadlchyh
+#=GR KSYK_HUMAN/15-92 ancrec_CYK_MAP_PP     ++++++++-----++++++++++----++++++++++++++-++++---+++++++++---------+++++++++++++-------+++++++++--+++++++++++
+ZAP70_HUMAN/163-239                         WYHSSLTR-----EEAERKLYSG----AQTDGKFLLRPRKE--QGT---YALSLIYGK---------TVYHYLISQDKAG-------KYCIPEGTK--FDTLWQLVEYL
+#=GR ZAP70_HUMAN/163-239 SA                 00057255.....4501540276....63430000003396..910...100000346.........4031240332941.......011076312..00101000000
+#=GR ZAP70_HUMAN/163-239 SS                 TBCSSCCH.....HHHHHHHHTT....TCCTTCEEEEECSS..TTE...EEEEEEETT.........EEEEEEEEECTTS.......CEECTTCCB..BSCHHHHHHHH
+#=GR ZAP70_HUMAN/163-239 ancrec_CYK_MAP     wyhssltr-----eeaerklysg----aqtdgkfllrprke--qgt---yalsliygk---------tvyhylisqdkag-------kycipegtk--fdtlwqlveyl
+#=GR ZAP70_HUMAN/163-239 ancrec_CYK_MAP_PP  ++++++++-----++++++++++----++++++++++++++--+++---+++++++++---------+++++++++++++-------+++++++++--+++++++++++
+KSYK_PIG/163-238                            WFHGKISR-----DESEQIVLIG----SKTNGKFLIRARDN---GS---YALGLLHEG---------KVLHYRIDKDKTG-------KLSIPGGKN--FDTLWQLVEHY
+#=GR KSYK_PIG/163-238 ancrec_CYK_MAP        wfhgkisr-----deseqivlig----sktngkflirardn---gs---yalgllheg---------kvlhyridkdktg-------klsipggkn--fdtlwqlvehy
+#=GR KSYK_PIG/163-238 ancrec_CYK_MAP_PP     ++++++++-----++++++++++----++++++++++++++---++---+++++++++---------+++++++++++++-------+++++++++--+++++++++++
+MATK_HUMAN/122-196                          WFHGKISG-----QEAVQQLQP------PEDGLFLVRESAR-HPGD---YVLCVSFGR---------DVIHYRVLHRDG--------HLTIDEAVF--FCNLMDMVEHY
+#=GR MATK_HUMAN/122-196 SA                  01117131.....640474038......4350000013069.4851...100000458.........722423014592........002238634..18304400420
+#=GR MATK_HUMAN/122-196 SS                  TEEESCCH.....HHHHHHTCS......CCTTCEEEEECSS.STTC...EEEEEEETT.........EEEEEEEEESSS........EESSTTSCC..BSCHHHHHHHH
+#=GR MATK_HUMAN/122-196 ancrec_CYK_MAP      wfhgkisg-----qeavqqlqp------pedglflvresar-hpgd---yvlcvsfgr---------dvihyrvlhrdg--------hltideavf--fcnlmdmvehy
+#=GR MATK_HUMAN/122-196 ancrec_CYK_MAP_PP   ++++++++-----+++++++++------+++++++++++++-++++---+++++++++---------++++++++++++--------+++++++++--+++++++++++
+CSK_CHICK/82-156                            WFHGKITR-----EQAERLLYP------PETGLFLVRESTN-YPGD---YTLCVSCEG---------KVEHYRIIYSSSK--------LSIDEEVY--FENLMQLVEHY
+#=GR CSK_CHICK/82-156 ancrec_CYK_MAP        wfhgkitr-----eqaerllyp------petglflvrestn-ypgd---ytlcvsceg---------kvehyriiysssk--------lsideevy--fenlmqlvehy
+#=GR CSK_CHICK/82-156 ancrec_CYK_MAP_PP     ++++++++-----+++++++++------+++++++++++++-++++---+++++++++---------+++++++++++++--------++++++++--+++++++++++
+CRKL_HUMAN/14-88                            WYMGPVSR-----QEAQTRLQG------QRHGMFLVRDSST-CPGD---YVLSVSENS---------RVSHYIINSLPNR--------RFKIGDQE--FDHLPALLEFY
+#=GR CRKL_HUMAN/14-88 ancrec_CYK_MAP        wymgpvsr-----qeaqtrlqg------qrhgmflvrdsst-cpgd---yvlsvsens---------rvshyiinslpnr--------rfkigdqe--fdhlpallefy
+#=GR CRKL_HUMAN/14-88 ancrec_CYK_MAP_PP     ++++++++-----+++++++++------+++++++++++++-++++---+++++++++---------+++++++++++++--------++++++++--+++++++++++
+STK_HYDAT/126-203                           WYFGDVKR-----AEAEKRLMVR----GLPSGTFLIRKAET-AVGN---FSLSVRDGD---------SVKHYRVRKLDTG-------GYFITTRAP--FNSLYELVQHY
+#=GR STK_HYDAT/126-203 ancrec_CYK_MAP       wyfgdvkr-----aeaekrlmvr----glpsgtflirkaet-avgn---fslsvrdgd---------svkhyrvrkldtg-------gyfittrap--fnslyelvqhy
+#=GR STK_HYDAT/126-203 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---+++++++++---------+++++++++++++-------+++++++++--+++++++++++
+SRK4_SPOLA/122-199                          WFFGQVKR-----VDAEKQLMMP----FNNLGSFLIRDSDT-TPGD---FSLSVRDID---------RVRHYRIKKLENG-------TYFVTRRLT--FQSIQELVAYY
+#=GR SRK4_SPOLA/122-199 ancrec_CYK_MAP      wffgqvkr-----vdaekqlmmp----fnnlgsflirdsdt-tpgd---fslsvrdid---------rvrhyrikkleng-------tyfvtrrlt--fqsiqelvayy
+#=GR SRK4_SPOLA/122-199 ancrec_CYK_MAP_PP   ++++++++-----++++++++++----++++++++++++++-++++---+++++++++---------+++++++++++++-------+++++++++--+++++++++++
+SRK1_SPOLA/122-199                          WFLGKIKR-----VEAEKMLNQS----FNQVGSFLIRDSET-TPGD---FSLSVKDQD---------RVRHYRVRRLEDG-------SLFVTRRST--FQILHELVDHY
+#=GR SRK1_SPOLA/122-199 ancrec_CYK_MAP      wflgkikr-----veaekmlnqs----fnqvgsflirdset-tpgd---fslsvkdqd---------rvrhyrvrrledg-------slfvtrrst--fqilhelvdhy
+#=GR SRK1_SPOLA/122-199 ancrec_CYK_MAP_PP   ++++++++-----++++++++++----++++++++++++++-++++---+++++++++---------+++++++++++++-------+++++++++--+++++++++++
+FRK_HUMAN/116-193                           WFFGAIGR-----SDAEKQLLYS----ENKTGSFLIRESES-QKGE---FSLSVLDGA---------VVKHYRIKRLDEG-------GFFLTRRRI--FSTLNEFVSHY
+#=GR FRK_HUMAN/116-193 ancrec_CYK_MAP       wffgaigr-----sdaekqllys----enktgsflireses-qkge---fslsvldga---------vvkhyrikrldeg-------gffltrrri--fstlnefvshy
+#=GR FRK_HUMAN/116-193 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---+++++++++---------+++++++++++++-------+++++++++--+++++++++++
+LYN_MOUSE/128-210                           WFFKDITR-----KDAERQLLAP----GNSAGAFLIRESET-LKGS---FSLSVRDYDP----MHGDVIKHYKIRSLDNG-------GYYISPRIT--FPCISDMIKHY
+#=GR LYN_MOUSE/128-210 ancrec_CYK_MAP       wffkditr-----kdaerqllap----gnsagaflireset-lkgs---fslsvrdydp----mhgdvikhykirsldng-------gyyisprit--fpcisdmikhy
+#=GR LYN_MOUSE/128-210 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---++++++++++----+++++++++++++++++-------+++++++++--+++++++++++
+BLK_MOUSE/117-198                           WFFRTISR-----KDAERQLLAP----MNKAGSFLIRESES-NKGA---FSLSVKDITT-----QGEVVKHYKIRSLDNG-------GYYISPRIT--FPTLQALVQHY
+#=GR BLK_MOUSE/117-198 SA                   14283246.....6201510419....61510000013277.3831...1200002539.....8544125250532982.......223127815..17305100630
+#=GR BLK_MOUSE/117-198 SS                   SCCCSCCH.....HHHHHHHTST....TCCTTCEEECECTT.CSSC...EEEEECECCT.....TCCECCCEEEEEETTT.......EEEEETTEE..ESSHHHHHHHC
+#=GR BLK_MOUSE/117-198 ancrec_CYK_MAP       wffrtisr-----kdaerqllap----mnkagsflireses-nkga---fslsvkditt-----qgevvkhykirsldng-------gyyisprit--fptlqalvqhy
+#=GR BLK_MOUSE/117-198 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---++++++++++-----++++++++++++++++-------+++++++++--+++++++++++
+LCK_MOUSE/126-208                           WFFKNLSR-----KDAERQLLAP----GNTHGSFLIRESES-TAGS---FSLSVRDFDQ----NQGEVVKHYKIRNLDNG-------GFYISPRIT--FPGLHDLVRHY
+#=GR LCK_MOUSE/126-208 ancrec_CYK_MAP       wffknlsr-----kdaerqllap----gnthgsflireses-tags---fslsvrdfdq----nqgevvkhykirnldng-------gfyisprit--fpglhdlvrhy
+#=GR LCK_MOUSE/126-208 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---++++++++++----+++++++++++++++++-------+++++++++--+++++++++++
+LCK_CHICK/125-207                           WFFKNLSR-----KNAEARLLAS----GNTHGSFLIRESET-SKGS---YSLSVRDFDQ----NQGETVKHYKIRNMDNG-------GYYISPRVT--FSSLHELVEYY
+#=GR LCK_CHICK/125-207 ancrec_CYK_MAP       wffknlsr-----knaearllas----gnthgsflireset-skgs---yslsvrdfdq----nqgetvkhykirnmdng-------gyyisprvt--fsslhelveyy
+#=GR LCK_CHICK/125-207 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---++++++++++----+++++++++++++++++-------+++++++++--+++++++++++
+HCK_MOUSE/141-223                           WFFKGISR-----KDAERHLLAP----GNMLGSFMIRDSET-TKGS---YSLSVRDFDP----QHGDTVKHYKIRTLDSG-------GFYISPRST--FSSLQELVLHY
+#=GR HCK_MOUSE/141-223 ancrec_CYK_MAP       wffkgisr-----kdaerhllap----gnmlgsfmirdset-tkgs---yslsvrdfdp----qhgdtvkhykirtldsg-------gfyisprst--fsslqelvlhy
+#=GR HCK_MOUSE/141-223 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---++++++++++----+++++++++++++++++-------+++++++++--+++++++++++
+FGR_HUMAN/144-226                           WYFGKIGR-----KDAERQLLSP----GNPQGAFLIRESET-TKGA---YSLSIRDWDQ----TRGDHVKHYKIRKLDMG-------GYYITTRVQ--FNSVQELVQHY
+#=GR FGR_HUMAN/144-226 ancrec_CYK_MAP       wyfgkigr-----kdaerqllsp----gnpqgaflireset-tkga---yslsirdwdq----trgdhvkhykirkldmg-------gyyittrvq--fnsvqelvqhy
+#=GR FGR_HUMAN/144-226 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---++++++++++----+++++++++++++++++-------+++++++++--+++++++++++
+YES_XIPHE/158-240                           WYFGKLSR-----KDTERLLLLP----GNERGTFLIRESET-TKGA---YSLSLRDWDE----TKGDNCKHYKIRKLDNG-------GYYITTRTQ--FMSLQMLVKHY
+#=GR YES_XIPHE/158-240 ancrec_CYK_MAP       wyfgklsr-----kdterllllp----gnergtflireset-tkga---yslslrdwde----tkgdnckhykirkldng-------gyyittrtq--fmslqmlvkhy
+#=GR YES_XIPHE/158-240 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---++++++++++----+++++++++++++++++-------+++++++++--+++++++++++
+SRC_RSVP/147-229                            WYFGKITR-----RESERLLLNP----ENPRGTFLVRKSET-AKGA---YCLSVSDFDN----AKGPNVKHYKIYKLYSG-------GFYITSRTQ--FGSLQQLVAYY
+#=GR SRC_RSVP/147-229 ancrec_CYK_MAP        wyfgkitr-----reserlllnp----enprgtflvrkset-akga---yclsvsdfdn----akgpnvkhykiyklysg-------gfyitsrtq--fgslqqlvayy
+#=GR SRC_RSVP/147-229 ancrec_CYK_MAP_PP     ++++++++-----++++++++++----++++++++++++++-++++---++++++++++----+++++++++++++++++-------+++++++++--+++++++++++
+SRC64_DROME/162-244                         WFFENVLR-----KEADKLLLAE----ENPRGTFLVRPSEH-NPNG---YSLSVKDWED----GRGYHVKHYRIKPLDNG-------GYYIATNQT--FPSLQALVMAY
+#=GR SRC64_DROME/162-244 ancrec_CYK_MAP     wffenvlr-----keadklllae----enprgtflvrpseh-npng---yslsvkdwed----grgyhvkhyrikpldng-------gyyiatnqt--fpslqalvmay
+#=GR SRC64_DROME/162-244 ancrec_CYK_MAP_PP  ++++++++-----++++++++++----++++++++++++++-++++---++++++++++----+++++++++++++++++-------+++++++++--+++++++++++
+SEM5_CAEEL/60-136                           WYLGKITR-----NDAEVLLKKP----TVRDGHFLVRQCES-SPGE---FSISVRFQD---------SVQHFKVLRDQNG--------KYYLWAVK--FNSLNELVAYH
+#=GR SEM5_CAEEL/60-136 ancrec_CYK_MAP       wylgkitr-----ndaevllkkp----tvrdghflvrqces-spge---fsisvrfqd---------svqhfkvlrdqng--------kyylwavk--fnslnelvayh
+#=GR SEM5_CAEEL/60-136 ancrec_CYK_MAP_PP    ++++++++-----++++++++++----++++++++++++++-++++---+++++++++---------+++++++++++++--------++++++++--+++++++++++
+GRB2_CHICK/60-135                           WFFGKIPR-----AKAEEMLGK-----QRHDGAFLIRESES-APGD---FSLSVKFGN---------DVQQFKVLRDGAG--------KYLLWVVK--FNSLNELVDYH
+#=GR GRB2_CHICK/60-135 ancrec_CYK_MAP       wffgkipr-----akaeemlgk-----qrhdgaflireses-apgd---fslsvkfgn---------dvqqfkvlrdgag--------kyllwvvk--fnslnelvdyh
+#=GR GRB2_CHICK/60-135 ancrec_CYK_MAP_PP    ++++++++-----+++++++++-----++++++++++++++-++++---+++++++++---------+++++++++++++--------++++++++--+++++++++++
+DRK_DROME/60-134                            WYYGRITR-----ADAEKLLSN------KHEGAFLIRISES-SPGD---FSLSVKCPD---------GVQHFKVLRDAQS--------KFFLWVVK--FNSLNELVEYH
+#=GR DRK_DROME/60-134 ancrec_CYK_MAP        wyygritr-----adaekllsn------khegaflirises-spgd---fslsvkcpd---------gvqhfkvlrdaqs--------kfflwvvk--fnslnelveyh
+#=GR DRK_DROME/60-134 ancrec_CYK_MAP_PP     ++++++++-----+++++++++------+++++++++++++-++++---+++++++++---------+++++++++++++--------++++++++--+++++++++++
+NCK1_HUMAN/282-356                          WYYGKVTR-----HQAEMALNE-----RGHEGDFLIRDSES-SPND---FSVSLKAQG---------KNKHFKVQLKET---------VYCIGQRK--FSTMEELVEHY
+#=GR NCK1_HUMAN/282-356 ancrec_CYK_MAP      wyygkvtr-----hqaemalne-----rghegdflirdses-spnd---fsvslkaqg---------knkhfkvqlket---------vycigqrk--fstmeelvehy
+#=GR NCK1_HUMAN/282-356 ancrec_CYK_MAP_PP   ++++++++-----+++++++++-----++++++++++++++-++++---+++++++++---------++++++++++++---------++++++++--+++++++++++
+P85B_BOVIN/618-692                          WYVGKINR-----TQAEEMLSG------KRDGTFLIRESS--QRGC---YACSVVVDG---------DTKHCVIYRTATG---------FGFAEPYNLYGSLKELVLHY
+#=GR P85B_BOVIN/618-692 ancrec_CYK_MAP      wyvgkinr-----tqaeemlsg------krdgtfliress--qrgc---yacsvvvdg---------dtkhcviyrtatg---------fgfaepynlygslkelvlhy
+#=GR P85B_BOVIN/618-692 ancrec_CYK_MAP_PP   ++++++++-----+++++++++------++++++++++++--++++---+++++++++---------+++++++++++++---------++++++++++++++++++++
+P85A_HUMAN/624-698                          WNVGSSNR-----NKAENLLRG------KRDGTFLVRESS--KQGC---YACSVVVDG---------EVKHCVINKTATG---------YGFAEPYNLYSSLKELVLHY
+#=GR P85A_HUMAN/624-698 SA                  03126534.....660363089......564000000328..4962...200000087.........6240020274961.........21036663737303400240
+#=GR P85A_HUMAN/624-698 SS                  TECCSCCH.....HHHHHHHTT......CCTTEEEEECCS..STTC...CEEEEEETT.........EEEEEECCCCTTC.........CCSSTCCCCCSCHHHHHHHH
+#=GR P85A_HUMAN/624-698 ancrec_CYK_MAP      wnvgssnr-----nkaenllrg------krdgtflvress--kqgc---yacsvvvdg---------evkhcvinktatg---------ygfaepynlysslkelvlhy
+#=GR P85A_HUMAN/624-698 ancrec_CYK_MAP_PP   ++++++++-----+++++++++------++++++++++++--++++---+++++++++---------+++++++++++++---------++++++++++++++++++++
+ABL2_HUMAN/173-248                          WYHGPVSR-----SAAEYLLSS------LINGSFLVRESES-SPGQ---LSISLRYEG---------RVYHYRINTTADG-------KVYVTAESR--FSTLAELVHHH
+#=GR ABL2_HUMAN/173-248 ancrec_CYK_MAP      wyhgpvsr-----saaeyllss------lingsflvreses-spgq---lsislryeg---------rvyhyrinttadg-------kvyvtaesr--fstlaelvhhh
+#=GR ABL2_HUMAN/173-248 ancrec_CYK_MAP_PP   ++++++++-----+++++++++------+++++++++++++-++++---+++++++++---------+++++++++++++-------+++++++++--+++++++++++
+ABL1_CAEEL/194-269                          WYHGKISR-----SDSEAILGS------GITGSFLVRESET-SIGQ---YTISVRHDG---------RVFHYRINVDNTE-------KMFITQEVK--FRTLGELVHHH
+#=GR ABL1_CAEEL/194-269 ancrec_CYK_MAP      wyhgkisr-----sdseailgs------gitgsflvreset-sigq---ytisvrhdg---------rvfhyrinvdnte-------kmfitqevk--frtlgelvhhh
+#=GR ABL1_CAEEL/194-269 ancrec_CYK_MAP_PP   ++++++++-----+++++++++------+++++++++++++-++++---+++++++++---------+++++++++++++-------+++++++++--+++++++++++
+SHC1_HUMAN/488-559                          WFHGKLSR-----REAEALLQL--------NGDFLVRESTT-TPGQ---YVLTGLQSG---------QPKH-LLLVDPEG--------VVRTKDHR--FESVSHLISYH
+#=GR SHC1_HUMAN/488-559 SA                  00126123.....850474185........40000001137.8553...300001266.........5213.15045227........00426545..07302300330
+#=GR SHC1_HUMAN/488-559 SS                  TBCSSCCH.....HHHHTTCCS........TTEEEEEECCS.SCSS...EEEEEEETT.........EEEE.EEEBCTTS........SEECSSCE..ESSHHHHHHHH
+#=GR SHC1_HUMAN/488-559 ancrec_CYK_MAP      wfhgklsr-----reaeallql--------ngdflvrestt-tpgq---yvltglqsg---------qpkh-lllvdpeg--------vvrtkdhr--fesvshlisyh
+#=GR SHC1_HUMAN/488-559 ancrec_CYK_MAP_PP   ++++++++-----+++++++++--------+++++++++++-++++---+++++++++---------++++-++++++++--------++++++++--+++++++++++
+PLCG1_RAT/550-639                           WFHGKLGAGRDGRHIAERLLTEYCIETGAPDGSFLVRESET-FVGD---YTLSFWRNG---------KVQHCRIHSRQDAG----TPKFFLTDNLV--FDSLYDLITHY
+#=GR PLCG1_RAT/550-639 ancrec_CYK_MAP       wfhgklgagrdgrhiaerllteycietgapdgsflvreset-fvgd---ytlsfwrng---------kvqhcrihsrqdag----tpkffltdnlv--fdslydlithy
+#=GR PLCG1_RAT/550-639 ancrec_CYK_MAP_PP    +++++++++++++++++++++++++++++++++++++++++-++++---+++++++++---------++++++++++++++----+++++++++++--+++++++++++
+PLCG2_HUMAN/532-617                         WFHKKVEK----RTSAEKLLQEYCMETGGKDGTFLVRESET-FPND---YTLSFWRSG---------RVQHCRIRSTMEGG----TLKYYLTDNLT--FSSIYALIQHY
+#=GR PLCG2_HUMAN/532-617 ancrec_CYK_MAP     wfhkkvek----rtsaekllqeycmetggkdgtflvreset-fpnd---ytlsfwrsg---------rvqhcrirstmegg----tlkyyltdnlt--fssiyaliqhy
+#=GR PLCG2_HUMAN/532-617 ancrec_CYK_MAP_PP  ++++++++----+++++++++++++++++++++++++++++-++++---+++++++++---------++++++++++++++----+++++++++++--+++++++++++
+RASA1_HUMAN/181-256                         WYHGKLDR-----TIAEERLRQ-----AGKSGSYLIRESDR-RPGS---FVLSFLSQMN--------VVNHFRIIAMCGD--------YYIGG-RR--FSSLSDLIGYY
+#=GR RASA1_HUMAN/181-256 ancrec_CYK_MAP     wyhgkldr-----tiaeerlrq-----agksgsyliresdr-rpgs---fvlsflsqmn--------vvnhfriiamcgd--------yyigg-rr--fsslsdligyy
+#=GR RASA1_HUMAN/181-256 ancrec_CYK_MAP_PP  ++++++++-----+++++++++-----++++++++++++++-++++---++++++++++--------+++++++++++++--------+++++-++--+++++++++++
+PTN11_MOUSE/6-81                            WFHPNITG-----VEAENLLLT-----RGVDGSFLARPSKS-NPGD---FTLSVRRNG---------AVTHIKIQNTGDY--------YDLYGGEK--FATLAELVQYY
+#=GR PTN11_MOUSE/6-81 SA                    03168151.....640251047.....60540000003046.4861...100001186.........4101020233783........10043545..06513400420
+#=GR PTN11_MOUSE/6-81 SS                    TBCSSCCH.....HHHHHHHHH.....TCCTTEEEEEECSS.STTC...EEEEEEETT.........EEEEEEEEECSSC........EESSSSCC..BSSHHHHHHHH
+#=GR PTN11_MOUSE/6-81 ancrec_CYK_MAP        wfhpnitg-----veaenlllt-----rgvdgsflarpsks-npgd---ftlsvrrng---------avthikiqntgdy--------ydlyggek--fatlaelvqyy
+#=GR PTN11_MOUSE/6-81 ancrec_CYK_MAP_PP     ++++++++-----+++++++++-----++++++++++++++-++++---+++++++++---------+++++++++++++--------++++++++--+++++++++++
+CSW_DROME/6-81                              WFHPTISG-----IEAEKLLQE-----QGFDGSFLARLSSS-NPGA---FTLSVRRGN---------EVTHIKIQNNGDF--------FDLYGGEK--FATLPELVQYY
+#=GR CSW_DROME/6-81 ancrec_CYK_MAP          wfhptisg-----ieaekllqe-----qgfdgsflarlsss-npga---ftlsvrrgn---------evthikiqnngdf--------fdlyggek--fatlpelvqyy
+#=GR CSW_DROME/6-81 ancrec_CYK_MAP_PP       ++++++++-----+++++++++-----++++++++++++++-++++---+++++++++---------+++++++++++++--------++++++++--+++++++++++
+PTN6_MOUSE/4-79                             WFHRDLSG-----PDAETLLKG-----RGVPGSFLARPSRK-NQGD---FSLSVRVDD---------QVTHIRIQNSGDF--------YDLYGGEK--FATLTELVEYY
+#=GR PTN6_MOUSE/4-79 ancrec_CYK_MAP         wfhrdlsg-----pdaetllkg-----rgvpgsflarpsrk-nqgd---fslsvrvdd---------qvthiriqnsgdf--------ydlyggek--fatltelveyy
+#=GR PTN6_MOUSE/4-79 ancrec_CYK_MAP_PP      ++++++++-----+++++++++-----++++++++++++++-++++---+++++++++---------+++++++++++++--------++++++++--+++++++++++
+CSW_DROME/111-186                           WFHGNLSG-----KEAEKLILE-----RGKNGSFLVRESQS-KPGD---FVLSVRTDD---------KVTHVMIRWQDKK--------YDVGGGES--FGTLSELIDHY
+#=GR CSW_DROME/111-186 ancrec_CYK_MAP       wfhgnlsg-----keaeklile-----rgkngsflvresqs-kpgd---fvlsvrtdd---------kvthvmirwqdkk--------ydvggges--fgtlselidhy
+#=GR CSW_DROME/111-186 ancrec_CYK_MAP_PP    ++++++++-----+++++++++-----++++++++++++++-++++---+++++++++---------+++++++++++++--------++++++++--+++++++++++
+PTN6_MOUSE/110-194                          WYHGHISG-----GQAESLLQA-----KGEPWTFLVRESLS-QPGD---FVLSVLNDQPKAGPGSPLRVTHIKVMCEGGR--------YTVGGSET--FDSLTDLVEHF
+#=GR PTN6_MOUSE/110-194 ancrec_CYK_MAP      wyhghisg-----gqaesllqa-----kgepwtflvresls-qpgd---fvlsvlndqpkagpgsplrvthikvmceggr--------ytvggset--fdsltdlvehf
+#=GR PTN6_MOUSE/110-194 ancrec_CYK_MAP_PP   ++++++++-----+++++++++-----++++++++++++++-++++---+++++++++++++++++++++++++++++++--------++++++++--+++++++++++
+PLCG2_RAT/646-720                           WYYDRLSR-----GEAEDMLMR-----IPRDGAFLIRKREG-TD-S---YAITFRARG---------KVKHCRINRDGR--------HFVLGTSAY--FESLVELVSYY
+#=GR PLCG2_RAT/646-720 ancrec_CYK_MAP       wyydrlsr-----geaedmlmr-----iprdgaflirkreg-td-s---yaitfrarg---------kvkhcrinrdgr--------hfvlgtsay--feslvelvsyy
+#=GR PLCG2_RAT/646-720 ancrec_CYK_MAP_PP    ++++++++-----+++++++++-----++++++++++++++-++-+---+++++++++---------++++++++++++--------+++++++++--+++++++++++
+PLCG1_RAT/668-741                           WYHASLTR-----AQAEHMLMR-----VPRDGAFLVRKRNE--PNS---YAISFRAEG---------KIKHCRVQQEGQT--------VMLGNSE---FDSLVDLISYY
+#=GR PLCG1_RAT/668-741 ancrec_CYK_MAP       wyhasltr-----aqaehmlmr-----vprdgaflvrkrne--pns---yaisfraeg---------kikhcrvqqegqt--------vmlgnse---fdslvdlisyy
+#=GR PLCG1_RAT/668-741 ancrec_CYK_MAP_PP    ++++++++-----+++++++++-----++++++++++++++--+++---+++++++++---------+++++++++++++--------+++++++---+++++++++++
+KIN31_CAEEL/20-101                          YFHGLIQR-----EDVFQLLDN--------NGDYVVRLSDP-KPGEPRSYILSVMFNNKL---DENSSVKHFVINSVENK--------YFVNNNMS--FNTIQQMLSHY
+#=GR KIN31_CAEEL/20-101 ancrec_CYK_MAP      yfhgliqr-----edvfqlldn--------ngdyvvrlsdp-kpgeprsyilsvmfnnkl---denssvkhfvinsvenk--------yfvnnnms--fntiqqmlshy
+#=GR KIN31_CAEEL/20-101 ancrec_CYK_MAP_PP   ++++++++-----+++++++++--------+++++++++++-++++++++++++++++++---+++++++++++++++++--------++++++++--+++++++++++
+FPS_FUJSV/511-581                           WYHGAIPR-----SEVQELLKY--------SGDFLVRESQG-KQ-E---YVLSVLWDG---------QPRHFIIQAADN---------LYRLEDDG--LPTIPLLIDHL
+#=GR FPS_FUJSV/511-581 ancrec_CYK_MAP       wyhgaipr-----sevqellky--------sgdflvresqg-kq-e---yvlsvlwdg---------qprhfiiqaadn---------lyrleddg--lptipllidhl
+#=GR FPS_FUJSV/511-581 ancrec_CYK_MAP_PP    ++++++++-----+++++++++--------+++++++++++-++-+---+++++++++---------++++++++++++---------++++++++--+++++++++++
+FES_MOUSE/458-528                           WYHGAIPW-----AEVAELLT--------HTGDFLVRESQG-KQ-E---YVLSVMWDG---------HPRHFIIQSLDN---------LYRLEGDG--FPSIPLLITHL
+#=GR FES_MOUSE/458-528 ancrec_CYK_MAP       wyhgaipw-----aevaellt--------htgdflvresqg-kq-e---yvlsvmwdg---------hprhfiiqsldn---------lyrlegdg--fpsipllithl
+#=GR FES_MOUSE/458-528 ancrec_CYK_MAP_PP    ++++++++-----++++++++--------++++++++++++-++-+---+++++++++---------++++++++++++---------++++++++--+++++++++++
+FER_HUMAN/460-531                           WYHGAIPR-----IEAQELLK--------KQGDFLVRESHG-KPGE---YVLSVYSDG---------QRRHFIIQYVDNM---------YRFEGTG--FSNIPQLIDHH
+#=GR FER_HUMAN/460-531 ancrec_CYK_MAP       wyhgaipr-----ieaqellk--------kqgdflvreshg-kpge---yvlsvysdg---------qrrhfiiqyvdnm---------yrfegtg--fsnipqlidhh
+#=GR FER_HUMAN/460-531 ancrec_CYK_MAP_PP    ++++++++-----++++++++--------++++++++++++-++++---+++++++++---------+++++++++++++---------+++++++--+++++++++++
+FPS_DROME/960-1032                          WFHGVLPR-----EEVVRLLNN--------DGDFLVRETIRNEESQ---IVLSVCWNG----------HKHFIVQTTGEG--------NFRFEGPP--FASIQELIMHQ
+#=GR FPS_DROME/960-1032 ancrec_CYK_MAP      wfhgvlpr-----eevvrllnn--------dgdflvretirneesq---ivlsvcwng----------hkhfivqttgeg--------nfrfegpp--fasiqelimhq
+#=GR FPS_DROME/960-1032 ancrec_CYK_MAP_PP   ++++++++-----+++++++++--------++++++++++++++++---+++++++++----------++++++++++++--------++++++++--+++++++++++
+P85B_BOVIN/326-401                          WYWGDISR-----EEVNEKLRD------TPDGTFLVRDASSKIQGE---YTLTLRKGG---------NNKL-IKVFHRDG--------HYGFSEPL-TFCSVVDLITHY
+#=GR P85B_BOVIN/326-401 ancrec_CYK_MAP      wywgdisr-----eevneklrd------tpdgtflvrdasskiqge---ytltlrkgg---------nnkl-ikvfhrdg--------hygfsepl-tfcsvvdlithy
+#=GR P85B_BOVIN/326-401 ancrec_CYK_MAP_PP   ++++++++-----+++++++++------++++++++++++++++++---+++++++++---------++++-++++++++--------++++++++-++++++++++++
+TXK_HUMAN/150-231                           WYHRNITR-----NQAEHLLRQ-----ESKEGAFIVRDSR--HLGS---YTISVFMGARR---STEAAIKHYQIKKNDSG-------QWYVAERHA--FQSIPELIWYH
+#=GR TXK_HUMAN/150-231 ancrec_CYK_MAP       wyhrnitr-----nqaehllrq-----eskegafivrdsr--hlgs---ytisvfmgarr---steaaikhyqikkndsg-------qwyvaerha--fqsipeliwyh
+#=GR TXK_HUMAN/150-231 ancrec_CYK_MAP_PP    ++++++++-----+++++++++-----+++++++++++++--++++---+++++++++++---+++++++++++++++++-------+++++++++--+++++++++++
+TEC_MOUSE/246-329                           WYCRNTNR-----SKAEQLLRT-----EDKEGGFMVRDSS--QPGL---YTVSLYTKFGG---EGSSGFRHYHIKETATSP-----KKYYLAEKHA--FGSIPEIIEYH
+#=GR TEC_MOUSE/246-329 ancrec_CYK_MAP       wycrntnr-----skaeqllrt-----edkeggfmvrdss--qpgl---ytvslytkfgg---egssgfrhyhiketatsp-----kkyylaekha--fgsipeiieyh
+#=GR TEC_MOUSE/246-329 ancrec_CYK_MAP_PP    ++++++++-----+++++++++-----+++++++++++++--++++---+++++++++++---++++++++++++++++++-----++++++++++--+++++++++++
+BTK_HUMAN/280-361                           WYSKHMTR-----SQAEQLLKQ-----EGKEGGFIVRDSS--KAGK---YTVSVFAKSTG---DPQGVIRHYVVCSTPQS-------QYYLAEKHL--FSTIPELINYH
+#=GR BTK_HUMAN/280-361 ancrec_CYK_MAP       wyskhmtr-----sqaeqllkq-----egkeggfivrdss--kagk---ytvsvfakstg---dpqgvirhyvvcstpqs-------qyylaekhl--fstipelinyh
+#=GR BTK_HUMAN/280-361 ancrec_CYK_MAP_PP    ++++++++-----+++++++++-----+++++++++++++--++++---+++++++++++---+++++++++++++++++-------+++++++++--+++++++++++
+ITK_HUMAN/239-323                           WYNKSISR-----DKAEKLLLD-----TGKEGAFMVRDSR--TAGT---YTVSVFTKAVV--SENNPCIKHYHIKETNDNP-----KRYYVAEKYV--FDSIPLLINYH
+#=GR ITK_HUMAN/239-323 ancrec_CYK_MAP       wynksisr-----dkaekllld-----tgkegafmvrdsr--tagt---ytvsvftkavv--sennpcikhyhiketndnp-----kryyvaekyv--fdsipllinyh
+#=GR ITK_HUMAN/239-323 ancrec_CYK_MAP_PP    ++++++++-----+++++++++-----+++++++++++++--++++---+++++++++++--+++++++++++++++++++-----++++++++++--+++++++++++
+BTKL_DROME/410-488                          WYVGDMSR-----QRAESLLKQ-----GDKEGCFVVRKSS--TKGL---YTLSLHTKVP------QSHVKHYHIKQNARC-------EYYLSEKHC--CETIPDLINYH
+#=GR BTKL_DROME/410-488 ancrec_CYK_MAP      wyvgdmsr-----qraesllkq-----gdkegcfvvrkss--tkgl---ytlslhtkvp------qshvkhyhikqnarc-------eyylsekhc--cetipdlinyh
+#=GR BTKL_DROME/410-488 ancrec_CYK_MAP_PP   ++++++++-----+++++++++-----+++++++++++++--++++---++++++++++------+++++++++++++++-------+++++++++--+++++++++++
+RASA1_HUMAN/351-426                         WFHGKISK-----QEAYNLLMT-----VGQVCSFLVRPSDN-TPGD---YSLYFRTNE---------NIQRFKICPTPN--------NQFMMGGRY--YNSIGDIIDHY
+#=GR RASA1_HUMAN/351-426 ancrec_CYK_MAP     wfhgkisk-----qeaynllmt-----vgqvcsflvrpsdn-tpgd---yslyfrtne---------niqrfkicptpn--------nqfmmggry--ynsigdiidhy
+#=GR RASA1_HUMAN/351-426 ancrec_CYK_MAP_PP  ++++++++-----+++++++++-----++++++++++++++-++++---+++++++++---------++++++++++++--------+++++++++--+++++++++++
+VAV_MOUSE/671-745                           WYAGPMER-----AGAEGILTN------RSDGTYLVRQRVK-DTAE---FAISIKYNV---------EVKHIKIMTSEG---------LYRITEKK-AFRGLLELVEFY
+#=GR VAV_MOUSE/671-745 ancrec_CYK_MAP       wyagpmer-----agaegiltn------rsdgtylvrqrvk-dtae---faisikynv---------evkhikimtseg---------lyritekk-afrgllelvefy
+#=GR VAV_MOUSE/671-745 ancrec_CYK_MAP_PP    ++++++++-----+++++++++------+++++++++++++-++++---+++++++++---------++++++++++++---------++++++++-++++++++++++
+SPK1_DUGTI/100-184                          EAWREIQR-----WEAEKSLMKI----GLQKGTYIIRPSR--KENS---YALSVRDFDEK---KKICIVKHFQIKTLQDE------KGISYSVNIR-NFPNILTLIQFY
+#=GR SPK1_DUGTI/100-184 ancrec_CYK_MAP      eawreiqr-----weaekslmki----glqkgtyiirpsr--kens---yalsvrdfdek---kkicivkhfqiktlqde------kgisysvnir-nfpniltliqfy
+#=GR SPK1_DUGTI/100-184 ancrec_CYK_MAP_PP   ++++++++-----++++++++++----+++++++++++++--++++---+++++++++++---+++++++++++++++++------++++++++++-++++++++++++
+STAT6_HUMAN/537-616                         LIIGFISK-----QYVTSLLLN------EPDGTFLLRFSDS-EIGG---ITIAHVIRGQ----DGSPQIENIQPFSAKDL--------SIRSLGDR--IRDLAQLKNLY
+#=GR STAT6_HUMAN/537-616 ancrec_CYK_MAP     liigfisk-----qyvtsllln------epdgtfllrfsds-eigg---itiahvirgq----dgspqieniqpfsakdl--------sirslgdr--irdlaqlknly
+#=GR STAT6_HUMAN/537-616 ancrec_CYK_MAP_PP  ++++++++-----+++++++++------+++++++++++++-++++---++++++++++----+++++++++++++++++--------++++++++--+++++++++++
+STA5A_SHEEP/589-670                         WNDGAILGFV-NKQQAHDLLIN------KPDGTFLLRFSDS-EIGG---ITIAWKFDSP-------DRNLWNLKPFTTRE-------GSIRSLADR--LGDLNYLIYVF
+#=GR STA5A_SHEEP/589-670 ancrec_CYK_MAP     wndgailgfv-nkqqahdllin------kpdgtfllrfsds-eigg---itiawkfdsp-------drnlwnlkpfttre-------gsirsladr--lgdlnyliyvf
+#=GR STA5A_SHEEP/589-670 ancrec_CYK_MAP_PP  ++++++++++-+++++++++++------+++++++++++++-++++---++++++++++-------++++++++++++++-------+++++++++--+++++++++++
+STAT4_MOUSE/570-646                         WIDGYIMGF--VSKEKERLLLK-----DKMPGTFLLRFSES-HLGG---ITFTWVDQS---------ENGEVRFHSVEP----------YNKGRLS--ALAFADILRDY
+#=GR STAT4_MOUSE/570-646 ancrec_CYK_MAP     widgyimgf--vskekerlllk-----dkmpgtfllrfses-hlgg---itftwvdqs---------engevrfhsvep----------ynkgrls--alafadilrdy
+#=GR STAT4_MOUSE/570-646 ancrec_CYK_MAP_PP  +++++++++--+++++++++++-----++++++++++++++-++++---+++++++++---------++++++++++++----------+++++++--+++++++++++
+STAT3_MOUSE/584-674                         YIMGFISK------ERERAILS-----TKPPGTFLLRFSESSKEGG---VTFTWVEKDISG-KTQIQSVEPYTKQQLNNMSFAEIIMGYKIMD-AT--NILVSPLVYLY
+#=GR STAT3_MOUSE/584-674 SA                 00200027......75053003.....7356000000002725400...000001238958.X241132831307307622001002104021.76..86542003402
+#=GR STAT3_MOUSE/584-674 SS                 CCCBCCCT......TGGGTTTT.....TSCTTCBCEEECSSCSSCC...EEECCCCSSSCS.XCCCCCCCCBCGGGGTSSCHHHHTTSCCCBC.TT..SSBCCCCSSBT
+#=GR STAT3_MOUSE/584-674 ancrec_CYK_MAP     yimgfisk------ererails-----tkppgtfllrfsesskegg---vtftwvekdisg-ktqiqsvepytkqqlnnmsfaeiimgykimd-at--nilvsplvyly
+#=GR STAT3_MOUSE/584-674 ancrec_CYK_MAP_PP  ++++++++------++++++++-----+++++++++++++++++++---++++++++++++-+++++++++++++++++++++++++++++++-++--+++++++++++
+SPT6_YEAST/1258-1339                        YYFPFNGR------QAEDYLRS------KERGEFVIRQSSR-GDDH---LVITWKLDKD--------LFQHIDIQELEKENPL-ALGKVLIVDNQK--YNDLDQIIVEY
+#=GR SPT6_YEAST/1258-1339 ancrec_CYK_MAP    yyfpfngr------qaedylrs------kergefvirqssr-gddh---lvitwkldkd--------lfqhidiqelekenpl-algkvlivdnqk--yndldqiivey
+#=GR SPT6_YEAST/1258-1339 ancrec_CYK_MAP_PP ++++++++------++++++++------+++++++++++++-++++---++++++++++--------++++++++++++++++-++++++++++++--+++++++++++
+node_58                                     *************************************************************************************************************
+#=GR node_58 ancrec_CYK_MAP                 wingyilgfvnnnqeaqrlllnpcletnkpdgtfllrfsdsseiggpnnitiawiirsrsgakngsdqnadiqrpsakdqsfaeiimgsirslaernlisdlselinmy
+#=GR node_58 ancrec_CYK_MAP_PP              ++7+++88+8264++6++++++642226+++++++++++8+78+++211++++++857478185459+7577+89+69997976778+9++5+88+21556+++++55+
+node_59                                     *************************************************************************************************************
+#=GR node_59 ancrec_CYK_MAP                 wingyilgfvnvnkererlllnpcletnklpgtfllrfsessqiggpnnitftwveenisggksqteenadvqrhsaknlsfaeiimgfniknaasnlvselsdlihmy
+#=GR node_59 ancrec_CYK_MAP_PP              ++7+++88+72549+99+++++742227+8+++++++++8+899++211+++++895738919554857599989+69548987889+3674987+21447498++55+
+node_60                                     *************************************************************************************************************
+#=GR node_60 ancrec_CYK_MAP                 filgyisgfvnvrkererlilspcmetskppgtfllrfsesskiggpnnitftrvekdisggktqiqevepvtkqslnnmsfaeiimgynimnaatnligqisdlvyly
+#=GR node_60 ancrec_CYK_MAP_PP              9+4++++6952449++++++++742225+4+++++6+++++++9+9211++++59+57+++1+7+684+58++7+89++7+++++++++7+6+6++214568+9+885+
+node_61                                     *************************************************************************************************************
+#=GR node_61 ancrec_CYK_MAP                 wfhanlsgfvnvrkeaeklilapcmdtrgingsflaresqsskpgnpnnfvlsvrqndisggksqveevthvmirwqnnksfaeiimgydigggetnnfgtlseliehy
+#=GR node_61 ancrec_CYK_MAP_PP              ++89+6++63233++++++++785222++4+++++5+++++6+++9312+6++6+65+5682659354++++++78+8++6765668++++5+++921+9++++++9++
+node_62                                     *************************************************************************************************************
+#=GR node_62 ancrec_CYK_MAP                 wfhpnisgfinvrieaeklllapcmdtrgidgsflarasqssnpgdpnnftlsvrrnntsggksqaeevthikiqntgdysfaeiimgydlfggeknnfatlaelvqyy
+#=GR node_62 ancrec_CYK_MAP_PP              +++99+++53224++++++++795222++++++++9+++++5+++9322++++++7+96572559467++++++++87++5655668++++5++++21++++9+++9++
+node_63                                     *************************************************************************************************************
+#=GR node_63 ancrec_CYK_MAP                 wfhpsisgfinvrieaekllqapcmdtrgidgsflarasqssnpgepnnftlsvrrnntsggksqaeevthikiqnsgdfsfaeiimgydlfggeknnfatlaelvqyy
+#=GR node_63 ancrec_CYK_MAP_PP              +++99+++53224+++++++9995222++++++++9+++++5++++322++++++7+96572559467+++++++++7++5655668++++5++++21++++9+++9++
+node_64                                     *************************************************************************************************************
+#=GR node_64 ancrec_CYK_MAP                 wfhrnisgfinvridaekllqapcmdtrgipgsflvrasqnsnrgepnnfslsvrindtsggksqaeevthvkiqnsgdfsfaeiimgyelfageknnfatltelvqyy
+#=GR node_64 ancrec_CYK_MAP_PP              ++8++++453224+8+++++9895222++9+++++7++++65++++322+9++++8856572559466+++49++++7++5654658++7+784++21++++++++8++
+node_65                                     *************************************************************************************************************
+#=GR node_65 ancrec_CYK_MAP                 wfyrsisrfinarkdaerqllapcmetknkagsfliresessnkgapnnfslsvkdimtsggknqgeivkhykirslnngsfaeiimgyyispritnnfptlqelvqhy
+#=GR node_65 ancrec_CYK_MAP_PP              ++8+9++643324++++++++++5323++89++++7+++++4+7++322+++++6++4+46246+++4+++7+++5+7++4534547++++886++21+++++7+++++
+node_66                                     *************************************************************************************************************
+#=GR node_66 ancrec_CYK_MAP                 wffknlsrfinarkdaerqllapcmetgnthgsfliresesssrgsprnfslsvrdfdqsggknqgevvkhykirnldngsfaeiimgyyispritnnfpslhelvqhy
+#=GR node_66 ancrec_CYK_MAP_PP              +++++7++33324++++++++++5323++++++++++++++3+6++322++++++++5+36247++++++++++++++++3434447+++++++++21++++98+++++
+node_67                                     *************************************************************************************************************
+#=GR node_67 ancrec_CYK_MAP                 wffknlsrfinarkdaerqllapcmetgnthgsfliresetsskgsprnyslsvrdfdqsggknqgevvkhykirnldngsfaeiimgyyispritnnfsslhelvqhy
+#=GR node_67 ancrec_CYK_MAP_PP              +++++7++33324++++++++++5333++++++++++++++3++++322++++++++++36236++++++++++++++++3434447+++++++7+21+9++99+++++
+node_68                                     *************************************************************************************************************
+#=GR node_68 ancrec_CYK_MAP                 wffknisrfinarkdaerqllapcmetgnsqgsfliresetsskgsprnyslsvrdfdhsggkshgdvvkhykirnlddgsfaeiimgyyisaritnnfssiqelvqhy
+#=GR node_68 ancrec_CYK_MAP_PP              ++++++++33324++++++++++6333++97+7++++++++3++++322++++9++++8362355++++++++++9++7+3433446+++++9+7+21+9+++9+++++
+node_69                                     *************************************************************************************************************
+#=GR node_69 ancrec_CYK_MAP                 wffknisrfinarkdaerqllapcmetgnssgsfliresetsskgsprnyslsvrdfdpsggkthgdvvkhykirsldngsfaeiimgyyispritnnfssiqelvqhy
+#=GR node_69 ancrec_CYK_MAP_PP              ++++++++33324++++++++++6333++85+6++++++++3++++322+++++++++8362397++++++++++5++++3433446+++++9+9+21+9+++6+++++
+node_70                                     *************************************************************************************************************
+#=GR node_70 ancrec_CYK_MAP                 wffkgisrfinarkdaerqllapcmetgntsgsfliresetstkgsprnyslsvrdfdpsggkthgdvvkhykirtldngsfaeiimgyyisprttnnfsslqelvqhy
+#=GR node_70 ancrec_CYK_MAP_PP              ++++4+++33324++++++++++6333++68+9++++9+++3++++322+++++++++9362396++9+++++++6++7+3433446+7+++9+++21+++++6+++++
+node_71                                     *************************************************************************************************************
+#=GR node_71 ancrec_CYK_MAP                 wffggisrfinarkdaerqllapcmetgnqsgsfliresetstkgaprnyslsirdfddsggktkgdnvkhykirkldnggfaeiimgyyitsrttnnftslqdlvqhy
+#=GR node_71 ancrec_CYK_MAP_PP              +6++4+++33334++++++++++6333++39+6++++++++3+++5322++++++++++3623+3++7++++++++++7+3433446+7+++9+++21+9+++++++++
+node_72                                     *************************************************************************************************************
+#=GR node_72 ancrec_CYK_MAP                 wffgeigrgidarrdaekqllapcmetannsgsfliresetstkgeprnfslsvwdgedsggktkgdnvkhyrirkldsggfaeiimgffitsrsinnfsslhelvqhy
+#=GR node_72 ancrec_CYK_MAP_PP              +6++4+9+3333459++9+++6+63339+39+6++++++++3+++93229+++95+6+8362365+87++++++69++++3433446+79+++++721+9+++9++9++
+node_73                                     *************************************************************************************************************
+#=GR node_73 ancrec_CYK_MAP                 wyfgeikrgidarreaekqllvpcmetanpsgtfliresetnangdprnfslsvrdgddsggnakgdsvkhyrirkldsggfaeiimgffitsrsinnfsslhelvqhy
+#=GR node_73 ancrec_CYK_MAP_PP              +9++6+9+323345+++9+++7963339+7++9++++9+++376+9322+++++9+6+6362386+58+++++96++9++3333436+7+++++9731+7++++++8++
+node_74                                     *************************************************************************************************************
+#=GR node_74 ancrec_CYK_MAP                 wyfgkikrgidarreaeklllhpcmetenprgtfliresetnangeprnfslsvrdfdnsggnakgdsvkhyrikklesggfaeiimgffitsrstnlfsslhelvehy
+#=GR node_74 ancrec_CYK_MAP_PP              +9++9+9+323345+++99++8+63348+77+9++++9+++376+93229++++9+5+52623+7+49+++++9++++++4323436+++++++8931+7+++++++++
+node_75                                     *************************************************************************************************************
+#=GR node_75 ancrec_CYK_MAP                 wffgkikrgrdgrveaeklllqpcmetfnhigsflirdsetntpgdprnfslsvrdqddsggnargarvrhyrikrlenggfaditmsffvtrrstnlfqtlhelvehy
+#=GR node_75 ancrec_CYK_MAP_PP              ++++++++43335+++++6++896334+++6++++++9+++3+++6422+++++8+5+6252366+2++++++676++++4323345+++++++++31++9++++++++
+node_76                                     *************************************************************************************************************
+#=GR node_76 ancrec_CYK_MAP                 wffgkvkrgrdgrvdaekllmtpcmetfnnigsflirdsetntpgeprnfslsvrdeddsggngrgarvrhyrikklenggfaditltyfvtrrstnlfqslhelvahy
+#=GR node_76 ancrec_CYK_MAP_PP              +++++9++43335+7+++++6997334++96++++++++6+3+++8422+++++++9+7252357+3++++++++6++++43233455++++++6+31++996++++8+
+node_77                                     *************************************************************************************************************
+#=GR node_77 ancrec_CYK_MAP                 wfyakvnrgrdgrndaekllltacmetennigsflvrdseqnspgqprnyslsvrdeddsggngrgarvrhyrikildnggfaditlkyfitqdqtnlfrslhelvvhy
+#=GR node_77 ancrec_CYK_MAP_PP              ++6++9++4333565+8+++56+73344+64+9++8+++9+3+++84228++++957+7252378+3++9+++++5+8++53233455999+893+31+99+7+++88+
+node_78                                     *************************************************************************************************************
+#=GR node_78 ancrec_CYK_MAP                 wyhgkisrgrdgrsdaeyllgsacmetsnisgsflvresetnspgqprsytisvrndndrggngrgarvfhyrinimdsagfaditlkvfitqetknlfrtlgelvhhh
+#=GR node_78 ancrec_CYK_MAP_PP              ++6++9++54456+87+88+5+874453995++++++++++3+++943296++++59+425335674++6+++++5879+6223356+8+++9+5+32++++7+++9++
+node_79                                     *************************************************************************************************************
+#=GR node_79 ancrec_CYK_MAP                 wyhgrisrgrdgrseaeyllssacmetsnvngsflvresesnspgqprsfsisirydnnrggngrgarvehyrinimeeggfaditlkvfiteetknlfstlgelvqhh
+#=GR node_79 ancrec_CYK_MAP_PP              ++6++8++55456++++9++++884463968+++++++++93+++9432+++++++7+424335664++4+++++887596223357+76+98+5932++++7+++8++
+node_80                                     *************************************************************************************************************
+#=GR node_80 ancrec_CYK_MAP                 wyygritrgrdgrsdaekllsnacmetsnhdgafliresesnspgeprsfsisvryddnrggngrgasvqhfkvlrdeqggfaditlkiffiwavknlfnslnelveyh
+#=GR node_80 ancrec_CYK_MAP_PP              ++++++++6656779+++++++884574868+9++++++++3+++9532++++98+494243344449+7++++++87497213278+46+9++++32++++++++8++
+node_81                                     *************************************************************************************************************
+#=GR node_81 ancrec_CYK_MAP                 wyfgkitrgrdgrndaemllnkacmetsnhdgafliresesnspgeprsfsisvryhdnrggngrgasvqhfkvlrdesggfaditlkiyfiwavknlfnslnelveyh
+#=GR node_81 ancrec_CYK_MAP_PP              ++++++++7656868++9++++884674779+9++++++++3+++9533++++8++584343344349++++++++766+7212278+4++9++9+32++++9++++++
+node_82                                     *************************************************************************************************************
+#=GR node_82 ancrec_CYK_MAP                 wyygkitrgrdgrheaemllnkacmetsnhdgefliresesnspgdprsfsisiryhnnrggngrgarvqhfkvlsnesggfaditlkiyiishiknlfnsldelveyh
+#=GR node_82 ancrec_CYK_MAP_PP              ++9+++++7656859++9++9+8846744+9+9++++++++3+++8533+++++++4+4343334348++++++94+56+8212278+4+6++59+32+++++++++++
+node_83                                     *************************************************************************************************************
+#=GR node_83 ancrec_CYK_MAP                 wfygkiargrdgrakaekmlhkacmetkkhdgafliresesnspgdprsfslsirfgnnrggsgrgarvqqfkvlrngaggfaditlkkyliwviknlfnslnelveyh
+#=GR node_83 ancrec_CYK_MAP_PP              ++++++9+7757875+++7+6+7946755+++9++++++++3++++533+++++++8+3343334349++66++97+4++8212278+9++++69+32+++++++++++
+node_84                                     *************************************************************************************************************
+#=GR node_84 ancrec_CYK_MAP                 wfhgkvakgrdgrteaekllqeycmetggndgtflvresetnfpgdprsytlsfwrsgnragsssnarvqhyrihssmeggfnditlkyyltdnltnlfnslyeliqhy
+#=GR node_84 ancrec_CYK_MAP_PP              +++8+7769989+95+++++9+++5+++97++9++++++++3++8+643+++++++++2344433258+++6++6+76+++1122+++++++++9+32+++5+5+++++
+node_85                                     *************************************************************************************************************
+#=GR node_85 ancrec_CYK_MAP                 wfhgkigrgrdgrqiaerllqeycietgapdgsflvresetnfagdprsytlsfwrngnragsssnakvqhcrihsrkeagfnditpkffltdnlvnlfdslyeliqhy
+#=GR node_85 ancrec_CYK_MAP_PP              ++++++6++++++95+++++5+++5+++78++9+++++++83++++644+++++++9+244443325++++5++9+88+5+1122+9+++++9+9+32+++++++++++
+node_86                                     *************************************************************************************************************
+#=GR node_86 ancrec_CYK_MAP                 wfhgkisrgrdgreeaerliqiacietsgangnflvresesnypgnprsytlsilhdgrragsssdakvqhyrinndksggfnditpklsianginnlfdslfqlvehy
+#=GR node_86 ancrec_CYK_MAP_PP              ++++++++987989+8+7966899478948++8++6+99+8366+6654+9+++589+344554436+++++++994+++5112285++5+8956733+9++9++++++
+node_87                                     *************************************************************************************************************
+#=GR node_87 ancrec_CYK_MAP                 wfhgkitrgrdgreqaerllkpacietsaesgnflvresqnnypgdprsytlsvscegrragsssdakvehyriiynnskafnditrklfiedkvynlfenllqlvehy
+#=GR node_87 ancrec_CYK_MAP_PP              ++++++7+88688+9++7++74884678597+8+++++++93+++9765+++7+8+8+455565447++6++++5+69++61122748+5+995+833++++9++++++
+node_88                                     *************************************************************************************************************
+#=GR node_88 ancrec_CYK_MAP                 wyhggisrgrdgreqaeqllkaacietsskqgdflvreshnnkpgeprsytlsvfsdgrragsssdaqikhyrikyndnkafnnitrkfyieekvanlfenipqlidhh
+#=GR node_88 ancrec_CYK_MAP_PP              ++++8+9+7757797+8+++937845674+6+8++++++8336+++765++++++99+5656765688+8+9++9+69795112264556+8958943+++++++++++
+node_89                                     *************************************************************************************************************
+#=GR node_89 ancrec_CYK_MAP                 wyhknisrgrdgrdqaeqllreacietsskegeflvresrannpgsprsytisvftnarragsssdasikhyqikendnkpnnnitkqfyvaekhanlfesipqlidyh
+#=GR node_89 ancrec_CYK_MAP_PP              ++++7+7+6646699++9++5+6734666+++8++++6++234++9876++++++99966668758+6++++5++65+76711216659+++996+44+++++9++5++
+node_90                                     *************************************************************************************************************
+#=GR node_90 ancrec_CYK_MAP                 wyhknisrgrdgrdqaeqllndaciettgkegefmvresranqpgsprsytisvftnariagsesnasikhyhikevdnnpnnnitkryyvadkyanlfdsipqlinyh
+#=GR node_90 ancrec_CYK_MAP_PP              ++9+7+8+66466+7+++++48673454++8+8++++8++2349+9877+++++++9958669+9787++++9+++5896911215849+++7+6+44++++++++9++
+node_91                                     *************************************************************************************************************
+#=GR node_91 ancrec_CYK_MAP                 fyhgnisrgrdgreeaeqllddacietagksgeymvrqsdpnkpgeprsyilsvlsnskiagsdsnssvkhfhikavdnkpnnnitkkyyvgnnksnlfnsiselisyy
+#=GR node_91 ancrec_CYK_MAP_PP              99++9+4+65465+999+++4+573455++6++++9+8++538++5998+8++9++5658775699769+++9+5588+591121483+9997+8944+99+979+6++
+node_92                                     *************************************************************************************************************
+#=GR node_92 ancrec_CYK_MAP                 wyhgniergrdgrqeaeewlreacietagksgsyliresdrnrpgeprsfvlsilshtniagpnsnsrvnhfriiavcgrpnnnvtkkyyiggnrsnlfnslsdlinyy
+#=GR node_92 ancrec_CYK_MAP_PP              ++++685+5435499+++6+9+563347++8++++9+8++939++5877+++++++56+488539664+8++++5868+591121473++9++67755+9+++7++4++
+node_93                                     *************************************************************************************************************
+#=GR node_93 ancrec_CYK_MAP                 wyhghiskgrdgrqqaeswlqaaciettgkpstflvresnsnqpgdprsfvlsvlnntpkagpnsplrvshfkvksisgrpnnnvtknyyvggsqtnlfdsltdlveyy
+#=GR node_93 ancrec_CYK_MAP_PP              ++++5+9+4434496+++6+++453336+75++++++9+++38++6765++++9+5669+++95+55++8++963958++91121364++9++98666+9++99+6696
+node_94                                     *************************************************************************************************************
+#=GR node_94 ancrec_CYK_MAP                 wyvgniskgrdgrqeaeswlqaacietvgrnstflvrdsnsnspgdprsyvlsvssnspkagpnsplrvshyiinsipsrpannvtknhfmigeqynlfdnlaelidyy
+#=GR node_94 ancrec_CYK_MAP_PP              ++++69+643343+9+9+6++9452333+66++++++9+++36+++754++9+989997889947439+8++++5+6+5+911213669+95+99567+8++9++++++
+node_95                                     *************************************************************************************************************
+#=GR node_95 ancrec_CYK_MAP                 wyvgkiskgrdgrqeaenlltaacidtvgrnstflvrdsnnntpgdprsyamtirtnspkagpnshsdiqhyiicptpskpannatknhfmlgarynlynslgelinhy
+#=GR node_95 ancrec_CYK_MAP_PP              +8++6++743343+9+++++59452339+6++7+++++++946+++654++95+89+6677884633969++++34++96911213687++6+8++77+999+59+9++
+node_96                                     *************************************************************************************************************
+#=GR node_96 ancrec_CYK_MAP                 wyvgkinrgrdgrtqaedmlsggcidtvkrdgtfliressdnqrgcprsyacsvvvdgagagpnahgdvkhcviyrtatgppnnatkhhfmfaepynlynslkelvlhy
+#=GR node_96 ancrec_CYK_MAP_PP              ++++5+++32332+++++++59442229+++++++7++++84++++543+++++++++45567434395+++++6+++++911212664+5++9+++++9+++++++++
+node_97                                     *************************************************************************************************************
+#=GR node_97 ancrec_CYK_MAP                 wyvgslnrgrdgrsqaenmlrggcidtvrrdgtflvressdnkrgcprsyacsvvvdgagagpnahgevkhcvinrtatgppnnatkhhymfaepynlynslkelvlhy
+#=GR node_97 ancrec_CYK_MAP_PP              ++++49++32232++++89+784422295++++++9++++847+++543++++9++++45567434377+++++96++++911212664+5++++++++++++++++++
+node_98                                     *************************************************************************************************************
+#=GR node_98 ancrec_CYK_MAP                 wyhaslsrgrngraqaenmlkkgcidtvprdgaflvrkrsenkpnsprsyaisiraegagagpdpqgkikhcrvhqegqsppnnatkhvvlgssaynlfdslidlisyy
+#=GR node_98 ancrec_CYK_MAP_PP              ++++8+++322329++++++7744222+6++++++++8+5956+5+532++++9++++4845656657+++++995+8+9921212598+7++++976+++++9+++++
+node_99                                     *************************************************************************************************************
+#=GR node_99 ancrec_CYK_MAP                 wyherlsrgrngraqaedmlkkgcidtvprdgaflvrkrsankpgsprsyaisirakgtgagpdpqgkikhcrvhregqsppnnatkhivlgssaynlfeslielisyy
+#=GR node_99 ancrec_CYK_MAP_PP              ++9+9+++3223289+++++764422277++++++++8++956+5+432+++99++9+4845666656+++++897+6+9921212595+7+++9976+5++95+++++
+node_100                                    *************************************************************************************************************
+#=GR node_100 ancrec_CYK_MAP                wynkrlsrgrngrsqaeellkqgcidsaakdgaflvressankpgqprsyaisvfakgtgagpdpqgtikhyivhsqaqsppnnatkqfviaenhfnlfesipelisyh
+#=GR node_100 ancrec_CYK_MAP_PP             ++++877+2222299+++++++53222766++7+9++9++9577+7432+5+96++996+35598+75+6++989876+9921211694829++9764+67+99++8++
+node_101                                    *************************************************************************************************************
+#=GR node_101 ancrec_CYK_MAP                wfhgrlsrgkngkseaeellqqgcidsaanngeflvrestankhgqprsyvltilengagagpdpqgqpkhyiiqtepegppnnatkqivraedhfnlfesvpqlisyh
+#=GR node_101 ancrec_CYK_MAP_PP             +6++9+++222226+++6++6653222633++7+++++++9663++422+++86+8++4+34576959+8+68+9598++921211687885977453+3+799+++++
+node_102                                    *************************************************************************************************************
+#=GR node_102 ancrec_CYK_MAP                wyhgaiprgnngnseveellkhgcinsgehsgdflvresqgnkqgeprnyvlsvmwdgagagpdaqsqprhfiiqsaddgppnnalkqlyrlenngnafpsipllithl
+#=GR node_102 ancrec_CYK_MAP_PP             +++++++9222226++9+++6663122538+++++++++++8+79+322+++++9+++5924454967+++++++69799921221679++++87+43+6+++7++8+9
+node_103                                    *************************************************************************************************************
+#=GR node_103 ancrec_CYK_MAP                wyhgaiprgnngnseveellkhgcinsgdhsgdflvresqgnkqgeprnyvlsvmwdgagagpdaqsqprhfiiqsaedgppnnalkqlyrlenngnafpsipllimhl
+#=GR node_103 ancrec_CYK_MAP_PP             ++++++++222227+++++++663122537+++++++++++9++9+322+++++9+++5924454979+++++++4979992122167+++++76+43+79++7++8+9
+node_104                                    *************************************************************************************************************
+#=GR node_104 ancrec_CYK_MAP                wyhgalprgnngneevasllkhgcinsgdhegdflvrestknkqgqprnfvlsvcwngagagpdaqsqhkhfiiqtsaegpplnalkqnyrfennanafasilqlimhq
+#=GR node_104 ancrec_CYK_MAP_PP             ++++59++22222+++98+++6631225458+++++++98+99999322+++++9+88592345597++9+++++94789921221678++9+77644+99+87++8++
+node_105                                    *************************************************************************************************************
+#=GR node_105 ancrec_CYK_MAP                wyhgnmsrgnngneaaesllkhgcinsgdnegcfivressknkqgqprnyvlsihsnaagagpdaqsqvkhfrikqsakspplnalkqnyifeknsnayasilelidyh
+#=GR node_105 ancrec_CYK_MAP_PP             ++5+55++2222285+99++++631217788+9+5++5+5+799++32255+++7+985923445++++++98++6994+931221768+98+88345957+88+++++
+node_106                                    *************************************************************************************************************
+#=GR node_106 ancrec_CYK_MAP                wyhgnlsrgnngneaadsllkngcinsgrsdgsflvrqsaknnqgeprnfvlsinfnaagagpeaqsevkhfrimqsegspplnalkqnyifqenynafssllelveyy
+#=GR node_106 ancrec_CYK_MAP_PP             ++5+46++22222+5+779+49721216879+89+++6+795999+322559++5++7592345479+++++7++6++87932222765+98889337+596+8+89++
+node_107                                    *************************************************************************************************************
+#=GR node_107 ancrec_CYK_MAP                wyhgniskgnngneeanqqlqngcinnapsdgsflvresarknhgdpknyvlsisfgaagagpegqsdvkhyrimqrdggpplnalkhnyifeehfntfcslmdlvehy
+#=GR node_107 ancrec_CYK_MAP_PP             +8++96+9222226++789+7972121554++8++++++9+769+6322+7+9+5++7692345549++9+++779+986932222845++8985635++76+968+++
+node_108                                    *************************************************************************************************************
+#=GR node_108 ancrec_CYK_MAP                wyhgnisrgnngneeaneqlrngcinnassdgsflvrdsssknhgepnnytlslryggagagpegtsnikqyrimehdngpplnalkqhyifeehlntfcsivdliqhy
+#=GR node_108 ancrec_CYK_MAP_PP             ++++6+++12212++7766+9+82121784++5+++++8+9976+9312+++6+7++85+2336739+6+7+8+5999+9+42222935++8987639+++9+9+99++
+node_109                                    *************************************************************************************************************
+#=GR node_109 ancrec_CYK_MAP                wyhsnisrgnngneeadqqlrsgcinnantdgsflirnssskhhgapnnytislfyggggagpegsssirhyhikeqesgpplnalkkyyipekhantfssiaelieyh
+#=GR node_109 ancrec_CYK_MAP_PP             ++++++++12212+++776+9+921218876+3+79+6+8477++6211++5++6++86+2238+6+6+6++5+59+9+9+43233+++++8988635++++9+999+9
+node_110                                    *************************************************************************************************************
+#=GR node_110 ancrec_CYK_MAP                wyhssitrannaneeaeqklksgcnnnaktdgnfllrhsrekhqgapnnyalsliygkagagpegtstvhhyqieqeqsgpplnalkkyyipagqtnsfntlselveyq
+#=GR node_110 ancrec_CYK_MAP_PP             ++++79++11211++++76+4++2121+9+++5++9+678876++6211++++++++95822348486+6++7+5++9++853233+++++96+8825877976+9++6
+node_111                                    *************************************************************************************************************
+#=GR node_111 ancrec_CYK_MAP                ffygnitrannaneeaeeylnqgcnnngmsdglfllrqsrdknqggpnnyalsivhgragagpqgtckvhhytierelngpplnalktyaiaggrtnsysspaelcqyh
+#=GR node_111 ancrec_CYK_MAP_PP             ++++5+++11211++++75+59+2121++8++86+++9++8569++2116+++5++99762233555+9+++9+++++++6542349+++++7+7+2687+++6+++++
+node_112                                    *************************************************************************************************************
+#=GR node_112 ancrec_CYK_MAP                ffygsisrannaneeaeehlkqacnnngmsnglfllrqswrknqggpnnyvlslvhnragagpkgtcrihhfaierqlngpplnalktyaiaggkansysgpaelcqfy
+#=GR node_112 ancrec_CYK_MAP_PP             ++++++++112119+++98++6+2121++49+88++++55+59+++21186+++++9465123455698++++++++++86642349+9+++++9926896++++++++
+node_113                                    *************************************************************************************************************
+#=GR node_113 ancrec_CYK_MAP                eyfasisrannanweaeenlknvcnnngmqkgqyiirhsrrkkennpnnfalswrndnekagpkkiciiqhfeiqqlqnanplnalkkvsvannkrnnfpniptlihfy
+#=GR node_113 ancrec_CYK_MAP_PP             5++89+6+112119+++98++482121++79+8+++++++94+++7211+9++++++5++122+++++9+++++8++++8476156+99+79++6+2+87+957+++++
+root                                        *************************************************************************************************************
+#=GR root ancrec_CYK_MAP                    eawreiqrannanweaekslmkicnnnglqkgtyiirpsrrkkenspnnyalsvrdfdekagpkkicivkhfqiktlqdenplnalkgisysvnirnnfpniltliqfy
+#=GR root ancrec_CYK_MAP_PP                 86666+6+11211++++66+6762121+68++6++++6++94+++62116+++6+666++122+++++66++6+66++66476156+66+566+6+2+99+949++6++
+#=GC SA_cons                                01135233.....5412530466....6244000000215624741...100000256958.X2633523213134385320010021121355453726313300420
+#=GC SS_cons                                TECSSCCH.....HHHHHHHCTT....TCCTTCEEEEECSSCSTTC...EEEEEEETTTCS.XCCCCEEEEEEEEECTTSCHHHHTTCEECTTSCCCCBSSHHHHHHHH
+#=GC seq_cons                               WaaGploR.....p-AEchLhp......tpsGsFLlRcScs.p.Gs...aoLSVppps.........pVcHa+Ipptsss........halssptp..FsoLt-LlpaY
+//
