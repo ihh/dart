@@ -6,6 +6,7 @@ int Score_fns::nifty_counter = 0;
 // lookup tables (null for now)
 Prob* Score_fns::score2prob_lookup = 0;
 Score* Score_fns::score_pr_sum_lookup = 0;
+Loge* Score_fns::loge_pr_sum_lookup = 0;
 
 // overflow counts
 unsigned int Score_fns::overflows = 0;
@@ -32,6 +33,12 @@ Score_fns::Score_fns()
     score_pr_sum_lookup = new Score[DartScorePSumLookup];
     for (int x = 0; x < DartScorePSumLookup; ++x)
       score_pr_sum_lookup[x] = prob2score(1 + score2prob((Score) -x));
+
+    if (loge_pr_sum_lookup != 0) delete[] loge_pr_sum_lookup;
+
+    loge_pr_sum_lookup = new Loge[DartScorePSumLookup];
+    for (int x = 0; x < DartScorePSumLookup; ++x)
+      loge_pr_sum_lookup[x] = score2loglike (score_pr_sum_lookup[x]);
   }
 }
 
@@ -58,6 +65,7 @@ Score_fns::~Score_fns()
     // following warning message is commented out cos basically it's just a pain in the arse, especially when using multiple processes
     // if (overflows > 10000) cerr << "warning -- " << overflows << " log(1+e^-x) lookup overflows\n";
     delete[] score_pr_sum_lookup;
+    delete[] loge_pr_sum_lookup;
     delete[] score2prob_lookup;
   }
 }

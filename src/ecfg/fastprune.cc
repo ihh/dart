@@ -1,4 +1,20 @@
+#include <cfloat>
+#include <cmath>
 #include "fastprune.h"
+
+// natural log of 2, to full double precision (Loge2 in util/score.h is truncated)
+#define FAST_PRUNE_LN2 0.693147180559945309417232121458
+
+// scale x[idx[0]], x[idx[1]], ... x[idx[n-1]] by a power of two so that the largest of them, xmax (which must be positive), lies in [1/2,1),
+// and add the power of two that was divided out to scale_exp
+static inline void fast_prune_rescale (Prob* x, const int* idx, int n, Prob xmax, int& scale_exp)
+{
+  int e;
+  frexp (xmax, &e);  // xmax = f * 2^e, with 1/2 <= f < 1
+  for (int k = 0; k < n; ++k)
+    x[idx[k]] = ldexp (x[idx[k]], -e);
+  scale_exp += e;
+}
 
 void Fast_prune::prepare (const PHYLIP_tree& tree, const vector<const EM_matrix_base*>& submat, const Column_matrix& cm)
 {
@@ -19,6 +35,7 @@ void Fast_prune::prepare (const PHYLIP_tree& tree, const vector<const EM_matrix_
 	}
     }
   F = vector<vector<Prob> > (nodes, vector<Prob> (alph_size));
+  scale_exp = vector<int> (nodes, 0);
   colmat = &cm;
   if (CTAGGING(1,FAST_PRUNE))
     {
@@ -37,11 +54,14 @@ void Fast_prune::prepare (const PHYLIP_tree& tree, const vector<const EM_matrix_
 void Fast_prune::clear()
 {
   for (int n = 0; n < nodes; ++n)
-    for (int s = 0; s < alph_size; ++s)
-      F[n][s] = 0.;
+    {
+      for (int s = 0; s < alph_size; ++s)
+	F[n][s] = 0.;
+      scale_exp[n] = 0;
+    }
 }
 
-Prob Fast_prune::prune()
+Loge Fast_prune::prune_ll (Column_matrix* fill_colmat)
 {
   const int B = branch.size();
 
@@ -49,9 +69,11 @@ Prob Fast_prune::prune()
   const vector<int>::const_iterator gapped = colmat->gapped.begin();
   const vector<vector<int> >::const_iterator allowed_vec = colmat->allowed.begin();
 
+  const Prob rescale_threshold = ldexp (1., (int) RESCALE_EXPONENT);
   bool underflow = false;
 
   Prob final = 1.;
+  int final_exp = 0;
   for (int b = 0; b < B; ++b)
     {
       const pair<int,int>& br = branch[b];
@@ -62,9 +84,9 @@ Prob Fast_prune::prune()
 	{
 	  const vector<int>& allowed = allowed_vec[c];
 	  const int n_allowed = allowed.size();
-	  const vector<int>::const_iterator allowed_begin = allowed.begin();
+	  const int* const allowed_begin = allowed.data();
 
-	  const vector<Prob>::const_iterator Fc = F[c].begin();
+	  const Prob* const Fc = F[c].data();
 
 	  if (c == clique_root[c])
 	    {
@@ -74,36 +96,86 @@ Prob Fast_prune::prune()
 		  const int i = allowed_begin[n];
 		  prob += pi[b][i] * Fc[i];
 		}
+	      if (fill_colmat)
+		fill_colmat->L[c] = prob > 0. ? log (prob) + scale_exp[c] * FAST_PRUNE_LN2 : -InfinityLoge;
 	      final *= prob;
+	      final_exp += scale_exp[c];
+	      if (final < rescale_threshold && final > 0.)
+		{
+		  int e;
+		  final = frexp (final, &e);
+		  final_exp += e;
+		}
 	    }
 	  else
 	    {
 	      const vector<int>& allowed_p = allowed_vec[p];
 	      const int n_allowed_p = allowed_p.size();
-	      vector<int>::const_iterator allowed_p_begin = allowed_p.begin();
+	      const int* const allowed_p_begin = allowed_p.data();
 
-	      const vector<Prob>::iterator Fp = F[p].begin();
-	      const array2d<Prob> Qpc = Q[b];
+	      Prob* const Fp = F[p].data();
+	      const array2d<Prob>& Qpc = Q[b];
 
+	      // for each parent state i, sum_j Q(i,j) * Fc[j], with j taken in the order of allowed[c].
+	      // The sums for the different parent states are independent, so accumulate them side by side
+	      // (j in the outer loop), reading each column of Q contiguously; each sum still sees the same terms in the same order.
+	      if ((int) branch_sum.size() < n_allowed_p)
+		branch_sum.resize (n_allowed_p);
+	      Prob* const sum = branch_sum.data();
+	      for (int m = 0; m < n_allowed_p; ++m)
+		sum[m] = 0.;
+	      for (int n = 0; n < n_allowed; ++n)
+		{
+		  const int j = allowed_begin[n];
+		  const Prob Fcj = Fc[j];
+		  const Prob* const Qj = &Qpc (0, j);  // Qj[i] = Q(i,j)
+		  for (int m = 0; m < n_allowed_p; ++m)
+		    sum[m] += Qj[allowed_p_begin[m]] * Fcj;
+		}
+
+	      Prob Fp_max = 0.;
 	      for (int m = 0; m < n_allowed_p; ++m)
 		{
-		  const int i = allowed_p_begin[m];
-		  double prob = 0.;
-		  for (int n = 0; n < n_allowed; ++n)
-		    {
-		      const int j = allowed_begin[n];
-		      prob += Qpc(i,j) * Fc[j];
-		    }
-		  Fp[i] *= prob;
-		  if (Fp[i] < ZeroProb)
-		    underflow = true;
+		  Prob& Fpi = Fp[allowed_p_begin[m]];
+		  Fpi *= sum[m];
+		  if (Fpi > Fp_max)
+		    Fp_max = Fpi;
+		}
+
+	      // the true value of F[p] is the product of its children's, so it inherits their scale factors
+	      scale_exp[p] += scale_exp[c];
+
+	      // rescale F[p] if it has become small
+	      if (Fp_max < rescale_threshold && Fp_max > 0.)
+		{
+		  if (Fp_max < DBL_MIN)
+		    underflow = true;  // already denormal, so some precision has been lost
+		  fast_prune_rescale (Fp, allowed_p_begin, n_allowed_p, Fp_max, scale_exp[p]);
 		}
 	    }
 	}
     }
 
   if (underflow)
-    CLOGERR << "Warning: underflow occurred in Fast_prune\n";
+    CLOGERR << "Warning: loss of precision through underflow in Fast_prune\n";
+
+  // fill the Column_matrix's U table and total log-likelihood, if asked
+  // (L was filled for the clique roots in the loop above)
+  if (fill_colmat)
+    {
+      Column_matrix& cm = *fill_colmat;
+      for (int n = 0; n < nodes; ++n)
+	if (!gapped[n] && !cm.leaf[n])
+	  {
+	    const Loge log_scale = scale_exp[n] * FAST_PRUNE_LN2;
+	    const vector<Prob>& Fn = F[n];
+	    vector<Loge>& Un = cm.U[n];
+	    for_const_contents (vector<int>, allowed_vec[n], i)
+	      Un[*i] = Fn[*i] > 0. ? log (Fn[*i]) + log_scale : -InfinityLoge;
+	  }
+      cm.calculate_total_log_likelihood();
+      cm.exact_up = true;  // so that fill_down computes D exactly too
+    }
 
   if (CTAGGING(1,FAST_PRUNE RATE_EM_UP_DOWN RATE_EM_UP_DOWN_MATRIX))
     {
@@ -117,7 +189,7 @@ Prob Fast_prune::prune()
 	    set<int> allowed_set (allowed_vec[n].begin(), allowed_vec[n].end());
 	    for (int s = 0; s < alph_size; ++s)
 	      if (allowed_set.find (s) != allowed_set.end())
-		CL << Prob2Nats (F[n][s]) << ' ';
+		CL << (F[n][s] > 0. ? Prob2Nats (F[n][s]) + scale_exp[n] * FAST_PRUNE_LN2 : -InfinityLoge) << ' ';
 	      else
 		CL << "DISALLOWED ";
 	  }
@@ -125,5 +197,8 @@ Prob Fast_prune::prune()
       }
     }
 
-  return final;
+  // final log-likelihood
+  // (with no rescaling, final_exp is zero and this is exactly Prob2Nats(final), as returned by the earlier, unscaled, version of this code)
+  const Loge final_ll = Prob2Nats (final);
+  return final_exp == 0 || final_ll <= -InfinityLoge ? final_ll : final_ll + final_exp * FAST_PRUNE_LN2;
 }

@@ -96,8 +96,15 @@ struct ECFG_envelope
 	bif_outl.clear();
 	const int mid = r.start;
 	const int end = r.end();
-	// TODO: calculate min_out_start and min_l_start here
-	for (int start = 0; start <= mid; ++start)
+	// Subsequences (start,end-start) and (start,mid-start) are in the envelope
+	// if start is 0, or if they are no longer than max_subseq_len, or if they are suffixes.
+	// So, apart from start=0, only starts from min_start upwards can give bifurcations.
+	int min_start = 1;
+	if (end < seqlen)
+	  min_start = max (min_start, end - max_subseq_len);
+	if (mid < seqlen)
+	  min_start = max (min_start, mid - max_subseq_len);
+	for (int start = 0; start <= mid; start = (start == 0 ? min_start : start + 1))
 	  {
 	    const int out = find_subseq_idx (start, end - start);
 	    if (out >= 0)
@@ -119,8 +126,15 @@ struct ECFG_envelope
 	bif_outr.clear();
 	const int start = l.start;
 	const int mid = l.end();
-	// TODO: calculate max_out_end and max_r_end here
-	for (int end = seqlen; end >= mid; --end)
+	// Subsequences (start,end-start) and (mid,end-mid) are in the envelope
+	// if end is seqlen, or if they are no longer than max_subseq_len, or if they are prefixes.
+	// So, apart from end=seqlen, only ends from max_end downwards can give bifurcations.
+	int max_end = seqlen - 1;
+	if (start > 0)
+	  max_end = min (max_end, start + max_subseq_len);
+	if (mid > 0)
+	  max_end = min (max_end, mid + max_subseq_len);
+	for (int end = seqlen; end >= mid; end = (end == seqlen ? max_end : end - 1))
 	  {
 	    const int out = find_subseq_idx (start, end - start);
 	    if (out >= 0)

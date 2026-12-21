@@ -303,7 +303,11 @@ bool ECFG_emission_job::read_tables (istream& in, vector<vector<Loge> >& tables,
 void ECFG_emission_job::use_tables (ECFG_EM_matrix& mx, const vector<vector<Loge> >& tables) const
 {
   const int n_subseqs = mx.env.subseqs(), n_states = mx.ecfg.states();
-  ECFG_EM_matrix::Emit_loglike_matrix phyloemit (n_subseqs, n_states, 0.);  // 0 for null and bifurcation states, as fill_up
+  // one entry per (subseq,state) pair, with no sharing between states: the
+  // emission table shares entries between states with the same signature, but
+  // this job has already grouped the states by signature itself
+  ECFG_EM_matrix::Emit_loglike_matrix phyloemit (n_subseqs, n_states);
+  phyloemit.alloc();  // zeroes every entry, so null and bifurcation states read 0, as fill_up leaves them
   for (int state = 0; state < n_states; ++state)
     {
       const int sig = state_signature[state];
@@ -314,7 +318,7 @@ void ECFG_emission_job::use_tables (ECFG_EM_matrix& mx, const vector<vector<Loge
       for (int i = 0; i < n_subseqs; ++i)
 	{
 	  const Subseq_coords& subseq = mx.env.subseq[i];
-	  Loge& ll = phyloemit (i, state);
+	  Loge& ll = phyloemit.entry (i, state);
 	  if (subseq.len < signature.emit_size())
 	    ll = -InfinityLoge;   // as fill_up: ECFG_state_info::initialise fails
 	  else

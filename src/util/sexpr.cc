@@ -265,7 +265,7 @@ ostream& operator<< (ostream& out, const SExpr_atom& atom)
   if (atom.is_quoted)
     {
       out << '"';
-      for_const_contents (sstring, atom, chr)
+      for_const_contents (basic_string<char>, atom, chr)
 	switch (*chr)
 	  {
 	  case '\n':
@@ -291,7 +291,7 @@ ostream& operator<< (ostream& out, const SExpr_atom& atom)
       out << '"';
     }
   else
-    out << (sstring&) atom;
+    out << (const basic_string<char>&) atom;
   return out;
 }
 
@@ -581,7 +581,82 @@ bool SExpr_validator::parse (const SExpr& sexpr, bool issue_warnings)
   return ok;
 }
 
-bool SExpr_validator::parse (sstring nonterm, SExpr_iterator begin, SExpr_iterator end, bool issue_warnings)
+const SExpr_validator::Form& SExpr_validator::get_nonterm_form (const sstring& nonterm)
+{
+  map<sstring,Form>::iterator form_iter = nonterm_form.find (nonterm);
+  if (form_iter != nonterm_form.end())
+    return form_iter->second;
+
+  Form& form = nonterm_form[nonterm];
+  form.quoted_tag = false;
+  form.rhs_options = 0;
+  const char* s = nonterm.c_str();
+  Grammar::const_iterator grammar_iter;
+  if (nonterm == "Atom")
+    form.kind = Form::Atom;
+  else if (nonterm == "Wild")
+    form.kind = Form::Wild;
+  else if (nonterm == "End")
+    form.kind = Form::End;
+  else if (list_regexp.Match(s)) {  // X*, X+
+    form.kind = Form::List;
+    form.first = list_regexp[1];
+    form.second = list_regexp[2];
+  } else if (brackets_regexp.Match(s)) {  // (X)
+    form.kind = Form::Brackets;
+    form.first = brackets_regexp[1];
+  } else if (quote_regexp.Match(s)) {  // 'atom
+    form.kind = Form::Quoted;
+    form.first = quote_regexp[1];
+  } else if ((grammar_iter = grammar.find(nonterm)) != grammar.end()) {
+    form.kind = Form::Rule;
+    form.rhs_options = &grammar_iter->second;
+  } else
+    form.kind = Form::Unknown;
+  return form;
+}
+
+const SExpr_validator::Form& SExpr_validator::get_rhs_form (const sstring& rhs)
+{
+  map<sstring,Form>::iterator form_iter = rhs_form.find (rhs);
+  if (form_iter != rhs_form.end())
+    return form_iter->second;
+
+  Form& form = rhs_form[rhs];
+  form.quoted_tag = false;
+  form.rhs_options = 0;
+
+  // resolve deterministic transition paths X -> ... -> Y
+  sstring& resolved = form.resolved_rhs;
+  resolved = rhs;
+  Grammar::const_iterator gram_iter;
+  while ((gram_iter = grammar.find(resolved)) != grammar.end() && gram_iter->second.size() == 1)
+    resolved = gram_iter->second.front();
+
+  const char* s = resolved.c_str();
+  if (tagval_regexp.Match(s)) {  // (tag X)
+    form.kind = Form::Tagval;
+    form.first = tagval_regexp[1];
+    form.second = tagval_regexp[2];
+  } else if (leftemit_regexp.Match(s)) {  // tag X
+    form.kind = Form::Leftemit;
+    form.first = leftemit_regexp[1];
+    form.second = leftemit_regexp[2];
+  } else if (nonwhite_regexp.Match(s)) {  // X
+    form.kind = Form::Nonwhite;
+    form.first = nonwhite_regexp[1];
+  } else
+    form.kind = Form::Unrecognized;
+
+  // is the tag a quoted atom?
+  if ((form.kind == Form::Tagval || form.kind == Form::Leftemit) && quote_regexp.Match(form.first.c_str())) {
+    form.quoted_tag = true;
+    form.tag_atom = quote_regexp[1];
+  }
+  return form;
+}
+
+bool SExpr_validator::parse (const sstring& nonterm, SExpr_iterator begin, SExpr_iterator end, bool issue_warnings)
 {
   if (CTAGGING(-1,SEXPR_VALIDATOR))
     {
@@ -597,84 +672,89 @@ bool SExpr_validator::parse (sstring nonterm, SExpr_iterator begin, SExpr_iterat
     list_length_equals_one = end == begin_plus_one;
   }
 
-  // implicitly recognized: Atom, Wild, End
-  if (nonterm == "Atom") {
-    return list_length_equals_one && begin->is_atom();
-  } else if (nonterm == "Wild") {
-    return true;
-  } else if (nonterm == "End") {
-    return begin == end;
-  }
+  const Form& form = get_nonterm_form (nonterm);
+  switch (form.kind)
+    {
+      // implicitly recognized: Atom, Wild, End
+    case Form::Atom:
+      return list_length_equals_one && begin->is_atom();
+    case Form::Wild:
+      return true;
+    case Form::End:
+      return begin == end;
 
-  // implicitly recognized: lists
-  const char* s = nonterm.c_str();
-  if (list_regexp.Match(s)) {  // X*, X+
-    sstring list_nonterm = list_regexp[1];
-    sstring list_star_or_plus = list_regexp[2];
-    bool ok = true;
-    if (begin == end && list_star_or_plus == "+")
-      ok = false;
-    int old_warnings = warnings, new_warnings = 0;
-    for (SExpr_iterator iter = begin; iter != end; ++iter) {
-      warnings = old_warnings;
-      if (!parse (list_nonterm, *iter, issue_warnings)) {
-	ok = false;
-	if (!issue_warnings)  // if not giving warnings, don't bother trying to process the other list items: we have a fail, so bail
-	  break;
-	new_warnings += warnings - old_warnings;
-      }
-    }
-    warnings = old_warnings + new_warnings;
-    return ok;
-  }
-
-  // implicitly recognized: brackets
-  if (brackets_regexp.Match(s)) {  // (X)
-    if (list_length_equals_one && begin->is_list())
-      return parse (brackets_regexp[1], begin->child.begin(), begin->child.end(), issue_warnings);
-    if (issue_warnings)
-      warn (nonterm, begin, end);
-    return false;
-  }
-
-  // implicitly recognized: quoted atoms
-  if (quote_regexp.Match(s)) {  // 'atom
-    sstring atom = quote_regexp[1];
-    return list_length_equals_one && begin->is_atom() && begin->atom == atom;
-  }
-
-  // try to match the nonterminal using the grammar
-  Grammar::const_iterator grammar_iter = grammar.find(nonterm);
-  if (grammar_iter != grammar.end()) {
-    const vector<sstring>& rhs_options = grammar_iter->second;
-
-    // first pass: shallow, without warnings (this pass only performed if issue_warnings==true)
-    int shallow_matches = 0;
-    if (issue_warnings)
-      for_const_contents (vector<sstring>, rhs_options, rhs_opt) {
-	if (match_rhs (*rhs_opt, begin, end, issue_warnings, true))
-	  ++shallow_matches;
+      // implicitly recognized: lists
+    case Form::List:  // X*, X+
+      {
+	const sstring& list_nonterm = form.first;
+	const sstring& list_star_or_plus = form.second;
+	bool ok = true;
+	if (begin == end && list_star_or_plus == "+")
+	  ok = false;
+	int old_warnings = warnings, new_warnings = 0;
+	for (SExpr_iterator iter = begin; iter != end; ++iter) {
+	  warnings = old_warnings;
+	  SExpr_iterator iter_plus_one = iter;
+	  ++iter_plus_one;
+	  if (!parse (list_nonterm, iter, iter_plus_one, issue_warnings)) {
+	    ok = false;
+	    if (!issue_warnings)  // if not giving warnings, don't bother trying to process the other list items: we have a fail, so bail
+	      break;
+	    new_warnings += warnings - old_warnings;
+	  }
+	}
+	warnings = old_warnings + new_warnings;
+	return ok;
       }
 
-    // second pass: deep, with warnings
-    // if shallow_matches==1, then there is a unique shallow match, and so we can peg the warning lower down the tree
-    for_const_contents (vector<sstring>, rhs_options, rhs_opt) {
-      if (match_rhs (*rhs_opt, begin, end, issue_warnings && shallow_matches == 1, false))
-	return true;
-    }
+      // implicitly recognized: brackets
+    case Form::Brackets:  // (X)
+      if (list_length_equals_one && begin->is_list())
+	return parse (form.first, begin->child.begin(), begin->child.end(), issue_warnings);
+      if (issue_warnings)
+	warn (nonterm, begin, end);
+      return false;
 
-    // fail
-    if (issue_warnings)
-      warn (nonterm, begin, end);
-    return false;
-  }
+      // implicitly recognized: quoted atoms
+    case Form::Quoted:  // 'atom
+      return list_length_equals_one && begin->is_atom() && begin->atom == form.first;
+
+      // try to match the nonterminal using the grammar
+    case Form::Rule:
+      {
+	const vector<sstring>& rhs_options = *form.rhs_options;
+
+	// first pass: shallow, without warnings (this pass only performed if issue_warnings==true)
+	int shallow_matches = 0;
+	if (issue_warnings)
+	  for_const_contents (vector<sstring>, rhs_options, rhs_opt) {
+	    if (match_rhs (*rhs_opt, begin, end, issue_warnings, true))
+	      ++shallow_matches;
+	  }
+
+	// second pass: deep, with warnings
+	// if shallow_matches==1, then there is a unique shallow match, and so we can peg the warning lower down the tree
+	for_const_contents (vector<sstring>, rhs_options, rhs_opt) {
+	  if (match_rhs (*rhs_opt, begin, end, issue_warnings && shallow_matches == 1, false))
+	    return true;
+	}
+
+	// fail
+	if (issue_warnings)
+	  warn (nonterm, begin, end);
+	return false;
+      }
+
+    default:
+      break;
+    }
 
   // no grammar rule matched
   CLOGERR << "Nonterminal " << nonterm << " not found in grammar\n";
   return false;
 }
 
-bool SExpr_validator::match_rhs (sstring rhs, SExpr_iterator begin, SExpr_iterator end, bool issue_warnings, bool shallow)
+bool SExpr_validator::match_rhs (const sstring& rhs, SExpr_iterator begin, SExpr_iterator end, bool issue_warnings, bool shallow)
 {
   bool list_length_equals_one = false;
   SExpr_iterator begin_plus_one = begin;
@@ -683,22 +763,17 @@ bool SExpr_validator::match_rhs (sstring rhs, SExpr_iterator begin, SExpr_iterat
     list_length_equals_one = end == begin_plus_one;
   }
 
-  // resolve deterministic transition paths X -> ... -> Y
-  Grammar::const_iterator gram_iter;
-  while ((gram_iter = grammar.find(rhs)) != grammar.end() && gram_iter->second.size() == 1)
-    rhs = gram_iter->second.front();
-
-  const char* s = rhs.c_str();
-  if (tagval_regexp.Match(s)) {  // (tag X)
-    sstring tag = tagval_regexp[1];
-    sstring val = tagval_regexp[2];
+  const Form& form = get_rhs_form (rhs);
+  if (form.kind == Form::Tagval) {  // (tag X)
+    const sstring& tag = form.first;
+    const sstring& val = form.second;
     if (!list_length_equals_one || !begin->is_list())
       return false;
     if (begin->child.size() == 0)
       return false;
 
     // shallow-match quoted tags if we can
-    if (quote_regexp.Match(tag.c_str()) && (!begin->child.front().is_atom() || begin->child.front().atom != quote_regexp[1]))
+    if (form.quoted_tag && (!begin->child.front().is_atom() || begin->child.front().atom != form.tag_atom))
       return false;
 
     SExpr_iterator child_begin_plus_one = begin->child.begin();
@@ -706,35 +781,34 @@ bool SExpr_validator::match_rhs (sstring rhs, SExpr_iterator begin, SExpr_iterat
 
     return shallow
       ? true
-      : (parse (tag, begin->child.front(), issue_warnings)
+      : (parse (tag, begin->child.begin(), child_begin_plus_one, issue_warnings)
 	 && parse (val, child_begin_plus_one, begin->child.end(), issue_warnings));
 
-  } else if (leftemit_regexp.Match(s)) {  // tag X
-    sstring tag = leftemit_regexp[1];
-    sstring val = leftemit_regexp[2];
+  } else if (form.kind == Form::Leftemit) {  // tag X
+    const sstring& tag = form.first;
+    const sstring& val = form.second;
     if (end == begin)
       return false;
 
     // shallow-match quoted tags if we can
-    if (quote_regexp.Match(tag.c_str()) && (!begin->is_atom() || begin->atom != quote_regexp[1]))
+    if (form.quoted_tag && (!begin->is_atom() || begin->atom != form.tag_atom))
       return false;
 
     return shallow
       ? true
-      : (parse (tag, *begin, issue_warnings)
+      : (parse (tag, begin, begin_plus_one, issue_warnings)
 	 && parse (val, begin_plus_one, end, issue_warnings));
 
-  } else if (nonwhite_regexp.Match(s)) {  // X
-    sstring nonterm = nonwhite_regexp[1];
-    return shallow ? true : parse (nonterm, begin, end, issue_warnings);
+  } else if (form.kind == Form::Nonwhite) {  // X
+    return shallow ? true : parse (form.first, begin, end, issue_warnings);
   }
 
   // RHS unrecognizable
-  CLOGERR << "Warning: can't understand RHS option in syntax validation grammar rule: " << rhs << "\n";
+  CLOGERR << "Warning: can't understand RHS option in syntax validation grammar rule: " << form.resolved_rhs << "\n";
   return false;
 }
 
-void SExpr_validator::warn (sstring nonterm, SExpr_iterator begin, SExpr_iterator end)
+void SExpr_validator::warn (const sstring& nonterm, SExpr_iterator begin, SExpr_iterator end)
 {
   if (warnings == 0)
     {

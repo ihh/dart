@@ -11,22 +11,6 @@
 #define ECFGDP_REPORT_INTERVAL 100000  /* number of bifurcations between logfile messages during DP */
 #define ECFG_MIN_TRACEBACK_ERROR_TOLERANCE  1e-3  /* max permissible error for ECFG traceback */
 
-// heuristic guard against potential underflow errors in Fast_prune:
-// reject fast pruning if alignment has over 100 rows.
-//
-// this was first empirically set to 500, to handle 5S_rRNA, where I first ran into underflow problems
-// it was then updated to 100 to be more conservative after I had some problems with smaller alignments
-// it's almost certainly not general enough: underflow depends on alphabet size, rate matrix, branch lengths ...
-//
-// should probably do something a bit more careful
-//  -- like trying with fast pruning, then retrying if underflow occurs.
-//
-// IH, 2/8/2007 (in Melbourne)
-inline const bool alignment_safe_from_fast_prune_underflow (const Stockholm& stock)
-{
-  return stock.rows() < 100;  // prevent Fast_prune underflow
-}
-
 ECFG_matrix::ECFG_matrix (const ECFG_scores& ecfg, Stockholm& stock, const ECFG_envelope& env)
   : ecfg (ecfg),
     env (env),
@@ -160,9 +144,120 @@ void ECFG_matrix::show_progress (const char* algorithm_name, int subseq_idx, boo
     }
 }
 
+ECFG_emit_loglike_table::ECFG_emit_loglike_table (int subseqs, int states)
+  : env (0),
+    state_kind (states, (int) By_subseq),
+    state_offset (states),
+    col_slots (0),
+    subseq_slots (states),
+    subseqs (subseqs),
+    allocated (false)
+{
+  for (int s = 0; s < states; ++s)
+    state_offset[s] = s;
+}
+
+void ECFG_emit_loglike_table::init (const ECFG_scores& ecfg, const ECFG_envelope& env, const vector<vector<map<sstring,Loge> > >& state_annot)
+{
+  clear();
+  this->env = &env;
+  subseqs = env.subseqs();
+  const int states = ecfg.states();
+  state_kind = vector<int> (states, (int) Null);
+  state_offset = vector<int> (states, -1);
+  col_slots = subseq_slots = 0;
+
+  // representative states of the emission signatures seen so far
+  vector<int> signature_state;
+  for (int s = 0; s < states; ++s)
+    {
+      const ECFG_state_info& info = ecfg.state_info[s];
+      if (info.bifurc || info.emit_size() == 0)
+	continue;
+
+      // classify the state
+      Kind k = By_subseq;
+      if (info.r_emit == 0 && info.r_context == 0)
+	k = By_start;
+      else if (info.l_emit == 0 && info.l_context == 0)
+	k = By_end;
+      state_kind[s] = k;
+
+      // look for a state with the same emission signature
+      for_const_contents (vector<int>, signature_state, t)
+	{
+	  const ECFG_state_info& tinfo = ecfg.state_info[*t];
+	  if (state_kind[*t] == k
+	      && tinfo.matrix == info.matrix
+	      && tinfo.l_context == info.l_context && tinfo.l_emit == info.l_emit
+	      && tinfo.r_emit == info.r_emit && tinfo.r_context == info.r_context
+	      && tinfo.mul == info.mul && tinfo.comp == info.comp
+	      && tinfo.gaps_ok == info.gaps_ok && tinfo.wild_gaps == info.wild_gaps
+	      && state_annot[*t] == state_annot[s])
+	    {
+	      state_offset[s] = state_offset[*t];
+	      break;
+	    }
+	}
+
+      // new signature
+      if (state_offset[s] < 0)
+	{
+	  signature_state.push_back (s);
+	  if (k == By_subseq)
+	    state_offset[s] = subseq_slots++;
+	  else
+	    state_offset[s] = (col_slots++) * (env.seqlen + 1);
+	}
+    }
+
+  if (CTAGGING(3,ALLOC))
+    CL << "Emission log-likelihoods: " << col_slots << " by column, " << subseq_slots << " by subsequence, "
+       << (col_slots + subseq_slots) << " emission signatures for " << states << " states\n";
+}
+
+void ECFG_emit_loglike_table::do_alloc()
+{
+  const size_t col_entries = env ? (size_t) col_slots * (env->seqlen + 1) : 0;
+  const size_t subseq_entries = (size_t) subseqs * subseq_slots;
+  if (CTAGGING(3,ALLOC))
+    CL << "Allocating " << sizeof(Loge) * (col_entries + subseq_entries) << " bytes for emit scores ("
+       << col_slots << " by column, " << subseqs << " subseqs * " << subseq_slots << " by subsequence)\n";
+  col_ll = vector<Loge> (col_entries, 0.);
+  col_filled = vector<char> (col_entries, (char) false);
+  subseq_ll = vector<Loge> (subseq_entries, 0.);
+  last_subseq_filled = vector<int> (subseq_slots, -1);
+  allocated = true;
+}
+
+void ECFG_emit_loglike_table::clear()
+{
+  vector<Loge>().swap (col_ll);
+  vector<char>().swap (col_filled);
+  vector<Loge>().swap (subseq_ll);
+  vector<int>().swap (last_subseq_filled);
+  allocated = false;
+}
+
+void ECFG_emit_loglike_table::swap (ECFG_emit_loglike_table& table)
+{
+  std::swap (env, table.env);
+  state_kind.swap (table.state_kind);
+  state_offset.swap (table.state_offset);
+  std::swap (col_slots, table.col_slots);
+  std::swap (subseq_slots, table.subseq_slots);
+  std::swap (subseqs, table.subseqs);
+  std::swap (allocated, table.allocated);
+  col_ll.swap (table.col_ll);
+  col_filled.swap (table.col_filled);
+  subseq_ll.swap (table.subseq_ll);
+  last_subseq_filled.swap (table.last_subseq_filled);
+}
+
 void ECFG_EM_matrix::use_precomputed (Emit_loglike_matrix& el)
 {
-  swap (emit_loglike, el);
+  emit_loglike.swap (el);
+  el.clear();
   fill_up_flag = false;
 }
 
@@ -193,7 +288,7 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
     ll_row (ecfg.states()),
     prob_row (ecfg.states()),
     use_fast_prune (use_fast_prune),
-    fast_prune (ecfg.states()),
+    fast_prune (ecfg.matrix_set.chain.size()),
     fill_up_flag (true)
 
 {
@@ -204,19 +299,14 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
       CL << "Switched off fast_prune\n";
     }
 
-  // allocate emit_loglike
-  if (CTAGGING(3,ALLOC))
-    CL << "Allocating " << sizeof(Loge)*env.subseqs()*ecfg.states() << " bytes for emit scores ("
-       << env.subseqs() << " subseqs * " << ecfg.states() << " states)\n";
-  emit_loglike.resize (env.subseqs(), ecfg.states(), 0.);  // default emit_loglike is zero
-
   // create colmat, ll_row, prob_row
   Column_matrix tmp_colmat;
   colmat = vector<Column_matrix> (ecfg.states(), tmp_colmat);
 
-  // allocate colmat, ll_row, prob_row
+  // allocate colmat, ll_row, prob_row; prepare one Fast_prune for each chain that is used
   if (CTAGGING(-1,ECFG_EM_MATRIX))
     asp.show (CL);
+  vector<bool> fast_prune_prepared (fast_prune.size(), false);
   for (int s = 0; s < ecfg.states(); ++s)
     if (ecfg.state_info[s].emit_size())
       {
@@ -225,8 +315,11 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
 	colmat[s].alloc (tree.nodes(),
 			 chain_states,
 			 false); // don't allocate class labels
-	if (use_fast_prune)
-	  fast_prune[s].prepare (tree, lineage_matrix[chain_idx], colmat[s]);
+	if (use_fast_prune && !fast_prune_prepared[chain_idx])
+	  {
+	    fast_prune[chain_idx].prepare (tree, lineage_matrix[chain_idx], colmat[s]);
+	    fast_prune_prepared[chain_idx] = true;
+	  }
 	ll_row[s] = vector<Loge> (chain_states);
 	prob_row[s] = vector<Prob> (chain_states);
       }
@@ -261,6 +354,9 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
 	}
       ++n_feature;
     }
+
+  // set up emit_loglike (its entries are allocated when they are first filled)
+  emit_loglike.init (ecfg, env, state_annot);
 }
 
 void ECFG_EM_matrix::show_coords (ostream& out, int subseq_idx, int state_idx) const
@@ -374,7 +470,7 @@ void ECFG_EM_matrix::use_precomputed_phyloemit (Emit_loglike_matrix& phyloemit)
   for (int subseq_idx = 0; subseq_idx < env.subseqs(); ++subseq_idx)
     for_const_contents (vector<int>, inside_fill_states, s)
       {
-	Loge& ell = emit_loglike (subseq_idx, *s);
+	Loge& ell = emit_loglike.entry (subseq_idx, *s);
 	if (calc_annot_emit_ll (subseq_idx, *s, annot_emit_ll))
 	  NatsPMulAcc (ell, annot_emit_ll);
 	else
@@ -570,7 +666,7 @@ void ECFG_EM_matrix::compute_phylo_likelihoods_with_beagle()
 
 	// copy subseq log-likelihoods into emit_loglike_matrix
 	for (int n = 0; n < subseqs; ++n)
-	  emit_loglike_matrix (n, state) = subseqLogLike[n];
+	  emit_loglike_matrix.entry (n, state) = subseqLogLike[n];
 
 	// repeat for with_wildcards; subtract
 	if (with_wildcards.size())
@@ -604,7 +700,7 @@ void ECFG_EM_matrix::compute_phylo_likelihoods_with_beagle()
 	    // subtract subseq log-likelihoods from emit_loglike_matrix
 	    for (int n = 0; n < subseqs; ++n)
 	      {
-		Loge& ell = emit_loglike_matrix (n, state);
+		Loge& ell = emit_loglike_matrix.entry (n, state);
 		NatsPMulAcc (ell, -subseqLogLike[n]);
 	      }
 	  }
@@ -885,6 +981,7 @@ void ECFG_outside_matrix::fill()
   const Loge inside_final_ll = inside.final_loglike;
   vector<Subseq::Bifurc_out_l> bif_outl;
   vector<Subseq::Bifurc_out_r> bif_outr;
+  int bif_outl_subseq_idx = -1, bif_outr_subseq_idx = -1;  // the source subseqs of bif_outl and bif_outr
   const char* aa;
   sstring aa_str;
   bool aa_has_wildcards;
@@ -946,20 +1043,32 @@ void ECFG_outside_matrix::fill()
 		    }
 		}
 
-	      // get bifurcation subseq indices
-	      // (doing this in the inner loop over outside_fill_states is criminally inefficient... should probably optimize... if gprof confirms this!)
-	      env.get_bif_outl (dest_emit_coords, bif_outl);
-	      env.get_bif_outr (dest_emit_coords, bif_outr);
-
 	      // loop over incoming bifurcations to left
-	      for_const_contents (vector<Subseq::Bifurc_out_l>, bif_outl, b)
-		for_const_contents (vector<int>, left_bifurc[*d], s)
-		NatsPSumAcc (ll, NatsPMul (cell (b->out, *s), inside.cell (b->l, ecfg.state_info[*s].ldest)));
+	      // (the bifurcation subseq indices depend only on the source subseq, so they are reused between states)
+	      if (!left_bifurc[*d].empty())
+		{
+		  if (bif_outl_subseq_idx != source_subseq_idx)
+		    {
+		      env.get_bif_outl (dest_emit_coords, bif_outl);
+		      bif_outl_subseq_idx = source_subseq_idx;
+		    }
+		  for_const_contents (vector<Subseq::Bifurc_out_l>, bif_outl, b)
+		    for_const_contents (vector<int>, left_bifurc[*d], s)
+		    NatsPSumAcc (ll, NatsPMul (cell (b->out, *s), inside.cell (b->l, ecfg.state_info[*s].ldest)));
+		}
 
 	      // loop over incoming bifurcations to right
-	      for_const_contents (vector<Subseq::Bifurc_out_r>, bif_outr, b)
-		for_const_contents (vector<int>, right_bifurc[*d], s)
-		NatsPSumAcc (ll, NatsPMul (cell (b->out, *s), inside.cell (b->r, ecfg.state_info[*s].rdest)));
+	      if (!right_bifurc[*d].empty())
+		{
+		  if (bif_outr_subseq_idx != source_subseq_idx)
+		    {
+		      env.get_bif_outr (dest_emit_coords, bif_outr);
+		      bif_outr_subseq_idx = source_subseq_idx;
+		    }
+		  for_const_contents (vector<Subseq::Bifurc_out_r>, bif_outr, b)
+		    for_const_contents (vector<int>, right_bifurc[*d], s)
+		    NatsPSumAcc (ll, NatsPMul (cell (b->out, *s), inside.cell (b->r, ecfg.state_info[*s].rdest)));
+		}
 
 	      // add emit score, *after* calculating post_prob
 	      const Prob post_prob = Nats2Prob (NatsPMul (ll, inside_minus_final_ll));
@@ -1013,8 +1122,8 @@ void ECFG_outside_matrix::fill()
     }
 }
 
-ECFG_inside_outside_matrix::ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts)
-  : inside (ecfg, stock, asp, env),
+ECFG_inside_outside_matrix::ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts, bool use_fast_prune)
+  : inside (ecfg, stock, asp, env, use_fast_prune),
     outside (inside, counts)
 { }
 
@@ -1098,17 +1207,23 @@ Loge ECFG_inside_outside_matrix::post_state_ll (int dest_state, int subseq_idx) 
   const Subseq_coords& subseq = inside.env.subseq[subseq_idx];
   Loge bif_ll = -InfinityLoge;
 
-  vector<Subseq::Bifurc_out_l> bif_outl;
-  inside.env.get_bif_outl (subseq, bif_outl);
-  for_const_contents (vector<Subseq::Bifurc_out_l>, bif_outl, b)
-    for_const_contents (vector<int>, inside.left_bifurc[dest_state], s)
-    NatsPSumAcc (bif_ll, NatsPMul (outside.cell (b->out, *s), inside.cell (b->l, inside.ecfg.state_info[*s].ldest)));
+  if (!inside.left_bifurc[dest_state].empty())
+    {
+      vector<Subseq::Bifurc_out_l> bif_outl;
+      inside.env.get_bif_outl (subseq, bif_outl);
+      for_const_contents (vector<Subseq::Bifurc_out_l>, bif_outl, b)
+	for_const_contents (vector<int>, inside.left_bifurc[dest_state], s)
+	NatsPSumAcc (bif_ll, NatsPMul (outside.cell (b->out, *s), inside.cell (b->l, inside.ecfg.state_info[*s].ldest)));
+    }
 
-  vector<Subseq::Bifurc_out_r> bif_outr;
-  inside.env.get_bif_outr (subseq, bif_outr);
-  for_const_contents (vector<Subseq::Bifurc_out_r>, bif_outr, b)
-    for_const_contents (vector<int>, inside.right_bifurc[dest_state], s)
-    NatsPSumAcc (bif_ll, NatsPMul (outside.cell (b->out, *s), inside.cell (b->r, inside.ecfg.state_info[*s].rdest)));
+  if (!inside.right_bifurc[dest_state].empty())
+    {
+      vector<Subseq::Bifurc_out_r> bif_outr;
+      inside.env.get_bif_outr (subseq, bif_outr);
+      for_const_contents (vector<Subseq::Bifurc_out_r>, bif_outr, b)
+	for_const_contents (vector<int>, inside.right_bifurc[dest_state], s)
+	NatsPSumAcc (bif_ll, NatsPMul (outside.cell (b->out, *s), inside.cell (b->r, inside.ecfg.state_info[*s].rdest)));
+    }
 
   NatsPSumAcc (state_ll, NatsPMul3 (bif_ll, inside.cell (subseq_idx, dest_state), -inside.final_loglike));
 
@@ -1287,8 +1402,8 @@ void ECFG_inside_outside_matrix::annotate_hidden_classes (Stockholm& stock, cons
 }
 
 ECFG_CYK_matrix::ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock,
-				  const Aligned_score_profile& asp, const ECFG_envelope& env, bool try_fast_prune)
-  : ECFG_EM_matrix (ecfg, stock, asp, env, try_fast_prune && alignment_safe_from_fast_prune_underflow (stock)),  // guard against underflow
+				  const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune)
+  : ECFG_EM_matrix (ecfg, stock, asp, env, use_fast_prune),  // Fast_prune rescales, so there is no need to guard against underflow on large alignments
     final_state (UndefinedState)
 { }
 
@@ -1476,7 +1591,7 @@ void ECFG_trainer::do_dp (bool do_outside)
 
       const Aligned_score_profile& asp = asp_vec[n];
       ECFG_auto_envelope env (*stock, ecfg, max_subseq_len);
-      ECFG_inside_matrix inside (ecfg, *stock, asp, env, false);  // don't ever use fast pruning during training (not even post-iteration; likelihoods could turn out differently)
+      ECFG_inside_matrix inside (ecfg, *stock, asp, env, use_fast_prune);  // the outside pass prunes again for fill_down, using the same method, so the likelihoods agree
       inside.fill();	// calls fill_up() for each allowed subsequence, state pair
 
       CTAG(4,ECFG_EM) << "Alignment #" << n+1 << " inside log-likelihood is "

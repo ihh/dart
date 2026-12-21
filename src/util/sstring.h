@@ -73,7 +73,7 @@ public:
   const_iterator end() const { return ((const basic_string<char>*) this) -> end(); }
 
   bool operator==(const basic_string<char>& x) const { return ((const basic_string<char>&) *this) == x; }
-  bool operator==(const char* x) const { return ((const basic_string<char>&) *this) == basic_string<char> (x); }
+  bool operator==(const char* x) const { return compare (x) == 0; }  // same as comparing with basic_string<char>(x), without building it
 
   bool operator<(const basic_string<char>& x) const { return ((const basic_string<char>&) *this) < x; }
 

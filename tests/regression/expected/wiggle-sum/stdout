@@ -1,7 +1,7 @@
 # STOCKHOLM 1.0
 #=GF NH               ((human:0.1000000000,chimp:0.1200000000)hc:0.0500000000,(mouse:0.3000000000,rat:0.2800000000)mr:0.0700000000)root;
-#=GF SC_max_WiggleSum -150.469 bits
-#=GF SC_sum_WiggleSum -149.052 bits
+#=GF SC_max_WiggleSum -150.459 bits
+#=GF SC_sum_WiggleSum -149.039 bits
 human                 acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
 chimp                 acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
 mouse                 acgtatgtaatgcgcacgatgcagttagcatgcatcgattgaatgc
@@ -10,8 +10,8 @@ rat                   acgtatgtaatgcgcacgatgaagttagcatgcgtcgattgaatgc
 //
 # STOCKHOLM 1.0
 #=GF NH               ((human:0.1000000000,chimp:0.1200000000)hc:0.0500000000,(mouse:0.3000000000,rat:0.2800000000)mr:0.0700000000)root;
-#=GF SC_max_WiggleSum -150.469 bits
-#=GF SC_sum_WiggleSum -149.052 bits
+#=GF SC_max_WiggleSum -150.459 bits
+#=GF SC_sum_WiggleSum -149.039 bits
 human                 acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
 chimp                 acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
 mouse                 acgtatgtaatgcgcacgatgcagttagcatgcatcgattgaatgc

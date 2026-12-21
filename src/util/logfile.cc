@@ -13,6 +13,7 @@ Log_streambuf::Log_streambuf()
   bare_newline = true;
   verbose_on_stderr = false;
   log_to_stderr = true;
+  log_to_stdout = false;
   log_to_file = false;
   
   datebuf = new char[TBUF_MAX_SZ + 1];
@@ -27,6 +28,9 @@ Log_streambuf::~Log_streambuf()
 
 int Log_streambuf::overflow (int c)
 {
+  // nothing to do if the current message is not being logged anywhere
+  if (!(log_to_stdout || log_to_stderr || (log_to_file && logfile_open)))
+    return 0;
   // print tags
   if (bare_newline)
     {

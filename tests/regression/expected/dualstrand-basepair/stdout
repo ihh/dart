@@ -1,7 +1,7 @@
 # STOCKHOLM 1.0
 #=GF NH                     (Xf:0.1000000000,Yf:0.1000000000);
-#=GF SC_max_ncRnaDualStrand -48.5019 bits
-#=GF SC_sum_ncRnaDualStrand -48.5019 bits
+#=GF SC_max_ncRnaDualStrand -48.4957 bits
+#=GF SC_sum_ncRnaDualStrand -48.4957 bits
 Xf                          UaaA
 Yf                          CaaG
 #=GC SS_cons                <__>
@@ -9,8 +9,8 @@ Yf                          CaaG
 //
 # STOCKHOLM 1.0
 #=GF NH                     (Xr:0.1000000000,Yr:0.1000000000);
-#=GF SC_max_ncRnaDualStrand -48.5019 bits
-#=GF SC_sum_ncRnaDualStrand -48.5019 bits
+#=GF SC_max_ncRnaDualStrand -48.4957 bits
+#=GF SC_sum_ncRnaDualStrand -48.4957 bits
 Xr                          UuuA
 Yr                          CuuG
 #=GC SS_cons                <__>

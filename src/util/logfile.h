@@ -14,6 +14,12 @@
 #include "util/opts_list.h"
 #include "util/Regexp.h"
 
+// helper for the CLOG and CTAG macros (below): swallows a log statement's stream expression
+struct Log_voidify
+{
+  void operator& (ostream&) const { }
+};
+
 #define CLOGXMLTAGNAME    "log"
 #define DEBUG_LOG_LEVEL   0
 #define INITIAL_LOG_LEVEL 6
@@ -29,8 +35,13 @@
 #define CLOGREQUEST(n,STDOUT_FLAG)      CLOGSTREAM.request_logging(n,__FILE__ " ",__LINE__,STDOUT_FLAG)
 #define CTAGREQUEST(n,TAGS,STDOUT_FLAG) CLOGSTREAM.request_logging(n,__FILE__ " " #TAGS " ",__LINE__,STDOUT_FLAG)
 
-#define CLOG(n)          CLOGREQUEST(n,0).CLOG_FILE_LINE
-#define CTAG(n,TAGS)     CTAGREQUEST(n,TAGS,0).CLOG_FILE_LINE_TAGS(TAGS)
+// CLOG and CTAG skip the whole statement, so that its arguments are neither
+// evaluated nor formatted, unless the message is being logged. They are used
+// as statements: CTAG(5,TAG) << "message " << x << '\n';
+// (Log_voidify's operator& binds less tightly than <<, so it takes the stream
+// expression as a whole.)
+#define CLOG(n)          !CLOGREQUEST(n,0).logging() ? (void) 0 : Log_voidify() & CLOGSTREAM.CLOG_FILE_LINE
+#define CTAG(n,TAGS)     !CTAGREQUEST(n,TAGS,0).logging() ? (void) 0 : Log_voidify() & CLOGSTREAM.CLOG_FILE_LINE_TAGS(TAGS)
 #define CLOGERR          CLOGREQUEST(ERROR_LOG_LEVEL,0).CLOG_FILE_LINE_TAGS(ERROR_TAG)
 #define CLOGOUT          CLOGREQUEST(ERROR_LOG_LEVEL,1).CLOG_FILE_LINE
 #define CL               CLOGSTREAM

@@ -10,7 +10,11 @@ preset-rev               | -p rev tests/data/tree.stk
 preset-codon             | -p codon tests/data/tree.stk
 preset-aa-ancestors      | -p aa -ar python/XGram/data/pf00017_withtree.stk
 preset-dinuc-score       | -p dinuc -s tests/data/small.stk
-preset-irrev-train       | -p irrev -t $OUT/trained.eg -noa tests/data/tree.stk
+# Run to convergence, the irreversible model drives some rates to round-off
+# noise (around 1e-18), and whether one of them comes out as exactly zero,
+# and so is left out of the trained grammar, depends on the compiler. Three
+# rounds of EM leave every rate above 1e-8.
+preset-irrev-train       | -p irrev -mr 3 -t $OUT/trained.eg -noa tests/data/tree.stk
 
 # Annotation with grammars
 pfold                    | -g grammars/pfold.eg -c -s data/xrate/Purine.stock

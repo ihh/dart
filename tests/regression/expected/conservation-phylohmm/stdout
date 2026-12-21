@@ -1,516 +1,516 @@
 # STOCKHOLM 1.0
 #=GF NH                          ((human:0.1000000000,chimp:0.1200000000)hc:0.0500000000,(mouse:0.3000000000,rat:0.2800000000)mr:0.0700000000)root;
-#=GF SC_max_ConservationPhyloHMM -152.791 bits
-#=GF SC_sum_ConservationPhyloHMM -147.218 bits
+#=GF SC_max_ConservationPhyloHMM -152.781 bits
+#=GF SC_sum_ConservationPhyloHMM -147.197 bits
 #=GF WIG                         track type=wiggle_0 name=Conservation
 #=GF WIG                         fixedStep chrom=Alignment1 start=1 step=1
-#=GF WIG                         7.57177
-#=GF WIG                         7.70891
-#=GF WIG                         7.76661
-#=GF WIG                         7.76295
-#=GF WIG                         7.69441
-#=GF WIG                         7.55769
-#=GF WIG                         7.78292
-#=GF WIG                         7.92574
-#=GF WIG                         8.01249
-#=GF WIG                         8.04816
-#=GF WIG                         8.04498
-#=GF WIG                         8.00533
-#=GF WIG                         7.92409
-#=GF WIG                         7.78718
-#=GF WIG                         7.56932
-#=GF WIG                         7.69212
-#=GF WIG                         7.75001
-#=GF WIG                         7.76029
-#=GF WIG                         7.72039
-#=GF WIG                         7.61941
-#=GF WIG                         7.46066
-#=GF WIG                         7.20837
-#=GF WIG                         7.28581
-#=GF WIG                         7.28777
-#=GF WIG                         7.21491
-#=GF WIG                         7.50546
-#=GF WIG                         7.69974
-#=GF WIG                         7.82342
-#=GF WIG                         7.89764
-#=GF WIG                         7.9176
-#=GF WIG                         7.90355
-#=GF WIG                         7.85075
-#=GF WIG                         7.7434
-#=GF WIG                         7.5618
-#=GF WIG                         7.69794
-#=GF WIG                         7.76875
-#=GF WIG                         7.78522
-#=GF WIG                         7.74611
-#=GF WIG                         7.65235
-#=GF WIG                         7.48239
-#=GF WIG                         7.66376
-#=GF WIG                         7.77682
-#=GF WIG                         7.83289
-#=GF WIG                         7.83136
-#=GF WIG                         7.76818
-#=GF WIG                         7.62973
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	46	46	-2.23874	.	.	ID=1;lgPost=-2.23874;lgInside=-2.09927
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	46	46	-2.083	.	.	ID=2;lgPost=-2.083;lgInside=-2.19799;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	46	46	-2.46733	.	.	ID=3;lgPost=-2.46733;lgInside=-2.29616
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	46	46	-3.05137	.	.	ID=4;lgPost=-3.05137;lgInside=-2.39376
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	46	46	-3.63597	.	.	ID=5;lgPost=-3.63597;lgInside=-2.49081
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	46	46	-4.15085	.	.	ID=6;lgPost=-4.15085;lgInside=-2.58726
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	46	46	-4.59344	.	.	ID=7;lgPost=-4.59344;lgInside=-2.68296
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	46	46	-4.97896	.	.	ID=8;lgPost=-4.97896;lgInside=-2.77841
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	46	46	-5.31189	.	.	ID=9;lgPost=-5.31189;lgInside=-2.87314
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	46	46	-5.60754	.	.	ID=10;lgPost=-5.60754;lgInside=-2.96723
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	45	46	-2.20174	.	.	ID=11;lgPost=-2.20174;lgInside=-4.24154
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	45	46	-2.022	.	.	ID=12;lgPost=-2.022;lgInside=-4.43198;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	45	46	-2.41633	.	.	ID=13;lgPost=-2.41633;lgInside=-4.61932
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	45	46	-3.03137	.	.	ID=14;lgPost=-3.03137;lgInside=-4.80451
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	45	46	-3.66397	.	.	ID=15;lgPost=-3.66397;lgInside=-4.98663
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	45	46	-4.23685	.	.	ID=16;lgPost=-4.23685;lgInside=-5.16753
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	45	46	-4.75144	.	.	ID=17;lgPost=-4.75144;lgInside=-5.34692
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	45	46	-5.21596	.	.	ID=18;lgPost=-5.21596;lgInside=-5.52682
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	45	46	-5.63089	.	.	ID=19;lgPost=-5.63089;lgInside=-5.70229
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	45	46	-6.01254	.	.	ID=20;lgPost=-6.01254;lgInside=-5.87647
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	44	46	-2.20574	.	.	ID=21;lgPost=-2.20574;lgInside=-6.41081
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	44	46	-1.987	.	.	ID=22;lgPost=-1.987;lgInside=-6.68597;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	44	46	-2.37733	.	.	ID=23;lgPost=-2.37733;lgInside=-6.95549
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	44	46	-3.01137	.	.	ID=24;lgPost=-3.01137;lgInside=-7.22027
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	44	46	-3.67397	.	.	ID=25;lgPost=-3.67397;lgInside=-7.48044
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	44	46	-4.28785	.	.	ID=26;lgPost=-4.28785;lgInside=-7.73479
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	44	46	-4.85044	.	.	ID=27;lgPost=-4.85044;lgInside=-7.98588
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	44	46	-5.36596	.	.	ID=28;lgPost=-5.36596;lgInside=-8.23423
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	44	46	-5.83589	.	.	ID=29;lgPost=-5.83589;lgInside=-8.47443
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	44	46	-6.27654	.	.	ID=30;lgPost=-6.27654;lgInside=-8.7117
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	43	46	-2.24474	.	.	ID=31;lgPost=-2.24474;lgInside=-8.59708
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	43	46	-1.973	.	.	ID=32;lgPost=-1.973;lgInside=-8.95396;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	43	46	-2.34933	.	.	ID=33;lgPost=-2.34933;lgInside=-9.30065
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	43	46	-2.98737	.	.	ID=34;lgPost=-2.98737;lgInside=-9.63703
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	43	46	-3.66497	.	.	ID=35;lgPost=-3.66497;lgInside=-9.96626
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	43	46	-4.29885	.	.	ID=36;lgPost=-4.29885;lgInside=-10.2841
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	43	46	-4.88344	.	.	ID=37;lgPost=-4.88344;lgInside=-10.5938
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	43	46	-5.42096	.	.	ID=38;lgPost=-5.42096;lgInside=-10.8956
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	43	46	-5.91289	.	.	ID=39;lgPost=-5.91289;lgInside=-11.1826
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	43	46	-6.37454	.	.	ID=40;lgPost=-6.37454;lgInside=-11.4609
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	42	46	-2.32374	.	.	ID=41;lgPost=-2.32374;lgInside=-10.7953
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	42	46	-1.977	.	.	ID=42;lgPost=-1.977;lgInside=-11.2309;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	42	46	-2.32833	.	.	ID=43;lgPost=-2.32833;lgInside=-11.6498
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	42	46	-2.96037	.	.	ID=44;lgPost=-2.96037;lgInside=-12.0518
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	42	46	-3.63497	.	.	ID=45;lgPost=-3.63497;lgInside=-12.4411
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	42	46	-4.26785	.	.	ID=46;lgPost=-4.26785;lgInside=-12.8113
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	42	46	-4.84744	.	.	ID=47;lgPost=-4.84744;lgInside=-13.1658
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	42	46	-5.37796	.	.	ID=48;lgPost=-5.37796;lgInside=-13.505
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	42	46	-5.85489	.	.	ID=49;lgPost=-5.85489;lgInside=-13.8207
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	42	46	-6.29754	.	.	ID=50;lgPost=-6.29754;lgInside=-14.1192
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	41	46	-2.45274	.	.	ID=51;lgPost=-2.45274;lgInside=-13.0006
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	41	46	-1.998	.	.	ID=52;lgPost=-1.998;lgInside=-13.5129;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	41	46	-2.31333	.	.	ID=53;lgPost=-2.31333;lgInside=-14.001
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	41	46	-2.92937	.	.	ID=54;lgPost=-2.92937;lgInside=-14.4635
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	41	46	-3.58597	.	.	ID=55;lgPost=-3.58597;lgInside=-14.9029
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	41	46	-4.19585	.	.	ID=56;lgPost=-4.19585;lgInside=-15.3136
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	41	46	-4.74644	.	.	ID=57;lgPost=-4.74644;lgInside=-15.7008
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	41	46	-5.23696	.	.	ID=58;lgPost=-5.23696;lgInside=-16.0605
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	41	46	-5.66589	.	.	ID=59;lgPost=-5.66589;lgInside=-16.3889
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	41	46	-6.05054	.	.	ID=60;lgPost=-6.05054;lgInside=-16.6904
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	40	46	-2.65574	.	.	ID=61;lgPost=-2.65574;lgInside=-23.5619
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	40	46	-2.041	.	.	ID=62;lgPost=-2.041;lgInside=-23.1154;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	40	46	-2.30533	.	.	ID=63;lgPost=-2.30533;lgInside=-23.0451
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	40	46	-2.89237	.	.	ID=64;lgPost=-2.89237;lgInside=-23.1138
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	40	46	-3.51797	.	.	ID=65;lgPost=-3.51797;lgInside=-23.2387
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	40	46	-4.08585	.	.	ID=66;lgPost=-4.08585;lgInside=-23.3843
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	40	46	-4.58144	.	.	ID=67;lgPost=-4.58144;lgInside=-23.5307
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	40	46	-5.00596	.	.	ID=68;lgPost=-5.00596;lgInside=-23.6724
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	40	46	-5.35689	.	.	ID=69;lgPost=-5.35689;lgInside=-23.7941
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	40	46	-5.65554	.	.	ID=70;lgPost=-5.65554;lgInside=-23.9003
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	39	46	-2.55174	.	.	ID=71;lgPost=-2.55174;lgInside=-25.6471
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	39	46	-1.976	.	.	ID=72;lgPost=-1.976;lgInside=-25.3464;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	39	46	-2.26833	.	.	ID=73;lgPost=-2.26833;lgInside=-25.3803
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	39	46	-2.89237	.	.	ID=74;lgPost=-2.89237;lgInside=-25.5405
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	39	46	-3.56997	.	.	ID=75;lgPost=-3.56997;lgInside=-25.7495
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	39	46	-4.19885	.	.	ID=76;lgPost=-4.19885;lgInside=-25.9766
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	39	46	-4.76544	.	.	ID=77;lgPost=-4.76544;lgInside=-26.2017
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	39	46	-5.26596	.	.	ID=78;lgPost=-5.26596;lgInside=-26.4208
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	39	46	-5.69889	.	.	ID=79;lgPost=-5.69889;lgInside=-26.6192
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	39	46	-6.08154	.	.	ID=80;lgPost=-6.08154;lgInside=-26.8035
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	38	46	-2.50474	.	.	ID=81;lgPost=-2.50474;lgInside=-27.7764
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	38	46	-1.937	.	.	ID=82;lgPost=-1.937;lgInside=-27.5994;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	38	46	-2.24233	.	.	ID=83;lgPost=-2.24233;lgInside=-27.7274
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	38	46	-2.89237	.	.	ID=84;lgPost=-2.89237;lgInside=-27.9733
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	38	46	-3.60397	.	.	ID=85;lgPost=-3.60397;lgInside=-28.2583
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	38	46	-4.27585	.	.	ID=86;lgPost=-4.27585;lgInside=-28.5569
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	38	46	-4.89144	.	.	ID=87;lgPost=-4.89144;lgInside=-28.8486
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	38	46	-5.44196	.	.	ID=88;lgPost=-5.44196;lgInside=-29.1312
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	38	46	-5.93189	.	.	ID=89;lgPost=-5.93189;lgInside=-29.3914
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	38	46	-6.37254	.	.	ID=90;lgPost=-6.37254;lgInside=-29.6357
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	37	46	-2.49674	.	.	ID=91;lgPost=-2.49674;lgInside=-29.9307
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	37	46	-1.918	.	.	ID=92;lgPost=-1.918;lgInside=-29.8674;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	37	46	-2.22633	.	.	ID=93;lgPost=-2.22633;lgInside=-30.0836
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	37	46	-2.88637	.	.	ID=94;lgPost=-2.88637;lgInside=-30.405
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	37	46	-3.61897	.	.	ID=95;lgPost=-3.61897;lgInside=-30.7601
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	37	46	-4.31285	.	.	ID=96;lgPost=-4.31285;lgInside=-31.1201
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	37	46	-4.95244	.	.	ID=97;lgPost=-4.95244;lgInside=-31.4666
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	37	46	-5.52696	.	.	ID=98;lgPost=-5.52696;lgInside=-31.7976
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	37	46	-6.04189	.	.	ID=99;lgPost=-6.04189;lgInside=-32.1015
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	37	46	-6.50554	.	.	ID=100;lgPost=-6.50554;lgInside=-32.386
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	36	46	-2.53274	.	.	ID=101;lgPost=-2.53274;lgInside=-32.1059
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	36	46	-1.917	.	.	ID=102;lgPost=-1.917;lgInside=-32.1454;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	36	46	-2.21433	.	.	ID=103;lgPost=-2.21433;lgInside=-32.4437
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	36	46	-2.87537	.	.	ID=104;lgPost=-2.87537;lgInside=-32.8348
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	36	46	-3.61297	.	.	ID=105;lgPost=-3.61297;lgInside=-33.2529
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	36	46	-4.31085	.	.	ID=106;lgPost=-4.31085;lgInside=-33.6634
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	36	46	-4.94844	.	.	ID=107;lgPost=-4.94844;lgInside=-34.0516
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	36	46	-5.51596	.	.	ID=108;lgPost=-5.51596;lgInside=-34.415
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	36	46	-6.01889	.	.	ID=109;lgPost=-6.01889;lgInside=-34.7447
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	36	46	-6.46754	.	.	ID=110;lgPost=-6.46754;lgInside=-35.0492
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	35	46	-2.61374	.	.	ID=111;lgPost=-2.61374;lgInside=-34.2942
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	35	46	-1.932	.	.	ID=112;lgPost=-1.932;lgInside=-34.4293;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	35	46	-2.21033	.	.	ID=113;lgPost=-2.21033;lgInside=-34.8059
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	35	46	-2.86037	.	.	ID=114;lgPost=-2.86037;lgInside=-35.2616
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	35	46	-3.58697	.	.	ID=115;lgPost=-3.58697;lgInside=-35.7327
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	35	46	-4.26785	.	.	ID=116;lgPost=-4.26785;lgInside=-36.1836
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	35	46	-4.87644	.	.	ID=117;lgPost=-4.87644;lgInside=-36.5995
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	35	46	-5.40796	.	.	ID=118;lgPost=-5.40796;lgInside=-36.9814
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	35	46	-5.86589	.	.	ID=119;lgPost=-5.86589;lgInside=-37.3208
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	35	46	-6.26154	.	.	ID=120;lgPost=-6.26154;lgInside=-37.6284
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	34	46	-2.75274	.	.	ID=121;lgPost=-2.75274;lgInside=-43.6369
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	34	46	-1.968	.	.	ID=122;lgPost=-1.968;lgInside=-42.8499;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	34	46	-2.21533	.	.	ID=123;lgPost=-2.21533;lgInside=-42.7008
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	34	46	-2.84137	.	.	ID=124;lgPost=-2.84137;lgInside=-42.7854
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	34	46	-3.54197	.	.	ID=125;lgPost=-3.54197;lgInside=-42.9641
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	34	46	-4.18685	.	.	ID=126;lgPost=-4.18685;lgInside=-43.167
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	34	46	-4.74244	.	.	ID=127;lgPost=-4.74244;lgInside=-43.3604
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	34	46	-5.20996	.	.	ID=128;lgPost=-5.20996;lgInside=-43.5396
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	34	46	-5.59289	.	.	ID=129;lgPost=-5.59289;lgInside=-43.6937
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	34	46	-5.90454	.	.	ID=130;lgPost=-5.90454;lgInside=-43.8236
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	33	46	-2.60074	.	.	ID=131;lgPost=-2.60074;lgInside=-45.6842
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	33	46	-1.907	.	.	ID=132;lgPost=-1.907;lgInside=-45.0869;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	33	46	-2.19133	.	.	ID=133;lgPost=-2.19133;lgInside=-45.048
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	33	46	-2.85937	.	.	ID=134;lgPost=-2.85937;lgInside=-45.2221
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	33	46	-3.61097	.	.	ID=135;lgPost=-3.61097;lgInside=-45.4819
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	33	46	-4.32485	.	.	ID=136;lgPost=-4.32485;lgInside=-45.7603
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	33	46	-4.95744	.	.	ID=137;lgPost=-4.95744;lgInside=-46.0263
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	33	46	-5.50996	.	.	ID=138;lgPost=-5.50996;lgInside=-46.278
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	33	46	-5.97889	.	.	ID=139;lgPost=-5.97889;lgInside=-46.5038
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	33	46	-6.37854	.	.	ID=140;lgPost=-6.37854;lgInside=-46.7068
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	32	46	-2.51474	.	.	ID=141;lgPost=-2.51474;lgInside=-47.7885
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	32	46	-1.869	.	.	ID=142;lgPost=-1.869;lgInside=-47.3439;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	32	46	-2.17733	.	.	ID=143;lgPost=-2.17733;lgInside=-47.4051
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	32	46	-2.87337	.	.	ID=144;lgPost=-2.87337;lgInside=-47.6639
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	32	46	-3.66397	.	.	ID=145;lgPost=-3.66397;lgInside=-47.9967
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	32	46	-4.42585	.	.	ID=146;lgPost=-4.42585;lgInside=-48.3406
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	32	46	-5.11544	.	.	ID=147;lgPost=-5.11544;lgInside=-48.6683
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	32	46	-5.73096	.	.	ID=148;lgPost=-5.73096;lgInside=-48.9764
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	32	46	-6.26989	.	.	ID=149;lgPost=-6.26989;lgInside=-49.26
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	32	46	-6.73854	.	.	ID=150;lgPost=-6.73854;lgInside=-49.517
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	31	46	-2.47274	.	.	ID=151;lgPost=-2.47274;lgInside=-49.9257
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	31	46	-1.85	.	.	ID=152;lgPost=-1.85;lgInside=-49.6158;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	31	46	-2.17033	.	.	ID=153;lgPost=-2.17033;lgInside=-49.7703
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	31	46	-2.88037	.	.	ID=154;lgPost=-2.88037;lgInside=-50.1057
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	31	46	-3.69297	.	.	ID=155;lgPost=-3.69297;lgInside=-50.5036
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	31	46	-4.48585	.	.	ID=156;lgPost=-4.48585;lgInside=-50.9048
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	31	46	-5.20844	.	.	ID=157;lgPost=-5.20844;lgInside=-51.2812
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	31	46	-5.86596	.	.	ID=158;lgPost=-5.86596;lgInside=-51.6318
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	31	46	-6.44989	.	.	ID=159;lgPost=-6.44989;lgInside=-51.9531
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	31	46	-6.96254	.	.	ID=160;lgPost=-6.96254;lgInside=-52.2432
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	30	46	-2.46674	.	.	ID=161;lgPost=-2.46674;lgInside=-52.085
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	30	46	-1.844	.	.	ID=162;lgPost=-1.844;lgInside=-51.8948;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	30	46	-2.16633	.	.	ID=163;lgPost=-2.16633;lgInside=-52.1385
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	30	46	-2.88037	.	.	ID=164;lgPost=-2.88037;lgInside=-52.5454
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	30	46	-3.69897	.	.	ID=165;lgPost=-3.69897;lgInside=-53.0014
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	30	46	-4.49985	.	.	ID=166;lgPost=-4.49985;lgInside=-53.4481
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	30	46	-5.23544	.	.	ID=167;lgPost=-5.23544;lgInside=-53.8622
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	30	46	-5.90596	.	.	ID=168;lgPost=-5.90596;lgInside=-54.2402
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	30	46	-6.50689	.	.	ID=169;lgPost=-6.50689;lgInside=-54.5812
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	30	46	-7.03954	.	.	ID=170;lgPost=-7.03954;lgInside=-54.8875
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	29	46	-2.49574	.	.	ID=171;lgPost=-2.49574;lgInside=-54.2613
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	29	46	-1.851	.	.	ID=172;lgPost=-1.851;lgInside=-54.1808;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	29	46	-2.16233	.	.	ID=173;lgPost=-2.16233;lgInside=-54.5066
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	29	46	-2.87037	.	.	ID=174;lgPost=-2.87037;lgInside=-54.9792
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	29	46	-3.68197	.	.	ID=175;lgPost=-3.68197;lgInside=-55.4872
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	29	46	-4.47085	.	.	ID=176;lgPost=-4.47085;lgInside=-55.9694
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	29	46	-5.19244	.	.	ID=177;lgPost=-5.19244;lgInside=-56.4072
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	29	46	-5.85096	.	.	ID=178;lgPost=-5.85096;lgInside=-56.8006
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	29	46	-6.43789	.	.	ID=179;lgPost=-6.43789;lgInside=-57.1464
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	29	46	-6.96254	.	.	ID=180;lgPost=-6.96254;lgInside=-57.4537
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	28	46	-2.56774	.	.	ID=181;lgPost=-2.56774;lgInside=-56.4506
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	28	46	-1.875	.	.	ID=182;lgPost=-1.875;lgInside=-56.4738;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	28	46	-2.16333	.	.	ID=183;lgPost=-2.16333;lgInside=-56.8758
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	28	46	-2.85437	.	.	ID=184;lgPost=-2.85437;lgInside=-57.4089
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	28	46	-3.64097	.	.	ID=185;lgPost=-3.64097;lgInside=-57.957
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	28	46	-4.39885	.	.	ID=186;lgPost=-4.39885;lgInside=-58.4666
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	28	46	-5.08444	.	.	ID=187;lgPost=-5.08444;lgInside=-58.9181
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	28	46	-5.70096	.	.	ID=188;lgPost=-5.70096;lgInside=-59.313
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	28	46	-6.24789	.	.	ID=189;lgPost=-6.24789;lgInside=-59.6535
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	28	46	-6.73654	.	.	ID=190;lgPost=-6.73654;lgInside=-59.9529
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	27	46	-2.68974	.	.	ID=191;lgPost=-2.68974;lgInside=-58.6468
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	27	46	-1.915	.	.	ID=192;lgPost=-1.915;lgInside=-58.7678;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	27	46	-2.17133	.	.	ID=193;lgPost=-2.17133;lgInside=-59.244
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	27	46	-2.83237	.	.	ID=194;lgPost=-2.83237;lgInside=-59.8317
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	27	46	-3.57697	.	.	ID=195;lgPost=-3.57697;lgInside=-60.4128
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	27	46	-4.28485	.	.	ID=196;lgPost=-4.28485;lgInside=-60.9379
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	27	46	-4.91344	.	.	ID=197;lgPost=-4.91344;lgInside=-61.3941
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	27	46	-5.46296	.	.	ID=198;lgPost=-5.46296;lgInside=-61.7815
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	27	46	-5.94889	.	.	ID=199;lgPost=-5.94889;lgInside=-62.1127
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	27	46	-6.37654	.	.	ID=200;lgPost=-6.37654;lgInside=-62.3982
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	26	46	-2.89074	.	.	ID=201;lgPost=-2.89074;lgInside=-60.8511
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	26	46	-1.978	.	.	ID=202;lgPost=-1.978;lgInside=-61.0648;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	26	46	-2.18833	.	.	ID=203;lgPost=-2.18833;lgInside=-61.6111
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	26	46	-2.80537	.	.	ID=204;lgPost=-2.80537;lgInside=-62.2454
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	26	46	-3.49497	.	.	ID=205;lgPost=-3.49497;lgInside=-62.8536
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	26	46	-4.13485	.	.	ID=206;lgPost=-4.13485;lgInside=-63.3852
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	26	46	-4.68544	.	.	ID=207;lgPost=-4.68544;lgInside=-63.836
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	26	46	-5.15096	.	.	ID=208;lgPost=-5.15096;lgInside=-64.2119
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	26	46	-5.55489	.	.	ID=209;lgPost=-5.55489;lgInside=-64.5288
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	26	46	-5.90154	.	.	ID=210;lgPost=-5.90154;lgInside=-64.8004
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	25	46	-3.23474	.	.	ID=211;lgPost=-3.23474;lgInside=-71.4093
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	25	46	-2.077	.	.	ID=212;lgPost=-2.077;lgInside=-70.6792;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	25	46	-2.21433	.	.	ID=213;lgPost=-2.21433;lgInside=-70.6702
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	25	46	-2.77637	.	.	ID=214;lgPost=-2.77637;lgInside=-70.8977
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	25	46	-3.39697	.	.	ID=215;lgPost=-3.39697;lgInside=-71.1674
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	25	46	-3.95185	.	.	ID=216;lgPost=-3.95185;lgInside=-71.4009
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	25	46	-4.40944	.	.	ID=217;lgPost=-4.40944;lgInside=-71.584
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	25	46	-4.77796	.	.	ID=218;lgPost=-4.77796;lgInside=-71.7188
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	25	46	-5.08389	.	.	ID=219;lgPost=-5.08389;lgInside=-71.816
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	25	46	-5.33554	.	.	ID=220;lgPost=-5.33554;lgInside=-71.8873
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	24	46	-3.17274	.	.	ID=221;lgPost=-3.17274;lgInside=-73.4946
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	24	46	-2.053	.	.	ID=222;lgPost=-2.053;lgInside=-72.9352;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	24	46	-2.20033	.	.	ID=223;lgPost=-2.20033;lgInside=-73.0234
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	24	46	-2.77137	.	.	ID=224;lgPost=-2.77137;lgInside=-73.3304
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	24	46	-3.40397	.	.	ID=225;lgPost=-3.40397;lgInside=-73.6702
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	24	46	-3.97985	.	.	ID=226;lgPost=-3.97985;lgInside=-73.9742
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	24	46	-4.46244	.	.	ID=227;lgPost=-4.46244;lgInside=-74.229
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	24	46	-4.86496	.	.	ID=228;lgPost=-4.86496;lgInside=-74.4402
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	24	46	-5.21089	.	.	ID=229;lgPost=-5.21089;lgInside=-74.6172
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	24	46	-5.50854	.	.	ID=230;lgPost=-5.50854;lgInside=-74.7705
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	23	46	-3.17874	.	.	ID=231;lgPost=-3.17874;lgInside=-75.6209
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	23	46	-2.054	.	.	ID=232;lgPost=-2.054;lgInside=-75.2062;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	23	46	-2.20033	.	.	ID=233;lgPost=-2.20033;lgInside=-75.3856
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	23	46	-2.76937	.	.	ID=234;lgPost=-2.76937;lgInside=-75.7662
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	23	46	-3.40097	.	.	ID=235;lgPost=-3.40097;lgInside=-76.169
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	23	46	-3.97385	.	.	ID=236;lgPost=-3.97385;lgInside=-76.5324
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	23	46	-4.45944	.	.	ID=237;lgPost=-4.45944;lgInside=-76.8479
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	23	46	-4.86396	.	.	ID=238;lgPost=-4.86396;lgInside=-77.1196
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	23	46	-5.21289	.	.	ID=239;lgPost=-5.21289;lgInside=-77.3583
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	23	46	-5.51854	.	.	ID=240;lgPost=-5.51854;lgInside=-77.5757
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	22	46	-3.25474	.	.	ID=241;lgPost=-3.25474;lgInside=-84.9186
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	22	46	-2.082	.	.	ID=242;lgPost=-2.082;lgInside=-83.6188;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	22	46	-2.21333	.	.	ID=243;lgPost=-2.21333;lgInside=-83.2835
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	22	46	-2.77037	.	.	ID=244;lgPost=-2.77037;lgInside=-83.304
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	22	46	-3.38297	.	.	ID=245;lgPost=-3.38297;lgInside=-83.4244
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	22	46	-3.93685	.	.	ID=246;lgPost=-3.93685;lgInside=-83.5608
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	22	46	-4.39644	.	.	ID=247;lgPost=-4.39644;lgInside=-83.6838
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	22	46	-4.77496	.	.	ID=248;lgPost=-4.77496;lgInside=-83.7928
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	22	46	-5.09289	.	.	ID=249;lgPost=-5.09289;lgInside=-83.8912
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	22	46	-5.36354	.	.	ID=250;lgPost=-5.36354;lgInside=-83.9809
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	21	46	-2.95174	.	.	ID=251;lgPost=-2.95174;lgInside=-86.8189
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	21	46	-1.995	.	.	ID=252;lgPost=-1.995;lgInside=-85.8288;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	21	46	-2.19033	.	.	ID=253;lgPost=-2.19033;lgInside=-85.6236
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	21	46	-2.79337	.	.	ID=254;lgPost=-2.79337;lgInside=-85.7388
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	21	46	-3.46697	.	.	ID=255;lgPost=-3.46697;lgInside=-85.9452
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	21	46	-4.08785	.	.	ID=256;lgPost=-4.08785;lgInside=-86.1621
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	21	46	-4.62644	.	.	ID=257;lgPost=-4.62644;lgInside=-86.3677
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	21	46	-5.09296	.	.	ID=258;lgPost=-5.09296;lgInside=-86.5592
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	21	46	-5.50089	.	.	ID=259;lgPost=-5.50089;lgInside=-86.7414
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	21	46	-5.86454	.	.	ID=260;lgPost=-5.86454;lgInside=-86.9131
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	20	46	-2.77474	.	.	ID=261;lgPost=-2.77474;lgInside=-88.8392
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	20	46	-1.942	.	.	ID=262;lgPost=-1.942;lgInside=-88.0687;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	20	46	-2.17833	.	.	ID=263;lgPost=-2.17833;lgInside=-87.9778
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	20	46	-2.81737	.	.	ID=264;lgPost=-2.81737;lgInside=-88.1815
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	20	46	-3.53297	.	.	ID=265;lgPost=-3.53297;lgInside=-88.465
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	20	46	-4.20585	.	.	ID=266;lgPost=-4.20585;lgInside=-88.7564
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	20	46	-4.80444	.	.	ID=267;lgPost=-4.80444;lgInside=-89.0327
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	20	46	-5.33696	.	.	ID=268;lgPost=-5.33696;lgInside=-89.2946
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	20	46	-5.81389	.	.	ID=269;lgPost=-5.81389;lgInside=-89.5435
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	20	46	-6.24854	.	.	ID=270;lgPost=-6.24854;lgInside=-89.7813
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	19	46	-2.67274	.	.	ID=271;lgPost=-2.67274;lgInside=-90.9234
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	19	46	-1.907	.	.	ID=272;lgPost=-1.907;lgInside=-90.3257;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	19	46	-2.17433	.	.	ID=273;lgPost=-2.17433;lgInside=-90.341
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	19	46	-2.83537	.	.	ID=274;lgPost=-2.83537;lgInside=-90.6253
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	19	46	-3.57797	.	.	ID=275;lgPost=-3.57797;lgInside=-90.9808
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	19	46	-4.28585	.	.	ID=276;lgPost=-4.28585;lgInside=-91.3366
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	19	46	-4.92244	.	.	ID=277;lgPost=-4.92244;lgInside=-91.6726
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	19	46	-5.49696	.	.	ID=278;lgPost=-5.49696;lgInside=-91.992
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	19	46	-6.01389	.	.	ID=279;lgPost=-6.01389;lgInside=-92.2916
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	19	46	-6.48854	.	.	ID=280;lgPost=-6.48854;lgInside=-92.5756
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	18	46	-2.62274	.	.	ID=281;lgPost=-2.62274;lgInside=-93.0487
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	18	46	-1.893	.	.	ID=282;lgPost=-1.893;lgInside=-92.5977;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	18	46	-2.17733	.	.	ID=283;lgPost=-2.17733;lgInside=-92.7091
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	18	46	-2.84837	.	.	ID=284;lgPost=-2.84837;lgInside=-93.0691
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	18	46	-3.60597	.	.	ID=285;lgPost=-3.60597;lgInside=-93.4897
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	18	46	-4.32585	.	.	ID=286;lgPost=-4.32585;lgInside=-93.9009
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	18	46	-4.97444	.	.	ID=287;lgPost=-4.97444;lgInside=-94.2836
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	18	46	-5.56096	.	.	ID=288;lgPost=-5.56096;lgInside=-94.6444
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	18	46	-6.08689	.	.	ID=289;lgPost=-6.08689;lgInside=-94.9778
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	18	46	-6.56654	.	.	ID=290;lgPost=-6.56654;lgInside=-95.2878
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	17	46	-2.61274	.	.	ID=291;lgPost=-2.61274;lgInside=-95.198
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	17	46	-1.897	.	.	ID=292;lgPost=-1.897;lgInside=-94.8787;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	17	46	-2.18633	.	.	ID=293;lgPost=-2.18633;lgInside=-95.0813
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	17	46	-2.85737	.	.	ID=294;lgPost=-2.85737;lgInside=-95.5108
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	17	46	-3.61297	.	.	ID=295;lgPost=-3.61297;lgInside=-95.9885
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	17	46	-4.32485	.	.	ID=296;lgPost=-4.32485;lgInside=-96.4451
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	17	46	-4.96244	.	.	ID=297;lgPost=-4.96244;lgInside=-96.8636
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	17	46	-5.52896	.	.	ID=298;lgPost=-5.52896;lgInside=-97.2498
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	17	46	-6.02889	.	.	ID=299;lgPost=-6.02889;lgInside=-97.5999
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	17	46	-6.47554	.	.	ID=300;lgPost=-6.47554;lgInside=-97.919
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	16	46	-2.64674	.	.	ID=301;lgPost=-2.64674;lgInside=-97.3662
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	16	46	-1.915	.	.	ID=302;lgPost=-1.915;lgInside=-97.1647;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	16	46	-2.20133	.	.	ID=303;lgPost=-2.20133;lgInside=-97.4555
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	16	46	-2.86137	.	.	ID=304;lgPost=-2.86137;lgInside=-97.9496
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	16	46	-3.59897	.	.	ID=305;lgPost=-3.59897;lgInside=-98.4753
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	16	46	-4.28585	.	.	ID=306;lgPost=-4.28585;lgInside=-98.9684
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	16	46	-4.88444	.	.	ID=307;lgPost=-4.88444;lgInside=-99.4085
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	16	46	-5.40296	.	.	ID=308;lgPost=-5.40296;lgInside=-99.8082
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	16	46	-5.84389	.	.	ID=309;lgPost=-5.84389;lgInside=-100.16
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	16	46	-6.22354	.	.	ID=310;lgPost=-6.22354;lgInside=-100.475
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	15	46	-2.73274	.	.	ID=311;lgPost=-2.73274;lgInside=-107.897
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	15	46	-1.956	.	.	ID=312;lgPost=-1.956;lgInside=-106.772;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	15	46	-2.22333	.	.	ID=313;lgPost=-2.22333;lgInside=-106.525
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	15	46	-2.86137	.	.	ID=314;lgPost=-2.86137;lgInside=-106.628
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	15	46	-3.56697	.	.	ID=315;lgPost=-3.56697;lgInside=-106.839
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	15	46	-4.20685	.	.	ID=316;lgPost=-4.20685;lgInside=-107.06
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	15	46	-4.74544	.	.	ID=317;lgPost=-4.74544;lgInside=-107.254
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	15	46	-5.18896	.	.	ID=318;lgPost=-5.18896;lgInside=-107.427
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	15	46	-5.54389	.	.	ID=319;lgPost=-5.54389;lgInside=-107.566
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	15	46	-5.83054	.	.	ID=320;lgPost=-5.83054;lgInside=-107.682
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	14	46	-2.50774	.	.	ID=321;lgPost=-2.50774;lgInside=-109.885
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	14	46	-1.895	.	.	ID=322;lgPost=-1.895;lgInside=-109.007;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	14	46	-2.21733	.	.	ID=323;lgPost=-2.21733;lgInside=-108.878
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	14	46	-2.90237	.	.	ID=324;lgPost=-2.90237;lgInside=-109.071
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	14	46	-3.65997	.	.	ID=325;lgPost=-3.65997;lgInside=-109.359
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	14	46	-4.36985	.	.	ID=326;lgPost=-4.36985;lgInside=-109.654
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	14	46	-4.98844	.	.	ID=327;lgPost=-4.98844;lgInside=-109.921
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	14	46	-5.51696	.	.	ID=328;lgPost=-5.51696;lgInside=-110.166
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	14	46	-5.96289	.	.	ID=329;lgPost=-5.96289;lgInside=-110.38
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	14	46	-6.33954	.	.	ID=330;lgPost=-6.33954;lgInside=-110.572
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	13	46	-2.36574	.	.	ID=331;lgPost=-2.36574;lgInside=-111.951
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	13	46	-1.859	.	.	ID=332;lgPost=-1.859;lgInside=-111.264;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	13	46	-2.22133	.	.	ID=333;lgPost=-2.22133;lgInside=-111.241
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	13	46	-2.93737	.	.	ID=334;lgPost=-2.93737;lgInside=-111.516
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	13	46	-3.73297	.	.	ID=335;lgPost=-3.73297;lgInside=-111.875
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	13	46	-4.49485	.	.	ID=336;lgPost=-4.49485;lgInside=-112.236
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	13	46	-5.17544	.	.	ID=337;lgPost=-5.17544;lgInside=-112.564
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	13	46	-5.77196	.	.	ID=338;lgPost=-5.77196;lgInside=-112.867
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	13	46	-6.28989	.	.	ID=339;lgPost=-6.28989;lgInside=-113.141
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	13	46	-6.73954	.	.	ID=340;lgPost=-6.73954;lgInside=-113.39
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	12	46	-2.27774	.	.	ID=341;lgPost=-2.27774;lgInside=-114.064
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	12	46	-1.84	.	.	ID=342;lgPost=-1.84;lgInside=-113.535;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	12	46	-2.22833	.	.	ID=343;lgPost=-2.22833;lgInside=-113.61
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	12	46	-2.96337	.	.	ID=344;lgPost=-2.96337;lgInside=-113.962
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	12	46	-3.78597	.	.	ID=345;lgPost=-3.78597;lgInside=-114.386
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	12	46	-4.57785	.	.	ID=346;lgPost=-4.57785;lgInside=-114.801
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	12	46	-5.29844	.	.	ID=347;lgPost=-5.29844;lgInside=-115.179
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	12	46	-5.94296	.	.	ID=348;lgPost=-5.94296;lgInside=-115.526
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	12	46	-6.50889	.	.	ID=349;lgPost=-6.50889;lgInside=-115.84
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	12	46	-7.01054	.	.	ID=350;lgPost=-7.01054;lgInside=-116.126
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	11	46	-2.22674	.	.	ID=351;lgPost=-2.22674;lgInside=-116.207
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	11	46	-1.833	.	.	ID=352;lgPost=-1.833;lgInside=-115.815;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	11	46	-2.23833	.	.	ID=353;lgPost=-2.23833;lgInside=-115.983
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	11	46	-2.98437	.	.	ID=354;lgPost=-2.98437;lgInside=-116.407
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	11	46	-3.81297	.	.	ID=355;lgPost=-3.81297;lgInside=-116.887
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	11	46	-4.61485	.	.	ID=356;lgPost=-4.61485;lgInside=-117.347
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	11	46	-5.35544	.	.	ID=357;lgPost=-5.35544;lgInside=-117.764
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	11	46	-6.02096	.	.	ID=358;lgPost=-6.02096;lgInside=-118.14
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	11	46	-6.61089	.	.	ID=359;lgPost=-6.61089;lgInside=-118.475
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	11	46	-7.13854	.	.	ID=360;lgPost=-7.13854;lgInside=-118.779
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	10	46	-2.20774	.	.	ID=361;lgPost=-2.20774;lgInside=-118.37
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	10	46	-1.838	.	.	ID=362;lgPost=-1.838;lgInside=-118.102;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	10	46	-2.25033	.	.	ID=363;lgPost=-2.25033;lgInside=-118.358
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	10	46	-2.99237	.	.	ID=364;lgPost=-2.99237;lgInside=-118.847
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	10	46	-3.81497	.	.	ID=365;lgPost=-3.81497;lgInside=-119.377
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	10	46	-4.60785	.	.	ID=366;lgPost=-4.60785;lgInside=-119.872
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	10	46	-5.34044	.	.	ID=367;lgPost=-5.34044;lgInside=-120.313
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	10	46	-6.00096	.	.	ID=368;lgPost=-6.00096;lgInside=-120.705
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	10	46	-6.58689	.	.	ID=369;lgPost=-6.58689;lgInside=-121.049
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	10	46	-7.11454	.	.	ID=370;lgPost=-7.11454;lgInside=-121.356
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	9	46	-2.21674	.	.	ID=371;lgPost=-2.21674;lgInside=-120.546
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	9	46	-1.856	.	.	ID=372;lgPost=-1.856;lgInside=-120.394;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	9	46	-2.26533	.	.	ID=373;lgPost=-2.26533;lgInside=-120.733
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	9	46	-2.99337	.	.	ID=374;lgPost=-2.99337;lgInside=-121.281
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	9	46	-3.79297	.	.	ID=375;lgPost=-3.79297;lgInside=-121.852
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	9	46	-4.55585	.	.	ID=376;lgPost=-4.55585;lgInside=-122.375
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	9	46	-5.25744	.	.	ID=377;lgPost=-5.25744;lgInside=-122.829
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	9	46	-5.88496	.	.	ID=378;lgPost=-5.88496;lgInside=-123.225
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	9	46	-6.43989	.	.	ID=379;lgPost=-6.43989;lgInside=-123.565
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	9	46	-6.93954	.	.	ID=380;lgPost=-6.93954;lgInside=-123.866
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	8	46	-2.26074	.	.	ID=381;lgPost=-2.26074;lgInside=-122.735
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	8	46	-1.89	.	.	ID=382;lgPost=-1.89;lgInside=-122.69;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	8	46	-2.28533	.	.	ID=383;lgPost=-2.28533;lgInside=-123.107
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	8	46	-2.98637	.	.	ID=384;lgPost=-2.98637;lgInside=-123.709
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	8	46	-3.74697	.	.	ID=385;lgPost=-3.74697;lgInside=-124.313
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	8	46	-4.46085	.	.	ID=386;lgPost=-4.46085;lgInside=-124.852
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	8	46	-5.10644	.	.	ID=387;lgPost=-5.10644;lgInside=-125.31
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	8	46	-5.67796	.	.	ID=388;lgPost=-5.67796;lgInside=-125.7
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	8	46	-6.17889	.	.	ID=389;lgPost=-6.17889;lgInside=-126.031
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	8	46	-6.62454	.	.	ID=390;lgPost=-6.62454;lgInside=-126.319
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	7	46	-2.34574	.	.	ID=391;lgPost=-2.34574;lgInside=-124.934
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	7	46	-1.942	.	.	ID=392;lgPost=-1.942;lgInside=-124.988;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	7	46	-2.31133	.	.	ID=393;lgPost=-2.31133;lgInside=-125.478
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	7	46	-2.97537	.	.	ID=394;lgPost=-2.97537;lgInside=-126.13
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	7	46	-3.68197	.	.	ID=395;lgPost=-3.68197;lgInside=-126.761
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	7	46	-4.32685	.	.	ID=396;lgPost=-4.32685;lgInside=-127.305
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	7	46	-4.89744	.	.	ID=397;lgPost=-4.89744;lgInside=-127.76
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	7	46	-5.39196	.	.	ID=398;lgPost=-5.39196;lgInside=-128.138
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	7	46	-5.81689	.	.	ID=399;lgPost=-5.81689;lgInside=-128.457
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	7	46	-6.18854	.	.	ID=400;lgPost=-6.18854;lgInside=-128.732
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	6	46	-2.49074	.	.	ID=401;lgPost=-2.49074;lgInside=-135.486
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	6	46	-2.022	.	.	ID=402;lgPost=-2.022;lgInside=-134.604;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	6	46	-2.35133	.	.	ID=403;lgPost=-2.35133;lgInside=-134.543
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	6	46	-2.96137	.	.	ID=404;lgPost=-2.96137;lgInside=-134.788
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	6	46	-3.59797	.	.	ID=405;lgPost=-3.59797;lgInside=-135.082
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	6	46	-4.15685	.	.	ID=406;lgPost=-4.15685;lgInside=-135.327
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	6	46	-4.63644	.	.	ID=407;lgPost=-4.63644;lgInside=-135.515
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	6	46	-5.03796	.	.	ID=408;lgPost=-5.03796;lgInside=-135.652
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	6	46	-5.37189	.	.	ID=409;lgPost=-5.37189;lgInside=-135.753
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	6	46	-5.65354	.	.	ID=410;lgPost=-5.65354;lgInside=-135.827
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	5	46	-2.35174	.	.	ID=411;lgPost=-2.35174;lgInside=-137.552
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	5	46	-1.995	.	.	ID=412;lgPost=-1.995;lgInside=-136.859;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	5	46	-2.36033	.	.	ID=413;lgPost=-2.36033;lgInside=-136.903
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	5	46	-2.98537	.	.	ID=414;lgPost=-2.98537;lgInside=-137.224
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	5	46	-3.63997	.	.	ID=415;lgPost=-3.63997;lgInside=-137.586
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	5	46	-4.22885	.	.	ID=416;lgPost=-4.22885;lgInside=-137.901
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	5	46	-4.74644	.	.	ID=417;lgPost=-4.74644;lgInside=-138.16
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	5	46	-5.20296	.	.	ID=418;lgPost=-5.20296;lgInside=-138.373
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	5	46	-5.60289	.	.	ID=419;lgPost=-5.60289;lgInside=-138.552
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	5	46	-5.96354	.	.	ID=420;lgPost=-5.96354;lgInside=-138.708
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	4	46	-2.26574	.	.	ID=421;lgPost=-2.26574;lgInside=-139.664
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	4	46	-1.99	.	.	ID=422;lgPost=-1.99;lgInside=-139.131;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	4	46	-2.37733	.	.	ID=423;lgPost=-2.37733;lgInside=-139.269
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	4	46	-3.00937	.	.	ID=424;lgPost=-3.00937;lgInside=-139.663
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	4	46	-3.66497	.	.	ID=425;lgPost=-3.66497;lgInside=-140.086
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	4	46	-4.25985	.	.	ID=426;lgPost=-4.25985;lgInside=-140.46
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	4	46	-4.79244	.	.	ID=427;lgPost=-4.79244;lgInside=-140.778
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	4	46	-5.27296	.	.	ID=428;lgPost=-5.27296;lgInside=-141.052
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	4	46	-5.70489	.	.	ID=429;lgPost=-5.70489;lgInside=-141.291
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	4	46	-6.10854	.	.	ID=430;lgPost=-6.10854;lgInside=-141.51
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	3	46	-2.22374	.	.	ID=431;lgPost=-2.22374;lgInside=-141.809
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	3	46	-2.004	.	.	ID=432;lgPost=-2.004;lgInside=-141.412;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	3	46	-2.40333	.	.	ID=433;lgPost=-2.40333;lgInside=-141.64
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	3	46	-3.03037	.	.	ID=434;lgPost=-3.03037;lgInside=-142.1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	3	46	-3.67097	.	.	ID=435;lgPost=-3.67097;lgInside=-142.578
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	3	46	-4.25285	.	.	ID=436;lgPost=-4.25285;lgInside=-143.002
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	3	46	-4.77144	.	.	ID=437;lgPost=-4.77144;lgInside=-143.365
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	3	46	-5.24396	.	.	ID=438;lgPost=-5.24396;lgInside=-143.685
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	3	46	-5.67289	.	.	ID=439;lgPost=-5.67289;lgInside=-143.967
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	3	46	-6.07754	.	.	ID=440;lgPost=-6.07754;lgInside=-144.229
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	2	46	-2.21774	.	.	ID=441;lgPost=-2.21774;lgInside=-143.972
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	2	46	-2.039	.	.	ID=442;lgPost=-2.039;lgInside=-143.701;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	2	46	-2.43933	.	.	ID=443;lgPost=-2.43933;lgInside=-144.013
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	2	46	-3.04937	.	.	ID=444;lgPost=-3.04937;lgInside=-144.535
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	2	46	-3.65797	.	.	ID=445;lgPost=-3.65797;lgInside=-145.059
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	2	46	-4.20685	.	.	ID=446;lgPost=-4.20685;lgInside=-145.523
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	2	46	-4.68744	.	.	ID=447;lgPost=-4.68744;lgInside=-145.92
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	2	46	-5.11996	.	.	ID=448;lgPost=-5.11996;lgInside=-146.268
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	2	46	-5.50889	.	.	ID=449;lgPost=-5.50889;lgInside=-146.576
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	2	46	-5.87154	.	.	ID=450;lgPost=-5.87154;lgInside=-146.859
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	1	46	-2.25474	.	.	ID=451;lgPost=-2.25474;lgInside=-146.151
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	1	46	-2.1	.	.	ID=452;lgPost=-2.1;lgInside=-145.996;inCYKParse=1
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	1	46	-2.48933	.	.	ID=453;lgPost=-2.48933;lgInside=-146.386
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	1	46	-3.06737	.	.	ID=454;lgPost=-3.06737;lgInside=-146.964
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	1	46	-3.63297	.	.	ID=455;lgPost=-3.63297;lgInside=-147.529
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	1	46	-4.12485	.	.	ID=456;lgPost=-4.12485;lgInside=-148.021
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	1	46	-4.54244	.	.	ID=457;lgPost=-4.54244;lgInside=-148.439
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	1	46	-4.90596	.	.	ID=458;lgPost=-4.90596;lgInside=-148.802
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	1	46	-5.22589	.	.	ID=459;lgPost=-5.22589;lgInside=-149.122
-#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	1	46	-5.51354	.	.	ID=460;lgPost=-5.51354;lgInside=-149.41
-#=GF GFF                         Alignment1	ConservationPhyloHMM	START	1	46	0	.	.	ID=461;lgPost=0;lgInside=-147.218;inCYKParse=1
+#=GF WIG                         7.55753
+#=GF WIG                         7.69351
+#=GF WIG                         7.75109
+#=GF WIG                         7.74713
+#=GF WIG                         7.67867
+#=GF WIG                         7.54256
+#=GF WIG                         7.76815
+#=GF WIG                         7.91124
+#=GF WIG                         7.99851
+#=GF WIG                         8.03321
+#=GF WIG                         8.03232
+#=GF WIG                         7.99278
+#=GF WIG                         7.90932
+#=GF WIG                         7.77168
+#=GF WIG                         7.55533
+#=GF WIG                         7.67976
+#=GF WIG                         7.73882
+#=GF WIG                         7.75018
+#=GF WIG                         7.71069
+#=GF WIG                         7.61186
+#=GF WIG                         7.45197
+#=GF WIG                         7.19869
+#=GF WIG                         7.27652
+#=GF WIG                         7.27431
+#=GF WIG                         7.20152
+#=GF WIG                         7.49206
+#=GF WIG                         7.68562
+#=GF WIG                         7.80755
+#=GF WIG                         7.87846
+#=GF WIG                         7.90035
+#=GF WIG                         7.88611
+#=GF WIG                         7.833
+#=GF WIG                         7.72337
+#=GF WIG                         7.54149
+#=GF WIG                         7.67561
+#=GF WIG                         7.74588
+#=GF WIG                         7.76362
+#=GF WIG                         7.72509
+#=GF WIG                         7.62849
+#=GF WIG                         7.4588
+#=GF WIG                         7.63898
+#=GF WIG                         7.75111
+#=GF WIG                         7.80701
+#=GF WIG                         7.8051
+#=GF WIG                         7.74084
+#=GF WIG                         7.60278
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	46	46	-2.24573	.	.	ID=1;lgPost=-2.24573;lgInside=-2.09926
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	46	46	-2.089	.	.	ID=2;lgPost=-2.089;lgInside=-2.19795;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	46	46	-2.47243	.	.	ID=3;lgPost=-2.47243;lgInside=-2.29605
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	46	46	-3.05453	.	.	ID=4;lgPost=-3.05453;lgInside=-2.39355
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	46	46	-3.63791	.	.	ID=5;lgPost=-3.63791;lgInside=-2.49047
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	46	46	-4.1522	.	.	ID=6;lgPost=-4.1522;lgInside=-2.58673
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	46	46	-4.59386	.	.	ID=7;lgPost=-4.59386;lgInside=-2.68218
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	46	46	-4.97906	.	.	ID=8;lgPost=-4.97906;lgInside=-2.77733
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	46	46	-5.3118	.	.	ID=9;lgPost=-5.3118;lgInside=-2.87169
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	46	46	-5.60601	.	.	ID=10;lgPost=-5.60601;lgInside=-2.96533
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	45	46	-2.20873	.	.	ID=11;lgPost=-2.20873;lgInside=-4.24152
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	45	46	-2.028	.	.	ID=12;lgPost=-2.028;lgInside=-4.43189;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	45	46	-2.42143	.	.	ID=13;lgPost=-2.42143;lgInside=-4.61911
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	45	46	-3.03453	.	.	ID=14;lgPost=-3.03453;lgInside=-4.8041
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	45	46	-3.66491	.	.	ID=15;lgPost=-3.66491;lgInside=-4.98594
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	45	46	-4.2382	.	.	ID=16;lgPost=-4.2382;lgInside=-5.16646
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	45	46	-4.75186	.	.	ID=17;lgPost=-4.75186;lgInside=-5.34536
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	45	46	-5.21506	.	.	ID=18;lgPost=-5.21506;lgInside=-5.52466
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	45	46	-5.6298	.	.	ID=19;lgPost=-5.6298;lgInside=-5.69938
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	45	46	-6.00901	.	.	ID=20;lgPost=-6.00901;lgInside=-5.87265
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	44	46	-2.21273	.	.	ID=21;lgPost=-2.21273;lgInside=-6.41078
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	44	46	-1.993	.	.	ID=22;lgPost=-1.993;lgInside=-6.68584;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	44	46	-2.38143	.	.	ID=23;lgPost=-2.38143;lgInside=-6.95516
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	44	46	-3.01453	.	.	ID=24;lgPost=-3.01453;lgInside=-7.21965
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	44	46	-3.67491	.	.	ID=25;lgPost=-3.67491;lgInside=-7.4794
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	44	46	-4.2882	.	.	ID=26;lgPost=-4.2882;lgInside=-7.73319
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	44	46	-4.84986	.	.	ID=27;lgPost=-4.84986;lgInside=-7.98355
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	44	46	-5.36406	.	.	ID=28;lgPost=-5.36406;lgInside=-8.23098
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	44	46	-5.8328	.	.	ID=29;lgPost=-5.8328;lgInside=-8.47106
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	44	46	-6.27101	.	.	ID=30;lgPost=-6.27101;lgInside=-8.70698
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	43	46	-2.25173	.	.	ID=31;lgPost=-2.25173;lgInside=-8.59704
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	43	46	-1.979	.	.	ID=32;lgPost=-1.979;lgInside=-8.95378;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	43	46	-2.35343	.	.	ID=33;lgPost=-2.35343;lgInside=-9.30022
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	43	46	-2.99053	.	.	ID=34;lgPost=-2.99053;lgInside=-9.6362
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	43	46	-3.66591	.	.	ID=35;lgPost=-3.66591;lgInside=-9.96487
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	43	46	-4.2982	.	.	ID=36;lgPost=-4.2982;lgInside=-10.2819
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	43	46	-4.88186	.	.	ID=37;lgPost=-4.88186;lgInside=-10.5907
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	43	46	-5.41806	.	.	ID=38;lgPost=-5.41806;lgInside=-10.8913
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	43	46	-5.9098	.	.	ID=39;lgPost=-5.9098;lgInside=-11.1788
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	43	46	-6.36901	.	.	ID=40;lgPost=-6.36901;lgInside=-11.4553
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	42	46	-2.33073	.	.	ID=41;lgPost=-2.33073;lgInside=-10.7953
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	42	46	-1.983	.	.	ID=42;lgPost=-1.983;lgInside=-11.2307;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	42	46	-2.33243	.	.	ID=43;lgPost=-2.33243;lgInside=-11.6493
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	42	46	-2.96353	.	.	ID=44;lgPost=-2.96353;lgInside=-12.0508
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	42	46	-3.63591	.	.	ID=45;lgPost=-3.63591;lgInside=-12.4393
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	42	46	-4.2682	.	.	ID=46;lgPost=-4.2682;lgInside=-12.8096
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	42	46	-4.84686	.	.	ID=47;lgPost=-4.84686;lgInside=-13.1629
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	42	46	-5.37506	.	.	ID=48;lgPost=-5.37506;lgInside=-13.5006
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	42	46	-5.8528	.	.	ID=49;lgPost=-5.8528;lgInside=-13.8164
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	42	46	-6.29301	.	.	ID=50;lgPost=-6.29301;lgInside=-14.1136
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	41	46	-2.45973	.	.	ID=51;lgPost=-2.45973;lgInside=-13.0006
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	41	46	-2.004	.	.	ID=52;lgPost=-2.004;lgInside=-13.5127;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	41	46	-2.31743	.	.	ID=53;lgPost=-2.31743;lgInside=-14.0003
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	41	46	-2.93253	.	.	ID=54;lgPost=-2.93253;lgInside=-14.4623
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	41	46	-3.58691	.	.	ID=55;lgPost=-3.58691;lgInside=-14.9008
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	41	46	-4.1962	.	.	ID=56;lgPost=-4.1962;lgInside=-15.3114
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	41	46	-4.74586	.	.	ID=57;lgPost=-4.74586;lgInside=-15.6971
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	41	46	-5.23306	.	.	ID=58;lgPost=-5.23306;lgInside=-16.055
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	41	46	-5.6638	.	.	ID=59;lgPost=-5.6638;lgInside=-16.3841
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	41	46	-6.04701	.	.	ID=60;lgPost=-6.04701;lgInside=-16.684
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	40	46	-2.66273	.	.	ID=61;lgPost=-2.66273;lgInside=-23.5604
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	40	46	-2.047	.	.	ID=62;lgPost=-2.047;lgInside=-23.1135;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	40	46	-2.30943	.	.	ID=63;lgPost=-2.30943;lgInside=-23.0433
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	40	46	-2.89553	.	.	ID=64;lgPost=-2.89553;lgInside=-23.1105
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	40	46	-3.51891	.	.	ID=65;lgPost=-3.51891;lgInside=-23.2355
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	40	46	-4.0862	.	.	ID=66;lgPost=-4.0862;lgInside=-23.3806
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	40	46	-4.58186	.	.	ID=67;lgPost=-4.58186;lgInside=-23.527
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	40	46	-5.00306	.	.	ID=68;lgPost=-5.00306;lgInside=-23.6659
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	40	46	-5.3558	.	.	ID=69;lgPost=-5.3558;lgInside=-23.7882
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	40	46	-5.65301	.	.	ID=70;lgPost=-5.65301;lgInside=-23.8934
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	39	46	-2.55873	.	.	ID=71;lgPost=-2.55873;lgInside=-25.6456
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	39	46	-1.982	.	.	ID=72;lgPost=-1.982;lgInside=-25.3444;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	39	46	-2.27243	.	.	ID=73;lgPost=-2.27243;lgInside=-25.3783
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	39	46	-2.89453	.	.	ID=74;lgPost=-2.89453;lgInside=-25.5371
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	39	46	-3.57091	.	.	ID=75;lgPost=-3.57091;lgInside=-25.7459
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	39	46	-4.1992	.	.	ID=76;lgPost=-4.1992;lgInside=-25.9723
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	39	46	-4.76486	.	.	ID=77;lgPost=-4.76486;lgInside=-26.1971
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	39	46	-5.26206	.	.	ID=78;lgPost=-5.26206;lgInside=-26.4132
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	39	46	-5.6958	.	.	ID=79;lgPost=-5.6958;lgInside=-26.6129
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	39	46	-6.07801	.	.	ID=80;lgPost=-6.07801;lgInside=-26.7967
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	38	46	-2.51173	.	.	ID=81;lgPost=-2.51173;lgInside=-27.7749
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	38	46	-1.941	.	.	ID=82;lgPost=-1.941;lgInside=-27.5954;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	38	46	-2.24643	.	.	ID=83;lgPost=-2.24643;lgInside=-27.7254
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	38	46	-2.89453	.	.	ID=84;lgPost=-2.89453;lgInside=-27.9696
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	38	46	-3.60491	.	.	ID=85;lgPost=-3.60491;lgInside=-28.2544
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	38	46	-4.2752	.	.	ID=86;lgPost=-4.2752;lgInside=-28.5511
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	38	46	-4.88986	.	.	ID=87;lgPost=-4.88986;lgInside=-28.8433
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	38	46	-5.43906	.	.	ID=88;lgPost=-5.43906;lgInside=-29.1235
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	38	46	-5.9278	.	.	ID=89;lgPost=-5.9278;lgInside=-29.3836
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	38	46	-6.36901	.	.	ID=90;lgPost=-6.36901;lgInside=-29.6281
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	37	46	-2.50373	.	.	ID=91;lgPost=-2.50373;lgInside=-29.9291
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	37	46	-1.922	.	.	ID=92;lgPost=-1.922;lgInside=-29.8633;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	37	46	-2.23043	.	.	ID=93;lgPost=-2.23043;lgInside=-30.0814
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	37	46	-2.88853	.	.	ID=94;lgPost=-2.88853;lgInside=-30.4012
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	37	46	-3.62091	.	.	ID=95;lgPost=-3.62091;lgInside=-30.7569
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	37	46	-4.3122	.	.	ID=96;lgPost=-4.3122;lgInside=-31.1138
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	37	46	-4.95186	.	.	ID=97;lgPost=-4.95186;lgInside=-31.4615
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	37	46	-5.52306	.	.	ID=98;lgPost=-5.52306;lgInside=-31.7889
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	37	46	-6.0368	.	.	ID=99;lgPost=-6.0368;lgInside=-32.0933
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	37	46	-6.50201	.	.	ID=100;lgPost=-6.50201;lgInside=-32.3774
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	36	46	-2.53973	.	.	ID=101;lgPost=-2.53973;lgInside=-32.1044
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	36	46	-1.921	.	.	ID=102;lgPost=-1.921;lgInside=-32.1413;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	36	46	-2.21943	.	.	ID=103;lgPost=-2.21943;lgInside=-32.4415
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	36	46	-2.87853	.	.	ID=104;lgPost=-2.87853;lgInside=-32.8317
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	36	46	-3.61391	.	.	ID=105;lgPost=-3.61391;lgInside=-33.2483
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	36	46	-4.3102	.	.	ID=106;lgPost=-4.3102;lgInside=-33.6575
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	36	46	-4.94686	.	.	ID=107;lgPost=-4.94686;lgInside=-34.0457
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	36	46	-5.51206	.	.	ID=108;lgPost=-5.51206;lgInside=-34.4062
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	36	46	-6.0138	.	.	ID=109;lgPost=-6.0138;lgInside=-34.736
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	36	46	-6.46401	.	.	ID=110;lgPost=-6.46401;lgInside=-35.0397
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	35	46	-2.62073	.	.	ID=111;lgPost=-2.62073;lgInside=-34.2926
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	35	46	-1.936	.	.	ID=112;lgPost=-1.936;lgInside=-34.4242;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	35	46	-2.21543	.	.	ID=113;lgPost=-2.21543;lgInside=-34.8036
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	35	46	-2.86353	.	.	ID=114;lgPost=-2.86353;lgInside=-35.2583
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	35	46	-3.58791	.	.	ID=115;lgPost=-3.58791;lgInside=-35.7278
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	35	46	-4.2662	.	.	ID=116;lgPost=-4.2662;lgInside=-36.1772
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	35	46	-4.87586	.	.	ID=117;lgPost=-4.87586;lgInside=-36.5939
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	35	46	-5.40506	.	.	ID=118;lgPost=-5.40506;lgInside=-36.9735
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	35	46	-5.8618	.	.	ID=119;lgPost=-5.8618;lgInside=-37.3136
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	35	46	-6.25901	.	.	ID=120;lgPost=-6.25901;lgInside=-37.62
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	34	46	-2.75973	.	.	ID=121;lgPost=-2.75973;lgInside=-43.6336
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	34	46	-1.972	.	.	ID=122;lgPost=-1.972;lgInside=-42.8431;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	34	46	-2.22043	.	.	ID=123;lgPost=-2.22043;lgInside=-42.6967
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	34	46	-2.84353	.	.	ID=124;lgPost=-2.84353;lgInside=-42.778
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	34	46	-3.54191	.	.	ID=125;lgPost=-3.54191;lgInside=-42.9555
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	34	46	-4.1852	.	.	ID=126;lgPost=-4.1852;lgInside=-43.1572
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	34	46	-4.74086	.	.	ID=127;lgPost=-4.74086;lgInside=-43.3523
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	34	46	-5.20706	.	.	ID=128;lgPost=-5.20706;lgInside=-43.5311
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	34	46	-5.5898	.	.	ID=129;lgPost=-5.5898;lgInside=-43.6835
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	34	46	-5.90401	.	.	ID=130;lgPost=-5.90401;lgInside=-43.8155
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	33	46	-2.60673	.	.	ID=131;lgPost=-2.60673;lgInside=-45.6799
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	33	46	-1.911	.	.	ID=132;lgPost=-1.911;lgInside=-45.08;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	33	46	-2.19643	.	.	ID=133;lgPost=-2.19643;lgInside=-45.0437
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	33	46	-2.86153	.	.	ID=134;lgPost=-2.86153;lgInside=-45.2146
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	33	46	-3.61091	.	.	ID=135;lgPost=-3.61091;lgInside=-45.473
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	33	46	-4.3222	.	.	ID=136;lgPost=-4.3222;lgInside=-45.75
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	33	46	-4.95486	.	.	ID=137;lgPost=-4.95486;lgInside=-46.0175
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	33	46	-5.50506	.	.	ID=138;lgPost=-5.50506;lgInside=-46.2684
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	33	46	-5.9738	.	.	ID=139;lgPost=-5.9738;lgInside=-46.4922
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	33	46	-6.37601	.	.	ID=140;lgPost=-6.37601;lgInside=-46.6979
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	32	46	-2.51873	.	.	ID=141;lgPost=-2.51873;lgInside=-47.7832
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	32	46	-1.873	.	.	ID=142;lgPost=-1.873;lgInside=-47.337;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	32	46	-2.18243	.	.	ID=143;lgPost=-2.18243;lgInside=-47.4008
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	32	46	-2.87553	.	.	ID=144;lgPost=-2.87553;lgInside=-47.6561
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	32	46	-3.66291	.	.	ID=145;lgPost=-3.66291;lgInside=-47.9874
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	32	46	-4.4222	.	.	ID=146;lgPost=-4.4222;lgInside=-48.3297
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	32	46	-5.11186	.	.	ID=147;lgPost=-5.11186;lgInside=-48.6587
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	32	46	-5.72606	.	.	ID=148;lgPost=-5.72606;lgInside=-48.9667
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	32	46	-6.2628	.	.	ID=149;lgPost=-6.2628;lgInside=-49.2469
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	32	46	-6.73401	.	.	ID=150;lgPost=-6.73401;lgInside=-49.5062
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	31	46	-2.47673	.	.	ID=151;lgPost=-2.47673;lgInside=-49.9204
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	31	46	-1.854	.	.	ID=152;lgPost=-1.854;lgInside=-49.6089;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	31	46	-2.17543	.	.	ID=153;lgPost=-2.17543;lgInside=-49.7658
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	31	46	-2.88253	.	.	ID=154;lgPost=-2.88253;lgInside=-50.0977
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	31	46	-3.69091	.	.	ID=155;lgPost=-3.69091;lgInside=-50.4939
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	31	46	-4.4812	.	.	ID=156;lgPost=-4.4812;lgInside=-50.8934
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	31	46	-5.20386	.	.	ID=157;lgPost=-5.20386;lgInside=-51.2709
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	31	46	-5.85906	.	.	ID=158;lgPost=-5.85906;lgInside=-51.6211
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	31	46	-6.4418	.	.	ID=159;lgPost=-6.4418;lgInside=-51.9406
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	31	46	-6.95701	.	.	ID=160;lgPost=-6.95701;lgInside=-52.2325
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	30	46	-2.47073	.	.	ID=161;lgPost=-2.47073;lgInside=-52.0797
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	30	46	-1.848	.	.	ID=162;lgPost=-1.848;lgInside=-51.8879;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	30	46	-2.17143	.	.	ID=163;lgPost=-2.17143;lgInside=-52.1339
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	30	46	-2.88253	.	.	ID=164;lgPost=-2.88253;lgInside=-52.5372
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	30	46	-3.69691	.	.	ID=165;lgPost=-3.69691;lgInside=-52.9914
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	30	46	-4.4942	.	.	ID=166;lgPost=-4.4942;lgInside=-53.4361
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	30	46	-5.22986	.	.	ID=167;lgPost=-5.22986;lgInside=-53.8511
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	30	46	-5.89806	.	.	ID=168;lgPost=-5.89806;lgInside=-54.2284
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	30	46	-6.4978	.	.	ID=169;lgPost=-6.4978;lgInside=-54.5683
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	30	46	-7.03201	.	.	ID=170;lgPost=-7.03201;lgInside=-54.8758
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	29	46	-2.50073	.	.	ID=171;lgPost=-2.50073;lgInside=-54.2559
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	29	46	-1.855	.	.	ID=172;lgPost=-1.855;lgInside=-54.1738;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	29	46	-2.16743	.	.	ID=173;lgPost=-2.16743;lgInside=-54.502
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	29	46	-2.87353	.	.	ID=174;lgPost=-2.87353;lgInside=-54.9718
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	29	46	-3.67991	.	.	ID=175;lgPost=-3.67991;lgInside=-55.4768
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	29	46	-4.4662	.	.	ID=176;lgPost=-4.4662;lgInside=-55.9579
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	29	46	-5.18686	.	.	ID=177;lgPost=-5.18686;lgInside=-56.3963
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	29	46	-5.84406	.	.	ID=178;lgPost=-5.84406;lgInside=-56.7887
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	29	46	-6.4298	.	.	ID=179;lgPost=-6.4298;lgInside=-57.134
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	29	46	-6.95401	.	.	ID=180;lgPost=-6.95401;lgInside=-57.4412
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	28	46	-2.57273	.	.	ID=181;lgPost=-2.57273;lgInside=-56.4452
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	28	46	-1.877	.	.	ID=182;lgPost=-1.877;lgInside=-56.4648;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	28	46	-2.16843	.	.	ID=183;lgPost=-2.16843;lgInside=-56.871
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	28	46	-2.85753	.	.	ID=184;lgPost=-2.85753;lgInside=-57.4013
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	28	46	-3.63991	.	.	ID=185;lgPost=-3.63991;lgInside=-57.9473
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	28	46	-4.3952	.	.	ID=186;lgPost=-4.3952;lgInside=-58.4556
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	28	46	-5.07986	.	.	ID=187;lgPost=-5.07986;lgInside=-58.9074
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	28	46	-5.69506	.	.	ID=188;lgPost=-5.69506;lgInside=-59.3011
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	28	46	-6.2398	.	.	ID=189;lgPost=-6.2398;lgInside=-59.6407
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	28	46	-6.72801	.	.	ID=190;lgPost=-6.72801;lgInside=-59.9395
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	27	46	-2.69473	.	.	ID=191;lgPost=-2.69473;lgInside=-58.6415
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	27	46	-1.917	.	.	ID=192;lgPost=-1.917;lgInside=-58.7587;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	27	46	-2.17543	.	.	ID=193;lgPost=-2.17543;lgInside=-59.2381
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	27	46	-2.83553	.	.	ID=194;lgPost=-2.83553;lgInside=-59.8239
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	27	46	-3.57591	.	.	ID=195;lgPost=-3.57591;lgInside=-60.4028
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	27	46	-4.2822	.	.	ID=196;lgPost=-4.2822;lgInside=-60.9273
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	27	46	-4.90886	.	.	ID=197;lgPost=-4.90886;lgInside=-61.3826
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	27	46	-5.45806	.	.	ID=198;lgPost=-5.45806;lgInside=-61.7694
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	27	46	-5.9418	.	.	ID=199;lgPost=-5.9418;lgInside=-62.0994
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	27	46	-6.36901	.	.	ID=200;lgPost=-6.36901;lgInside=-62.3848
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	26	46	-2.89573	.	.	ID=201;lgPost=-2.89573;lgInside=-60.8457
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	26	46	-1.98	.	.	ID=202;lgPost=-1.98;lgInside=-61.0556;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	26	46	-2.19243	.	.	ID=203;lgPost=-2.19243;lgInside=-61.6051
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	26	46	-2.80853	.	.	ID=204;lgPost=-2.80853;lgInside=-62.2374
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	26	46	-3.49491	.	.	ID=205;lgPost=-3.49491;lgInside=-62.8442
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	26	46	-4.1322	.	.	ID=206;lgPost=-4.1322;lgInside=-63.3751
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	26	46	-4.68086	.	.	ID=207;lgPost=-4.68086;lgInside=-63.8248
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	26	46	-5.14606	.	.	ID=208;lgPost=-5.14606;lgInside=-64.1997
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	26	46	-5.5488	.	.	ID=209;lgPost=-5.5488;lgInside=-64.5171
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	26	46	-5.89501	.	.	ID=210;lgPost=-5.89501;lgInside=-64.7882
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	25	46	-3.23873	.	.	ID=211;lgPost=-3.23873;lgInside=-71.4015
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	25	46	-2.079	.	.	ID=212;lgPost=-2.079;lgInside=-70.6685;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	25	46	-2.22043	.	.	ID=213;lgPost=-2.22043;lgInside=-70.6631
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	25	46	-2.77853	.	.	ID=214;lgPost=-2.77853;lgInside=-70.8876
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	25	46	-3.39791	.	.	ID=215;lgPost=-3.39791;lgInside=-71.1579
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	25	46	-3.9502	.	.	ID=216;lgPost=-3.9502;lgInside=-71.3903
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	25	46	-4.40486	.	.	ID=217;lgPost=-4.40486;lgInside=-71.5727
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	25	46	-4.77306	.	.	ID=218;lgPost=-4.77306;lgInside=-71.7056
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	25	46	-5.0778	.	.	ID=219;lgPost=-5.0778;lgInside=-71.8031
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	25	46	-5.33101	.	.	ID=220;lgPost=-5.33101;lgInside=-71.8756
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	24	46	-3.17673	.	.	ID=221;lgPost=-3.17673;lgInside=-73.4868
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	24	46	-2.055	.	.	ID=222;lgPost=-2.055;lgInside=-72.9244;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	24	46	-2.20643	.	.	ID=223;lgPost=-2.20643;lgInside=-73.0161
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	24	46	-2.77353	.	.	ID=224;lgPost=-2.77353;lgInside=-73.3202
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	24	46	-3.40491	.	.	ID=225;lgPost=-3.40491;lgInside=-73.6604
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	24	46	-3.9772	.	.	ID=226;lgPost=-3.9772;lgInside=-73.962
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	24	46	-4.45786	.	.	ID=227;lgPost=-4.45786;lgInside=-74.2168
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	24	46	-4.86006	.	.	ID=228;lgPost=-4.86006;lgInside=-74.4259
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	24	46	-5.2038	.	.	ID=229;lgPost=-5.2038;lgInside=-74.6028
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	24	46	-5.50401	.	.	ID=230;lgPost=-5.50401;lgInside=-74.7569
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	23	46	-3.18173	.	.	ID=231;lgPost=-3.18173;lgInside=-75.612
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	23	46	-2.055	.	.	ID=232;lgPost=-2.055;lgInside=-75.1944;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	23	46	-2.20543	.	.	ID=233;lgPost=-2.20543;lgInside=-75.3772
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	23	46	-2.77053	.	.	ID=234;lgPost=-2.77053;lgInside=-75.7547
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	23	46	-3.40191	.	.	ID=235;lgPost=-3.40191;lgInside=-76.1588
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	23	46	-3.9712	.	.	ID=236;lgPost=-3.9712;lgInside=-76.5197
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	23	46	-4.45486	.	.	ID=237;lgPost=-4.45486;lgInside=-76.835
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	23	46	-4.85906	.	.	ID=238;lgPost=-4.85906;lgInside=-77.1053
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	23	46	-5.2068	.	.	ID=239;lgPost=-5.2068;lgInside=-77.3435
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	23	46	-5.51301	.	.	ID=240;lgPost=-5.51301;lgInside=-77.5602
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	22	46	-3.25873	.	.	ID=241;lgPost=-3.25873;lgInside=-84.908
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	22	46	-2.083	.	.	ID=242;lgPost=-2.083;lgInside=-83.6052;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	22	46	-2.21843	.	.	ID=243;lgPost=-2.21843;lgInside=-83.2733
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	22	46	-2.77153	.	.	ID=244;lgPost=-2.77153;lgInside=-83.2895
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	22	46	-3.38291	.	.	ID=245;lgPost=-3.38291;lgInside=-83.4105
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	22	46	-3.9342	.	.	ID=246;lgPost=-3.9342;lgInside=-83.5447
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	22	46	-4.39386	.	.	ID=247;lgPost=-4.39386;lgInside=-83.6695
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	22	46	-4.77106	.	.	ID=248;lgPost=-4.77106;lgInside=-83.7769
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	22	46	-5.0868	.	.	ID=249;lgPost=-5.0868;lgInside=-83.8734
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	22	46	-5.35901	.	.	ID=250;lgPost=-5.35901;lgInside=-83.9648
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	21	46	-2.95573	.	.	ID=251;lgPost=-2.95573;lgInside=-86.8083
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	21	46	-1.996	.	.	ID=252;lgPost=-1.996;lgInside=-85.8152;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	21	46	-2.19443	.	.	ID=253;lgPost=-2.19443;lgInside=-85.6124
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	21	46	-2.79453	.	.	ID=254;lgPost=-2.79453;lgInside=-85.724
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	21	46	-3.46491	.	.	ID=255;lgPost=-3.46491;lgInside=-85.93
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	21	46	-4.0852	.	.	ID=256;lgPost=-4.0852;lgInside=-86.1465
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	21	46	-4.62286	.	.	ID=257;lgPost=-4.62286;lgInside=-86.3527
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	21	46	-5.08906	.	.	ID=258;lgPost=-5.08906;lgInside=-86.5432
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	21	46	-5.4948	.	.	ID=259;lgPost=-5.4948;lgInside=-86.7231
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	21	46	-5.85801	.	.	ID=260;lgPost=-5.85801;lgInside=-86.8951
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	20	46	-2.77673	.	.	ID=261;lgPost=-2.77673;lgInside=-88.8266
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	20	46	-1.943	.	.	ID=262;lgPost=-1.943;lgInside=-88.0551;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	20	46	-2.18243	.	.	ID=263;lgPost=-2.18243;lgInside=-87.9664
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	20	46	-2.81853	.	.	ID=264;lgPost=-2.81853;lgInside=-88.1666
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	20	46	-3.53191	.	.	ID=265;lgPost=-3.53191;lgInside=-88.4505
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	20	46	-4.2022	.	.	ID=266;lgPost=-4.2022;lgInside=-88.7402
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	20	46	-4.80086	.	.	ID=267;lgPost=-4.80086;lgInside=-89.0169
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	20	46	-5.33206	.	.	ID=268;lgPost=-5.33206;lgInside=-89.2775
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	20	46	-5.8078	.	.	ID=269;lgPost=-5.8078;lgInside=-89.5258
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	20	46	-6.24101	.	.	ID=270;lgPost=-6.24101;lgInside=-89.7624
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	19	46	-2.67473	.	.	ID=271;lgPost=-2.67473;lgInside=-90.9108
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	19	46	-1.91	.	.	ID=272;lgPost=-1.91;lgInside=-90.3121;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	19	46	-2.17743	.	.	ID=273;lgPost=-2.17743;lgInside=-90.3285
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	19	46	-2.83653	.	.	ID=274;lgPost=-2.83653;lgInside=-90.6101
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	19	46	-3.57691	.	.	ID=275;lgPost=-3.57691;lgInside=-90.9659
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	19	46	-4.2812	.	.	ID=276;lgPost=-4.2812;lgInside=-91.3199
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	19	46	-4.91786	.	.	ID=277;lgPost=-4.91786;lgInside=-91.6561
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	19	46	-5.49206	.	.	ID=278;lgPost=-5.49206;lgInside=-91.9748
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	19	46	-6.0078	.	.	ID=279;lgPost=-6.0078;lgInside=-92.2735
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	19	46	-6.48101	.	.	ID=280;lgPost=-6.48101;lgInside=-92.5557
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	18	46	-2.62473	.	.	ID=281;lgPost=-2.62473;lgInside=-93.0351
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	18	46	-1.897	.	.	ID=282;lgPost=-1.897;lgInside=-92.584;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	18	46	-2.17943	.	.	ID=283;lgPost=-2.17943;lgInside=-92.6965
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	18	46	-2.84953	.	.	ID=284;lgPost=-2.84953;lgInside=-93.0537
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	18	46	-3.60391	.	.	ID=285;lgPost=-3.60391;lgInside=-93.4734
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	18	46	-4.3212	.	.	ID=286;lgPost=-4.3212;lgInside=-93.8837
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	18	46	-4.97086	.	.	ID=287;lgPost=-4.97086;lgInside=-94.2672
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	18	46	-5.55706	.	.	ID=288;lgPost=-5.55706;lgInside=-94.6272
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	18	46	-6.0808	.	.	ID=289;lgPost=-6.0808;lgInside=-94.9592
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	18	46	-6.55901	.	.	ID=290;lgPost=-6.55901;lgInside=-95.2681
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	17	46	-2.61573	.	.	ID=291;lgPost=-2.61573;lgInside=-95.1853
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	17	46	-1.901	.	.	ID=292;lgPost=-1.901;lgInside=-94.865;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	17	46	-2.18843	.	.	ID=293;lgPost=-2.18843;lgInside=-95.0686
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	17	46	-2.85853	.	.	ID=294;lgPost=-2.85853;lgInside=-95.4952
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	17	46	-3.61091	.	.	ID=295;lgPost=-3.61091;lgInside=-95.9719
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	17	46	-4.3202	.	.	ID=296;lgPost=-4.3202;lgInside=-96.4274
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	17	46	-4.95886	.	.	ID=297;lgPost=-4.95886;lgInside=-96.8464
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	17	46	-5.52406	.	.	ID=298;lgPost=-5.52406;lgInside=-97.2315
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	17	46	-6.0238	.	.	ID=299;lgPost=-6.0238;lgInside=-97.5818
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	17	46	-6.46801	.	.	ID=300;lgPost=-6.46801;lgInside=-97.8984
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	16	46	-2.65073	.	.	ID=301;lgPost=-2.65073;lgInside=-97.3536
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	16	46	-1.919	.	.	ID=302;lgPost=-1.919;lgInside=-97.1509;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	16	46	-2.20343	.	.	ID=303;lgPost=-2.20343;lgInside=-97.4426
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	16	46	-2.86253	.	.	ID=304;lgPost=-2.86253;lgInside=-97.9338
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	16	46	-3.59791	.	.	ID=305;lgPost=-3.59791;lgInside=-98.4593
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	16	46	-4.2812	.	.	ID=306;lgPost=-4.2812;lgInside=-98.9501
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	16	46	-4.88086	.	.	ID=307;lgPost=-4.88086;lgInside=-99.3916
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	16	46	-5.39806	.	.	ID=308;lgPost=-5.39806;lgInside=-99.7898
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	16	46	-5.8388	.	.	ID=309;lgPost=-5.8388;lgInside=-100.142
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	16	46	-6.21701	.	.	ID=310;lgPost=-6.21701;lgInside=-100.455
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	15	46	-2.73873	.	.	ID=311;lgPost=-2.73873;lgInside=-107.883
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	15	46	-1.96	.	.	ID=312;lgPost=-1.96;lgInside=-106.758;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	15	46	-2.22543	.	.	ID=313;lgPost=-2.22543;lgInside=-106.51
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	15	46	-2.86253	.	.	ID=314;lgPost=-2.86253;lgInside=-106.611
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	15	46	-3.56591	.	.	ID=315;lgPost=-3.56591;lgInside=-106.822
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	15	46	-4.2022	.	.	ID=316;lgPost=-4.2022;lgInside=-107.039
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	15	46	-4.74286	.	.	ID=317;lgPost=-4.74286;lgInside=-107.237
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	15	46	-5.18506	.	.	ID=318;lgPost=-5.18506;lgInside=-107.408
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	15	46	-5.5398	.	.	ID=319;lgPost=-5.5398;lgInside=-107.547
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	15	46	-5.82501	.	.	ID=320;lgPost=-5.82501;lgInside=-107.661
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	14	46	-2.51373	.	.	ID=321;lgPost=-2.51373;lgInside=-109.871
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	14	46	-1.899	.	.	ID=322;lgPost=-1.899;lgInside=-108.993;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	14	46	-2.21943	.	.	ID=323;lgPost=-2.21943;lgInside=-108.863
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	14	46	-2.90353	.	.	ID=324;lgPost=-2.90353;lgInside=-109.055
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	14	46	-3.65891	.	.	ID=325;lgPost=-3.65891;lgInside=-109.341
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	14	46	-4.3652	.	.	ID=326;lgPost=-4.3652;lgInside=-109.633
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	14	46	-4.98586	.	.	ID=327;lgPost=-4.98586;lgInside=-109.904
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	14	46	-5.51306	.	.	ID=328;lgPost=-5.51306;lgInside=-110.146
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	14	46	-5.9568	.	.	ID=329;lgPost=-5.9568;lgInside=-110.359
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	14	46	-6.33201	.	.	ID=330;lgPost=-6.33201;lgInside=-110.549
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	13	46	-2.37173	.	.	ID=331;lgPost=-2.37173;lgInside=-111.937
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	13	46	-1.862	.	.	ID=332;lgPost=-1.862;lgInside=-111.249;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	13	46	-2.22343	.	.	ID=333;lgPost=-2.22343;lgInside=-111.226
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	13	46	-2.93853	.	.	ID=334;lgPost=-2.93853;lgInside=-111.5
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	13	46	-3.73191	.	.	ID=335;lgPost=-3.73191;lgInside=-111.857
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	13	46	-4.4902	.	.	ID=336;lgPost=-4.4902;lgInside=-112.215
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	13	46	-5.17186	.	.	ID=337;lgPost=-5.17186;lgInside=-112.546
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	13	46	-5.76806	.	.	ID=338;lgPost=-5.76806;lgInside=-112.847
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	13	46	-6.2828	.	.	ID=339;lgPost=-6.2828;lgInside=-113.118
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	13	46	-6.73201	.	.	ID=340;lgPost=-6.73201;lgInside=-113.367
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	12	46	-2.28173	.	.	ID=341;lgPost=-2.28173;lgInside=-114.048
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	12	46	-1.843	.	.	ID=342;lgPost=-1.843;lgInside=-113.52;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	12	46	-2.23043	.	.	ID=343;lgPost=-2.23043;lgInside=-113.595
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	12	46	-2.96453	.	.	ID=344;lgPost=-2.96453;lgInside=-113.946
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	12	46	-3.78491	.	.	ID=345;lgPost=-3.78491;lgInside=-114.367
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	12	46	-4.5732	.	.	ID=346;lgPost=-4.5732;lgInside=-114.78
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	12	46	-5.29486	.	.	ID=347;lgPost=-5.29486;lgInside=-115.16
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	12	46	-5.93806	.	.	ID=348;lgPost=-5.93806;lgInside=-115.506
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	12	46	-6.5018	.	.	ID=349;lgPost=-6.5018;lgInside=-115.817
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	12	46	-7.00301	.	.	ID=350;lgPost=-7.00301;lgInside=-116.103
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	11	46	-2.23073	.	.	ID=351;lgPost=-2.23073;lgInside=-116.19
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	11	46	-1.836	.	.	ID=352;lgPost=-1.836;lgInside=-115.8;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	11	46	-2.24043	.	.	ID=353;lgPost=-2.24043;lgInside=-115.968
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	11	46	-2.98553	.	.	ID=354;lgPost=-2.98553;lgInside=-116.39
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	11	46	-3.81191	.	.	ID=355;lgPost=-3.81191;lgInside=-116.869
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	11	46	-4.6102	.	.	ID=356;lgPost=-4.6102;lgInside=-117.325
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	11	46	-5.35086	.	.	ID=357;lgPost=-5.35086;lgInside=-117.744
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	11	46	-6.01406	.	.	ID=358;lgPost=-6.01406;lgInside=-118.118
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	11	46	-6.6038	.	.	ID=359;lgPost=-6.6038;lgInside=-118.452
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	11	46	-7.12901	.	.	ID=360;lgPost=-7.12901;lgInside=-118.756
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	10	46	-2.21173	.	.	ID=361;lgPost=-2.21173;lgInside=-118.354
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	10	46	-1.842	.	.	ID=362;lgPost=-1.842;lgInside=-118.086;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	10	46	-2.25243	.	.	ID=363;lgPost=-2.25243;lgInside=-118.343
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	10	46	-2.99353	.	.	ID=364;lgPost=-2.99353;lgInside=-118.83
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	10	46	-3.81491	.	.	ID=365;lgPost=-3.81491;lgInside=-119.359
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	10	46	-4.6042	.	.	ID=366;lgPost=-4.6042;lgInside=-119.851
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	10	46	-5.33686	.	.	ID=367;lgPost=-5.33686;lgInside=-120.293
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	10	46	-5.99406	.	.	ID=368;lgPost=-5.99406;lgInside=-120.683
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	10	46	-6.5808	.	.	ID=369;lgPost=-6.5808;lgInside=-121.027
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	10	46	-7.10501	.	.	ID=370;lgPost=-7.10501;lgInside=-121.333
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	9	46	-2.22073	.	.	ID=371;lgPost=-2.22073;lgInside=-120.53
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	9	46	-1.86	.	.	ID=372;lgPost=-1.86;lgInside=-120.378;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	9	46	-2.26643	.	.	ID=373;lgPost=-2.26643;lgInside=-120.716
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	9	46	-2.99453	.	.	ID=374;lgPost=-2.99453;lgInside=-121.264
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	9	46	-3.79391	.	.	ID=375;lgPost=-3.79391;lgInside=-121.835
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	9	46	-4.5532	.	.	ID=376;lgPost=-4.5532;lgInside=-122.354
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	9	46	-5.25286	.	.	ID=377;lgPost=-5.25286;lgInside=-122.809
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	9	46	-5.87806	.	.	ID=378;lgPost=-5.87806;lgInside=-123.203
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	9	46	-6.4348	.	.	ID=379;lgPost=-6.4348;lgInside=-123.544
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	9	46	-6.93101	.	.	ID=380;lgPost=-6.93101;lgInside=-123.842
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	8	46	-2.26473	.	.	ID=381;lgPost=-2.26473;lgInside=-122.719
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	8	46	-1.894	.	.	ID=382;lgPost=-1.894;lgInside=-122.674;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	8	46	-2.28643	.	.	ID=383;lgPost=-2.28643;lgInside=-123.09
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	8	46	-2.98853	.	.	ID=384;lgPost=-2.98853;lgInside=-123.693
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	8	46	-3.74891	.	.	ID=385;lgPost=-3.74891;lgInside=-124.296
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	8	46	-4.4572	.	.	ID=386;lgPost=-4.4572;lgInside=-124.83
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	8	46	-5.10386	.	.	ID=387;lgPost=-5.10386;lgInside=-125.291
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	8	46	-5.67206	.	.	ID=388;lgPost=-5.67206;lgInside=-125.679
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	8	46	-6.1748	.	.	ID=389;lgPost=-6.1748;lgInside=-126.011
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	8	46	-6.61801	.	.	ID=390;lgPost=-6.61801;lgInside=-126.297
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	7	46	-2.34973	.	.	ID=391;lgPost=-2.34973;lgInside=-124.917
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	7	46	-1.946	.	.	ID=392;lgPost=-1.946;lgInside=-124.972;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	7	46	-2.31343	.	.	ID=393;lgPost=-2.31343;lgInside=-125.461
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	7	46	-2.97753	.	.	ID=394;lgPost=-2.97753;lgInside=-126.113
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	7	46	-3.68291	.	.	ID=395;lgPost=-3.68291;lgInside=-126.743
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	7	46	-4.3242	.	.	ID=396;lgPost=-4.3242;lgInside=-127.284
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	7	46	-4.89486	.	.	ID=397;lgPost=-4.89486;lgInside=-127.74
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	7	46	-5.38606	.	.	ID=398;lgPost=-5.38606;lgInside=-128.117
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	7	46	-5.8138	.	.	ID=399;lgPost=-5.8138;lgInside=-128.437
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	7	46	-6.18301	.	.	ID=400;lgPost=-6.18301;lgInside=-128.71
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	6	46	-2.49473	.	.	ID=401;lgPost=-2.49473;lgInside=-135.468
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	6	46	-2.026	.	.	ID=402;lgPost=-2.026;lgInside=-134.586;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	6	46	-2.35443	.	.	ID=403;lgPost=-2.35443;lgInside=-134.525
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	6	46	-2.96353	.	.	ID=404;lgPost=-2.96353;lgInside=-134.77
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	6	46	-3.59891	.	.	ID=405;lgPost=-3.59891;lgInside=-135.063
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	6	46	-4.1552	.	.	ID=406;lgPost=-4.1552;lgInside=-135.305
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	6	46	-4.63486	.	.	ID=407;lgPost=-4.63486;lgInside=-135.495
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	6	46	-5.03306	.	.	ID=408;lgPost=-5.03306;lgInside=-135.63
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	6	46	-5.3698	.	.	ID=409;lgPost=-5.3698;lgInside=-135.732
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	6	46	-5.64901	.	.	ID=410;lgPost=-5.64901;lgInside=-135.805
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	5	46	-2.35573	.	.	ID=411;lgPost=-2.35573;lgInside=-137.535
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	5	46	-1.999	.	.	ID=412;lgPost=-1.999;lgInside=-136.841;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	5	46	-2.36343	.	.	ID=413;lgPost=-2.36343;lgInside=-136.885
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	5	46	-2.98753	.	.	ID=414;lgPost=-2.98753;lgInside=-137.205
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	5	46	-3.64091	.	.	ID=415;lgPost=-3.64091;lgInside=-137.567
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	5	46	-4.2272	.	.	ID=416;lgPost=-4.2272;lgInside=-137.879
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	5	46	-4.74486	.	.	ID=417;lgPost=-4.74486;lgInside=-138.139
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	5	46	-5.19806	.	.	ID=418;lgPost=-5.19806;lgInside=-138.35
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	5	46	-5.5998	.	.	ID=419;lgPost=-5.5998;lgInside=-138.53
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	5	46	-5.95801	.	.	ID=420;lgPost=-5.95801;lgInside=-138.685
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	4	46	-2.26973	.	.	ID=421;lgPost=-2.26973;lgInside=-139.647
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	4	46	-1.994	.	.	ID=422;lgPost=-1.994;lgInside=-139.113;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	4	46	-2.38043	.	.	ID=423;lgPost=-2.38043;lgInside=-139.251
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	4	46	-3.01153	.	.	ID=424;lgPost=-3.01153;lgInside=-139.644
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	4	46	-3.66591	.	.	ID=425;lgPost=-3.66591;lgInside=-140.066
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	4	46	-4.2572	.	.	ID=426;lgPost=-4.2572;lgInside=-140.437
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	4	46	-4.79086	.	.	ID=427;lgPost=-4.79086;lgInside=-140.757
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	4	46	-5.26706	.	.	ID=428;lgPost=-5.26706;lgInside=-141.028
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	4	46	-5.7018	.	.	ID=429;lgPost=-5.7018;lgInside=-141.27
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	4	46	-6.10201	.	.	ID=430;lgPost=-6.10201;lgInside=-141.487
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	3	46	-2.22773	.	.	ID=431;lgPost=-2.22773;lgInside=-141.791
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	3	46	-2.008	.	.	ID=432;lgPost=-2.008;lgInside=-141.395;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	3	46	-2.40643	.	.	ID=433;lgPost=-2.40643;lgInside=-141.622
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	3	46	-3.03253	.	.	ID=434;lgPost=-3.03253;lgInside=-142.081
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	3	46	-3.67091	.	.	ID=435;lgPost=-3.67091;lgInside=-142.557
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	3	46	-4.2502	.	.	ID=436;lgPost=-4.2502;lgInside=-142.979
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	3	46	-4.76986	.	.	ID=437;lgPost=-4.76986;lgInside=-143.343
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	3	46	-5.23906	.	.	ID=438;lgPost=-5.23906;lgInside=-143.66
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	3	46	-5.6688	.	.	ID=439;lgPost=-5.6688;lgInside=-143.944
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	3	46	-6.07001	.	.	ID=440;lgPost=-6.07001;lgInside=-144.203
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	2	46	-2.22173	.	.	ID=441;lgPost=-2.22173;lgInside=-143.954
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	2	46	-2.043	.	.	ID=442;lgPost=-2.043;lgInside=-143.684;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	2	46	-2.44243	.	.	ID=443;lgPost=-2.44243;lgInside=-143.994
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	2	46	-3.05153	.	.	ID=444;lgPost=-3.05153;lgInside=-144.516
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	2	46	-3.65791	.	.	ID=445;lgPost=-3.65791;lgInside=-145.037
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	2	46	-4.2042	.	.	ID=446;lgPost=-4.2042;lgInside=-145.499
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	2	46	-4.68586	.	.	ID=447;lgPost=-4.68586;lgInside=-145.898
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	2	46	-5.11706	.	.	ID=448;lgPost=-5.11706;lgInside=-146.245
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	2	46	-5.5058	.	.	ID=449;lgPost=-5.5058;lgInside=-146.553
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	2	46	-5.86601	.	.	ID=450;lgPost=-5.86601;lgInside=-146.834
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S1	1	46	-2.25873	.	.	ID=451;lgPost=-2.25873;lgInside=-146.134
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S2	1	46	-2.104	.	.	ID=452;lgPost=-2.104;lgInside=-145.979;inCYKParse=1
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S3	1	46	-2.49143	.	.	ID=453;lgPost=-2.49143;lgInside=-146.366
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S4	1	46	-3.06953	.	.	ID=454;lgPost=-3.06953;lgInside=-146.944
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S5	1	46	-3.63291	.	.	ID=455;lgPost=-3.63291;lgInside=-147.508
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S6	1	46	-4.1232	.	.	ID=456;lgPost=-4.1232;lgInside=-147.998
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S7	1	46	-4.54186	.	.	ID=457;lgPost=-4.54186;lgInside=-148.417
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S8	1	46	-4.90406	.	.	ID=458;lgPost=-4.90406;lgInside=-148.779
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S9	1	46	-5.2238	.	.	ID=459;lgPost=-5.2238;lgInside=-149.099
+#=GF GFF                         Alignment1	ConservationPhyloHMM	S10	1	46	-5.51001	.	.	ID=460;lgPost=-5.51001;lgInside=-149.385
+#=GF GFF                         Alignment1	ConservationPhyloHMM	START	1	46	0	.	.	ID=461;lgPost=0;lgInside=-147.197;inCYKParse=1
 human                            acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
 chimp                            acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
 mouse                            acgtatgtaatgcgcacgatgcagttagcatgcatcgattgaatgc

@@ -13,6 +13,107 @@
 // min postprob for ancrec reporting
 #define DEFAULT_MIN_ANCREC_POSTPROB 0.01
 
+// Emission log-likelihoods of the states of an ECFG, for the subsequences of an envelope.
+// The emission of a state that emits only on the left, with no context on the right,
+// depends only on the start of the subsequence; one that emits only on the right, with no
+// context on the left, depends only on its end. These are stored once per column.
+// Others (such as base pairs) are stored per subsequence, and null & bifurcation states not at all.
+// States with the same emission signature (chain, emitted & context columns, gap handling and
+// annotation) share their entries.
+// Entries that have not been filled are zero.
+class ECFG_emit_loglike_table
+{
+public:
+  enum Kind { Null = 0, By_start = 1, By_end = 2, By_subseq = 3 };
+
+  // constructors
+  ECFG_emit_loglike_table() : env (0), col_slots (0), subseq_slots (0), subseqs (0), allocated (false) { }
+  ECFG_emit_loglike_table (int subseqs, int states);  // an entry for each (subseq,state) pair, with no sharing between states
+
+  // initialiser: classifies the states and decides which share entries, but does not allocate the entries (see alloc())
+  void init (const ECFG_scores& ecfg, const ECFG_envelope& env, const vector<vector<map<sstring,Loge> > >& state_annot);
+
+  // allocate (and zero) the entries, if this has not been done yet
+  inline void alloc() { if (!allocated) do_alloc(); }
+  // free the entries
+  void clear();
+  void swap (ECFG_emit_loglike_table& table);
+
+  // accessors
+  inline Kind kind (int state) const { return (Kind) state_kind[state]; }
+  inline Loge operator() (int subseq_idx, int state) const
+  {
+    switch (state_kind[state])
+      {
+      case By_start: return col_ll[state_offset[state] + env->subseq[subseq_idx].start];
+      case By_end: return col_ll[state_offset[state] + env->subseq[subseq_idx].end()];
+      case By_subseq: return subseq_ll[(size_t) subseq_idx * subseq_slots + state_offset[state]];
+      default: break;
+      }
+    return 0.;
+  }
+
+  // entry to write, for a state that is not a null state (allocates the entries if necessary)
+  inline Loge& entry (int subseq_idx, int state)
+  {
+    alloc();
+    switch (state_kind[state])
+      {
+      case By_start: return col_ll[state_offset[state] + env->subseq[subseq_idx].start];
+      case By_end: return col_ll[state_offset[state] + env->subseq[subseq_idx].end()];
+      default: break;
+      }
+    return subseq_ll[(size_t) subseq_idx * subseq_slots + state_offset[state]];
+  }
+
+  // entry that must be filled before the emission of (subseq,state) can be read,
+  // or null if the state does not emit, or the entry has already been filled
+  // (by this or another state with the same emission signature).
+  // It is then marked as filled: the caller must fill it.
+  inline Loge* entry_to_fill (int subseq_idx, int state)
+  {
+    alloc();
+    switch (state_kind[state])
+      {
+      case By_start:
+      case By_end:
+	{
+	  const Subseq_coords& subseq = env->subseq[subseq_idx];
+	  const int idx = state_offset[state] + (state_kind[state] == By_start ? subseq.start : subseq.end());
+	  if (col_filled[idx])
+	    return 0;
+	  col_filled[idx] = true;
+	  return &col_ll[idx];
+	}
+      case By_subseq:
+	{
+	  // states that share an entry are filled one after another for each subseq during DP,
+	  // so it is enough to remember the last subseq filled
+	  const int slot = state_offset[state];
+	  if (last_subseq_filled[slot] == subseq_idx)
+	    return 0;
+	  last_subseq_filled[slot] = subseq_idx;
+	  return &subseq_ll[(size_t) subseq_idx * subseq_slots + slot];
+	}
+      default:
+	break;
+      }
+    return 0;
+  }
+
+private:
+  const ECFG_envelope* env;
+  vector<int> state_kind;  // state_kind[state] is the Kind of the state
+  vector<int> state_offset;  // state_offset[state] is the offset of the state's column in col_ll (By_start, By_end) or its slot in subseq_ll (By_subseq)
+  int col_slots, subseq_slots, subseqs;  // number of columns of col_ll per position (seqlen+1 positions each), number of slots per subseq in subseq_ll, number of subseqs
+  bool allocated;
+  vector<Loge> col_ll;  // col_ll[offset + position]
+  vector<char> col_filled;  // col_filled[offset + position] is true if col_ll[offset + position] has been filled
+  vector<Loge> subseq_ll;  // subseq_ll[subseq_idx * subseq_slots + slot]
+  vector<int> last_subseq_filled;  // last_subseq_filled[slot] is the subseq whose entry was filled last for slot
+  void do_alloc();
+};
+
 // DP matrix base class
 // Cell scores are stored in this class, but intermediate emission log-likelihoods (as e.g. computed by libHMSBeagle) are stored in a subclass
 struct ECFG_matrix : ECFG_enum, Stream_saver
@@ -70,17 +171,22 @@ struct ECFG_EM_matrix : ECFG_matrix
   // emit log-likelihoods for each (subseq,state) pair.
   // filling this data structure is expensive, but the structure can be re-used between CYK, Inside & Outside algorithms.
   // in theory the algorithm to fill the structure can be parallelized....
-  // Filling this array2d could be optimized using libHMSBeagle (NB there is additional code involved too, due to probabilistic annotation tracks and context-dependent emissions)
-  typedef array2d<Loge> Emit_loglike_matrix;
+  // Filling this table could be optimized using libHMSBeagle (NB there is additional code involved too, due to probabilistic annotation tracks and context-dependent emissions)
+  typedef ECFG_emit_loglike_table Emit_loglike_matrix;
   Emit_loglike_matrix emit_loglike;  // accessed as emit_loglike(subseq_idx,state)
-  void use_precomputed (Emit_loglike_matrix& emit_loglike);  // swaps in emit_loglike, clears fill_up_flag
+  void use_precomputed (Emit_loglike_matrix& emit_loglike);  // takes emit_loglike (leaving it empty), clears fill_up_flag
 
   // workspace
   vector<Column_matrix> colmat;   // colmat[nonterm] = scratch Column_matrix, indexed by nonterm
   vector<vector<Loge> > ll_row;  // ll_row[nonterm][state] = scratch log-likelihood vector for unattached rows, indexed by nonterm & chain state
   vector<vector<Prob> > prob_row;  // prob_row[nonterm][state] = scratch probability vector for unattached rows, indexed by nonterm & chain state
-  bool use_fast_prune;  // set this to use fast pruning algorithm
-  vector<Fast_prune> fast_prune;  // faster implementation of the pruning algorithm; only used if use_fast_prune is TRUE
+  void clear_unattached_row_scratch (int state_idx)  // reset ll_row[state_idx] and prob_row[state_idx] to probability zero
+  {
+    fill (ll_row[state_idx].begin(), ll_row[state_idx].end(), -InfinityLoge);
+    fill (prob_row[state_idx].begin(), prob_row[state_idx].end(), 0.);
+  }
+  bool use_fast_prune;  // set this to do pruning in probability space (with rescaling), rather than in log space
+  vector<Fast_prune> fast_prune;  // probability-space pruning, indexed by chain (states that share a chain share one); only used if use_fast_prune is TRUE
   bool fill_up_flag;  // clear this flag if emit_loglike() is precomputed
   vector<Subseq::Bifurc_in> bif_in;  // scratch, used to store bifurcation list returned by envelope during DP
 
@@ -89,7 +195,8 @@ struct ECFG_EM_matrix : ECFG_matrix
 
   // EM methods
   inline bool calc_annot_emit_ll (int subseq_idx, int state_idx, Loge& annot_emit_ll);  // calculates likelihood due to probabilistic/deterministic annotation tracks, places in annot_emit_ll, returns true if annot_emit_ll > -InfinityLoge
-  inline bool fill_up (int subseq_idx, int state_idx, bool condition_on_context = true);  // returns TRUE if fill_up was called on Column_matrix (i.e. kosher emit state)
+  inline void fill_up (int subseq_idx, int state_idx);  // fills emit_loglike(subseq_idx,state_idx), unless it has been filled already
+  inline bool compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_ll, bool condition_on_context = true, bool fill_colmat = false);  // does Felsenstein pruning; returns TRUE if pruning was done (i.e. kosher emit state); if fill_colmat is TRUE, leaves colmat[state_idx] filled, ready for fill_down
   inline void fill_down (int subseq_idx, int state_idx, ECFG_counts* counts = 0, vector<vector<Update_statistics*> >* lineage_stats = 0, double weight = 1.);  // updates stats, returns log-likelihood
 
   // Beagle helper methods
@@ -133,6 +240,7 @@ struct ECFG_trainer
   Loge best_loglike;  // best log-likelihood during training
   int max_subseq_len;
   ostream* training_log;
+  bool use_fast_prune;  // do pruning in probability space (with rescaling), rather than log space
 
   // EM control
   double em_min_inc;
@@ -147,6 +255,7 @@ struct ECFG_trainer
   ECFG_trainer (ECFG_scores& ecfg, const vector<Stockholm*>& stock_db, const vector<Aligned_score_profile>& asp_vec,
 		int max_subseq_len, ostream* training_log = 0)
     : ecfg (ecfg), stock_db (stock_db), asp_vec (asp_vec), counts (ecfg), max_subseq_len (max_subseq_len), training_log (training_log),
+      use_fast_prune (false),
       em_min_inc (.001), em_max_iter (-1),
       pseud_init(0.), pseud_mutate(0.), pseud_wait(0.)
   { }
@@ -199,7 +308,7 @@ struct ECFG_inside_outside_matrix : Grammar_state_enum, ECFG_posterior_probabili
   ECFG_outside_matrix outside;
 
   // constructor
-  ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts = 0);
+  ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts = 0, bool use_fast_prune = false);
 
   // fill method
   void fill();
@@ -230,7 +339,7 @@ struct ECFG_CYK_matrix : ECFG_EM_matrix
   int final_state;  // state of final cell, for traceback
 
   // constructor
-  ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool try_fast_prune = true);
+  ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = true);
 
   // build method
   void fill();
@@ -284,10 +393,19 @@ bool ECFG_EM_matrix::calc_annot_emit_ll (int subseq_idx, int state_idx, Loge& an
   return annot_emit_ll > -InfinityLoge;
 }
 
-bool ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx, bool condition_on_context)
+void ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx)
+{
+  Loge* emit_ll = emit_loglike.entry_to_fill (subseq_idx, state_idx);
+  if (emit_ll)
+    compute_emit_ll (subseq_idx, state_idx, *emit_ll);
+}
+
+// tolerance for the positive emit log-likelihood warning (0.001 bits)
+#define ECFG_POSITIVE_EMIT_TOLERANCE (.001 * Loge2)
+
+bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_ll, bool condition_on_context, bool fill_colmat)
 {
   // make refs to key variables
-  Loge& emit_ll = emit_loglike (subseq_idx, state_idx);
   const ECFG_state_info& info = ecfg.state_info[state_idx];
   const Subseq_coords& subseq = env.subseq[subseq_idx];
 
@@ -315,7 +433,8 @@ bool ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx, bool condition_on_c
 
   // initialise the Column_matrix and call fill_up to do Felsenstein pruning
   Column_matrix& cm = colmat[state_idx];
-  Fast_prune& fp = fast_prune[state_idx];
+  Fast_prune& fp = fast_prune[info.matrix];
+  fp.colmat = &cm;
 
   // stuff for unattached rows...
   const int chain_states = ecfg.matrix_set.total_states(info.matrix);
@@ -333,22 +452,26 @@ bool ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx, bool condition_on_c
       if (info.initialise (ecfg.alphabet, chain.classes, asp, subseq, stock, tree, cm, use_fast_prune ? &fp : (Fast_prune*) 0, true))
 	{
 	  if (use_fast_prune)
-	    marginal_ll = Prob2Nats (fp.prune());
+	    marginal_ll = fp.prune_ll();
 	  else
 	    {
-	      cm.fill_up (lineage_matrix[info.matrix], tree, subseq_idx);
+	      cm.fill_up (lineage_matrix[info.matrix], tree);
 	      marginal_ll = cm.total_log_likelihood();
 	    }
 	  // unattached rows
+	  // (init_row only writes the entries for the row's symbols, so clear the scratch vectors first)
 	  for_const_contents (vector<int>, tree.unattached_rows, row)
-	    if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, true))
-	      if (!gapped)
-		{
-		  Prob row_prob = 0.;
-		  for (int chain_state = 0; chain_state < chain_states; ++chain_state)
-		    row_prob += prob_scratch[chain_state] * pi[chain_state];
-		  NatsPMulAcc (marginal_ll, Prob2Nats (row_prob));
-		}
+	    {
+	      clear_unattached_row_scratch (state_idx);
+	      if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, true))
+		if (!gapped)
+		  {
+		    Prob row_prob = 0.;
+		    for (int chain_state = 0; chain_state < chain_states; ++chain_state)
+		      row_prob += prob_scratch[chain_state] * pi[chain_state];
+		    NatsPMulAcc (marginal_ll, Prob2Nats (row_prob));
+		  }
+	    }
 	  // log
 	  if (CTAGGING(3,FILL_UP))
 	    CL << "Marginal log likelihood (context): " << Nats2Bits(marginal_ll) << " bits\n";
@@ -362,22 +485,26 @@ bool ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx, bool condition_on_c
     {
       Loge joint_ll = 0;
       if (use_fast_prune)
-	joint_ll = Prob2Nats (fp.prune());
+	joint_ll = fp.prune_ll (fill_colmat ? &cm : (Column_matrix*) 0);
       else
 	{
-	  cm.fill_up (lineage_matrix[info.matrix], tree, subseq_idx);
+	  cm.fill_up (lineage_matrix[info.matrix], tree);
 	  joint_ll = cm.total_log_likelihood();
 	}
       // unattached rows
+      // (init_row only writes the entries for the row's symbols, so clear the scratch vectors first)
       for_const_contents (vector<int>, tree.unattached_rows, row)
-	if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, false))
-	  if (!gapped)
-	    {
-	      Prob row_prob = 0.;
-	      for (int chain_state = 0; chain_state < chain_states; ++chain_state)
-		row_prob += prob_scratch[chain_state] * pi[chain_state];
-	      NatsPMulAcc (joint_ll, Prob2Nats (row_prob));
-	    }
+	{
+	  clear_unattached_row_scratch (state_idx);
+	  if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, false))
+	    if (!gapped)
+	      {
+		Prob row_prob = 0.;
+		for (int chain_state = 0; chain_state < chain_states; ++chain_state)
+		  row_prob += prob_scratch[chain_state] * pi[chain_state];
+		NatsPMulAcc (joint_ll, Prob2Nats (row_prob));
+	      }
+	}
       // calculate emit_ll = annot_emit_ll + joint_ll - marginal_ll
       emit_ll = NatsPMul3 (annot_emit_ll, joint_ll, -marginal_ll);
       // log
@@ -392,8 +519,11 @@ bool ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx, bool condition_on_c
 	  else
 	    CL << "Emit log likelihood: " << Nats2Bits(emit_ll) << " bits\n";
 	}
-      // check that emit log-likelihood is negative; if not, something's pretty damn wrong
-      if (emit_ll > 0.)
+      // check that emit log-likelihood is negative; if not, something's pretty damn wrong.
+      // Allow a small excess: exact (probability-space) pruning gives excesses of order 1e-14 from rounding,
+      // and of order 1e-5 bits from probability parameters written to six digits, which are harmless.
+      // Log-space pruning rounds to multiples of 0.001 bits, so it never reported excesses below that either.
+      if (emit_ll > ECFG_POSITIVE_EMIT_TOLERANCE)
 	CLOGERR << "Warning: positive emit log-likelihood (" << Nats2Bits(emit_ll)
 		<< " bits at subseq [" << subseq.start << ".." << subseq.end() << "] state " << info.name
 		<< ") - this is usually a sign that something has gone wrong (e.g. parameters are not normalized, there has been a rounding error, etc.)\n";
@@ -414,8 +544,9 @@ void ECFG_EM_matrix::fill_down (int subseq_idx, int state_idx, ECFG_counts* coun
   const ECFG_state_info& info = ecfg.state_info[state_idx];
   if (info.bifurc || info.total_size() == 0)
     return;
-  // call fill_up
-  if (fill_up (subseq_idx, state_idx))   // only proceed if fill_up succeeded
+  // do the pruning (even if the emission log-likelihood is known, since colmat[state_idx] must be filled)
+  Loge emit_ll;
+  if (compute_emit_ll (subseq_idx, state_idx, emit_ll, true, true))   // only proceed if pruning succeeded
     {
       // print fill_down log message
       if (CTAGGING(0,FILL_DOWN))
@@ -423,7 +554,7 @@ void ECFG_EM_matrix::fill_down (int subseq_idx, int state_idx, ECFG_counts* coun
       // do peeling
       Column_matrix& cm = colmat[state_idx];
       // NB lineage-dependent models: the following two lines need to set up vector<EM_matrix_base*> and vector<Update_statistics*> and set *all* relevant filled_down[] flags
-      cm.fill_down (lineage_matrix[info.matrix], tree, lineage_stats ? &(*lineage_stats)[info.matrix] : (vector<Update_statistics*>*) 0, subseq_idx, weight);
+      cm.fill_down (lineage_matrix[info.matrix], tree, lineage_stats ? &(*lineage_stats)[info.matrix] : (vector<Update_statistics*>*) 0, -1, weight);
       if (counts)
 	for (int n = 0; n < tree.nodes(); ++n)
 	  counts->filled_down[lineage_chain_index[info.matrix][n]] = true;		// pk for EM - remember that this matrix has been filled down
@@ -439,10 +570,13 @@ void ECFG_EM_matrix::fill_down (int subseq_idx, int state_idx, ECFG_counts* coun
 	  vector<Prob>& prob_scratch = prob_row[state_idx];
 	  int gapped = 0;
 	  for_const_contents (vector<int>, tree.unattached_rows, row)
-	    if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, false))
-	      if (!gapped)
-		for (int chain_state = 0; chain_state < chain_states; ++chain_state)
-		  s[chain_state] += prob_scratch[chain_state] * weight;
+	    {
+	      clear_unattached_row_scratch (state_idx);  // init_row only writes the entries for the row's symbols
+	      if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, false))
+		if (!gapped)
+		  for (int chain_state = 0; chain_state < chain_states; ++chain_state)
+		    s[chain_state] += prob_scratch[chain_state] * weight;
+	    }
 	}
     }
 }

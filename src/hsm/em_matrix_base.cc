@@ -14,6 +14,7 @@ typedef EM_matrix_base::Update_statistics Update_statistics;
 
 EM_matrix_base::Timepoint_data::Timepoint_data (int m)
   : M (m, m),
+    P (m, m),
     J (m, m)
 { }
 
@@ -185,6 +186,7 @@ void EM_matrix_base::update_timepoint_cache()
 	      sum += std::real (U(i,k) * exp_mu_T[k] * Uinv(k,j));
 	    sum = max (sum, tp==0 ? 0.0 : min_prob);
 	    dat.M(i,j) = Prob2Nats (sum);
+	    dat.P(i,j) = Nats2Prob (dat.M(i,j));
 	  }
 
       // fill J()
@@ -651,22 +653,99 @@ void EM_matrix_base::Column_matrix::initialise (const PHYLIP_tree& tree, const v
   init_signposts (tree);
 }
 
-void EM_matrix_base::Column_matrix::fill_up (const EM_matrix_base& hsm, const PHYLIP_tree& tree, int column)
+sstring EM_matrix_base::Column_matrix::position_descriptor (int column)
 {
   sstring position_descriptor;
   if (column >= 0)
     position_descriptor << "column #" << column;
-  fill_up (hsm, tree, position_descriptor);
+  return position_descriptor;
 }
 
-void EM_matrix_base::Column_matrix::fill_up (const EM_matrix_base& hsm, const PHYLIP_tree& tree, const sstring& position_descriptor)
+void EM_matrix_base::Column_matrix::accumulate_branch (vector<Loge>& dest, const array2d<Loge>& M,
+							const vector<int>& allowed_p, const vector<int>& allowed_c, const vector<Loge>& Uc)
+{
+  // The sums for the different parent states i are independent,
+  // so accumulate them side by side (j in the outer loop) rather than one after another:
+  // each sum still sees the same terms in the same order, but the processor can overlap them.
+  const int np = allowed_p.size();
+  if ((int) branch_sum.size() < np)
+    branch_sum.resize (np);
+  Loge* const sum = branch_sum.data();
+  const int* const ip = allowed_p.data();
+  for (int k = 0; k < np; ++k)
+    sum[k] = -InfinityLoge;
+  for_const_contents (vector<int>, allowed_c, j)
+    {
+      const Loge Ucj = Uc[*j];
+      for (int k = 0; k < np; ++k)
+	NatsPSumAcc (sum[k], NatsPMul (M(ip[k],*j), Ucj));
+    }
+  for (int k = 0; k < np; ++k)
+    NatsPMulAcc (dest[ip[k]], sum[k]);
+}
+
+void EM_matrix_base::Column_matrix::exact_accumulate_branch (vector<Loge>& dest, const array2d<Prob>& P,
+							      const vector<int>& allowed_p, const vector<int>& allowed_c, const vector<Loge>& Uc)
+{
+  // work relative to the largest entry of Uc, so that nothing underflows
+  Loge Uc_max = -InfinityLoge;
+  for_const_contents (vector<int>, allowed_c, j)
+    Uc_max = max (Uc_max, Uc[*j]);
+  if (Uc_max <= -InfinityLoge)
+    {
+      for_const_contents (vector<int>, allowed_p, i)
+	dest[*i] = -InfinityLoge;
+      return;
+    }
+  if ((int) exact_weight.size() < states)
+    exact_weight.resize (states);
+  for_const_contents (vector<int>, allowed_c, j)
+    exact_weight[*j] = Nats2Prob (Uc[*j] - Uc_max);
+  for_const_contents (vector<int>, allowed_p, i)
+    {
+      Prob sum = 0.;
+      for_const_contents (vector<int>, allowed_c, j)
+	sum += P(*i,*j) * exact_weight[*j];
+      dest[*i] = sum > 0. ? dest[*i] + log (sum) + Uc_max : -InfinityLoge;
+    }
+}
+
+void EM_matrix_base::Column_matrix::exact_project_branch (vector<Loge>& dest, const array2d<Prob>& P,
+							   const vector<int>& allowed_p, const vector<int>& allowed_c, const vector<Loge>& Dp)
+{
+  // work relative to the largest entry of Dp, so that nothing underflows
+  Loge Dp_max = -InfinityLoge;
+  for_const_contents (vector<int>, allowed_p, i)
+    Dp_max = max (Dp_max, Dp[*i]);
+  if (Dp_max <= -InfinityLoge)
+    {
+      for_const_contents (vector<int>, allowed_c, j)
+	dest[*j] = -InfinityLoge;
+      return;
+    }
+  if ((int) exact_weight.size() < states)
+    exact_weight.resize (states);
+  for_const_contents (vector<int>, allowed_p, i)
+    exact_weight[*i] = Nats2Prob (Dp[*i] - Dp_max);
+  for_const_contents (vector<int>, allowed_c, j)
+    {
+      Prob sum = 0.;
+      for_const_contents (vector<int>, allowed_p, i)
+	sum += exact_weight[*i] * P(*i,*j);
+      dest[*j] = sum > 0. ? log (sum) + Dp_max : -InfinityLoge;
+    }
+}
+
+void EM_matrix_base::Column_matrix::fill_up (const EM_matrix_base& hsm, const PHYLIP_tree& tree, int column)
 {
   const vector<const EM_matrix_base*> hsm_vec (tree.nodes(), &hsm);
-  fill_up (hsm_vec, tree, position_descriptor);
+  fill_up (hsm_vec, tree, column);
 }
 
-void EM_matrix_base::Column_matrix::fill_up (const vector<const EM_matrix_base*>& hsm, const PHYLIP_tree& tree, const sstring& position_descriptor)
+void EM_matrix_base::Column_matrix::fill_up (const vector<const EM_matrix_base*>& hsm, const PHYLIP_tree& tree, int column)
 {
+  exact_up = false;
+
   // fill U table
   for_rooted_nodes_post (tree, b)
     {
@@ -687,13 +766,7 @@ void EM_matrix_base::Column_matrix::fill_up (const vector<const EM_matrix_base*>
 	  else
 	    {
 	      const Timepoint_data& pc = hsm[c]->timepoint_data ((*b).length);
-	      for_const_contents (vector<int>, allowed[p], i)
-		{
-		  Loge csum = -InfinityLoge;
-		  for_const_contents (vector<int>, allowed[c], j)
-		    NatsPSumAcc (csum, NatsPMul (pc.M(*i,*j), U[c][*j]));
-		  NatsPMulAcc (U[p][*i], csum);
-		}
+	      accumulate_branch (U[p], pc.M, allowed[p], allowed[c], U[c]);
 	    }
 	}
     }
@@ -702,6 +775,7 @@ void EM_matrix_base::Column_matrix::fill_up (const vector<const EM_matrix_base*>
   
   if (CTAGGING(1,RATE_EM_UP_DOWN RATE_EM_UP_DOWN_MATRIX))
     {
+      const sstring position_descriptor = Column_matrix::position_descriptor (column);
       CL << "U table";
       if (position_descriptor.size())
 	CL << " for " << position_descriptor;
@@ -715,6 +789,7 @@ void EM_matrix_base::Column_matrix::fill_up (const vector<const EM_matrix_base*>
   
   if (CTAGGING(2,RATE_EM_UP_DOWN))
     {
+      const sstring position_descriptor = Column_matrix::position_descriptor (column);
       CL << "Filled U table";
       if (position_descriptor.size())
 	CL << " for " << position_descriptor;
@@ -730,28 +805,15 @@ void EM_matrix_base::Column_matrix::fill_down (const EM_matrix_base& hsm,
 					       int column,
 					       double weight)
 {
-  // prepare position descriptor
-  sstring position_descriptor;
-  if (column >= 0)
-    position_descriptor << "column #" << column;
-  fill_down (hsm, tree, stats, position_descriptor, weight);
-}
-
-void EM_matrix_base::Column_matrix::fill_down (const EM_matrix_base& hsm,
-					       const PHYLIP_tree& tree,
-					       Update_statistics& stats,
-					       const sstring& position_descriptor,
-					       double weight)
-{
   const vector<const EM_matrix_base*> hsm_vec (tree.nodes(), &hsm);
   const vector<Update_statistics*> stats_vec (tree.nodes(), &stats);
-  fill_down (hsm_vec, tree, &stats_vec, position_descriptor, weight);
+  fill_down (hsm_vec, tree, &stats_vec, column, weight);
 }
 
 void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base*>& hsm_vec,
 					       const PHYLIP_tree& tree,
 					       const vector<Update_statistics*>* stats_vec,
-					       const sstring& position_descriptor,
+					       int column,
 					       double weight)
 {
   // fill the D table
@@ -761,6 +823,7 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
   const bool branch_log = CTAGGING(-2,CUMULATIVE_BRANCH_LOG_TAGS);
   if (branch_log)
     {
+      const sstring position_descriptor = Column_matrix::position_descriptor (column);
       CL << "Calculating per-branch DJU";
       if (position_descriptor.size())
 	CL << " for " << position_descriptor;
@@ -804,11 +867,11 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
       if (!gapped[n])
 	if (n != root[n])
 	  {
-	    const double root_likelihood = Nats2Prob (L[root[n]]);
-	    if (root_likelihood == 0.)
+	    const Loge root_loglike = L[root[n]];
+	    if (root_loglike <= -InfinityLoge)
 	      {
 		if (branch_log)
-		  CTAG(-2,CUMULATIVE_BRANCH_LOG_TAGS) << "(clique root likelihood is too small; skipping)\n";
+		  CTAG(-2,CUMULATIVE_BRANCH_LOG_TAGS) << "(clique root likelihood is zero; skipping)\n";
 	      }
 	    else
 	      {
@@ -820,9 +883,12 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
 		else
 		  {
 		    const EM_matrix_base::Timepoint_data& gp = hsm_vec[p]->timepoint_data (tree.branch_length (g, p));
-		    for_const_contents (vector<int>, allowed[g], i)
-		      for_const_contents (vector<int>, allowed[p], j)
-		      NatsPSumAcc (D[n][*j], NatsPMul (D[p][*i], gp.M(*i,*j)));
+		    if (exact_up)
+		      exact_project_branch (D[n], gp.P, allowed[g], allowed[p], D[p]);
+		    else
+		      for_const_contents (vector<int>, allowed[g], i)
+			for_const_contents (vector<int>, allowed[p], j)
+			NatsPSumAcc (D[n][*j], NatsPMul (D[p][*i], gp.M(*i,*j)));
 		  }
 
 		// do p-c branches, excluding p-n branch
@@ -830,20 +896,31 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
 		  if (!gapped[*c] && *c != n)
 		    {
 		      const EM_matrix_base::Timepoint_data& pc = hsm_vec[*c]->timepoint_data (tree.branch_length (p, *c));
-		      for_const_contents (vector<int>, allowed[p], i)
-			{
-			  Loge csum = -InfinityLoge;
-			  for_const_contents (vector<int>, allowed[*c], j)
-			    NatsPSumAcc (csum, NatsPMul (pc.M(*i,*j), U[*c][*j]));
-			  NatsPMulAcc (D[n][*i], csum);
-			}
+		      if (exact_up)
+			exact_accumulate_branch (D[n], pc.P, allowed[p], allowed[*c], U[*c]);
+		      else
+			accumulate_branch (D[n], pc.M, allowed[p], allowed[*c], U[*c]);
 		    }
+
+		// If the clique's likelihood is too small to exponentiate (as it is for large or deep trees),
+		// measure D[n] and U[n] relative to their largest entries, and the likelihood relative to the product of those.
+		// The shifts cancel in the counts below. Otherwise there is no shift, and the arithmetic is as it always was.
+		Loge D_shift = 0., U_shift = 0.;
+		if (root_loglike <= -DartLogeHuge)
+		  {
+		    D_shift = U_shift = -InfinityLoge;
+		    for_const_contents (vector<int>, allowed[p], a)
+		      D_shift = max (D_shift, D[n][*a]);
+		    for_const_contents (vector<int>, allowed[n], b)
+		      U_shift = max (U_shift, U[n][*b]);
+		  }
+		const double root_likelihood = Nats2Prob (root_loglike - D_shift - U_shift);
 
 		// project D[n] & U[n] onto eigenvector basis for p-n branch
 		vector<Complex> D_basis (states, Complex (0., 0.));
 		for_const_contents (vector<int>, allowed[p], a)
 		  {
-		    const double D_na = Nats2Prob (D[n][*a]);
+		    const double D_na = Nats2Prob (D[n][*a] - D_shift);
 		    for (int k = 0; k < states; ++k)
 		      D_basis[k] += D_na * hsm_n.U(*a,k);
 		  }
@@ -851,7 +928,7 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
 		vector<Complex> U_basis (states, Complex (0., 0.));
 		for_const_contents (vector<int>, allowed[n], b)
 		  {
-		    const double U_nb = Nats2Prob (U[n][*b]);
+		    const double U_nb = Nats2Prob (U[n][*b] - U_shift);
 		    for (int l = 0; l < states; ++l)
 		      U_basis[l] += U_nb * hsm_n.Uinv(l,*b);
 		  }
@@ -878,7 +955,7 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
 		// get DJU stats for p-n branch
 		const double pn_branch_length = tree.branch_length (p, n);
 		const EM_matrix_base::Timepoint_data& pn = hsm_n.timepoint_data (pn_branch_length);
-		if (want_stats)
+		if (want_stats && root_likelihood > 0.)
 		  {
 		    EM_matrix_base::Update_statistics& stats = *(*stats_vec)[n];
 		    for (int k = 0; k < states; ++k)
@@ -964,6 +1041,7 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
 
   if (CTAGGING(1,RATE_EM_UP_DOWN RATE_EM_UP_DOWN_MATRIX))
     {
+      const sstring position_descriptor = Column_matrix::position_descriptor (column);
       CL << "D table";
       if (position_descriptor.size())
 	CL << " for " << position_descriptor;
@@ -977,6 +1055,7 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
 
   if (CTAGGING(2,RATE_EM_UP_DOWN))
     {
+      const sstring position_descriptor = Column_matrix::position_descriptor (column);
       CL << "Filled D-table";
       if (position_descriptor.size())
 	CL << " for " << position_descriptor;

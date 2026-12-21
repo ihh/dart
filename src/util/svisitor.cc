@@ -26,20 +26,16 @@ SExpr_macro_aliases::SExpr_macro_aliases()
 
 }
 
-sstring SExpr_macro_aliases::expand (const sstring& op)
+const sstring& SExpr_macro_aliases::expand (const sstring& op)
 {
-  sstring expanded;
   const map<sstring,sstring>::const_iterator alias = short2long.find(op);
   if (alias == short2long.end())
-    expanded = op;
-  else
+    return op;
+  const sstring& expanded = alias->second;
+  if (warned.find(op) == warned.end())
     {
-      expanded = alias->second;
-      if (warned.find(op) == warned.end())
-	{
-	  CLOGERR << "Preprocessor warning: Macro shorthand (" << op << " ARGS) can be confusing; consider (" << expanded << " ARGS) instead\n";
-	  warned[op] = 1;
-	}
+      CLOGERR << "Preprocessor warning: Macro shorthand (" << op << " ARGS) can be confusing; consider (" << expanded << " ARGS) instead\n";
+      warned[op] = 1;
     }
   return expanded;
 }
@@ -159,8 +155,12 @@ void SExpr_macros::visit_and_reap (SExpr& parent_sexpr)
 
 void SExpr_macros::handle_replace (SExpr& sexpr)
 {
-  if (sexpr.is_atom() && replace.find (sexpr.atom) != replace.end())
-    sexpr.atom = replace[sexpr.atom];
+  if (sexpr.is_atom())
+    {
+      const map<sstring,sstring,less<> >::const_iterator replace_iter = replace.find (sexpr.atom);
+      if (replace_iter != replace.end())
+	sexpr.atom = replace_iter->second;
+    }
 }
 
 void SExpr_macros::visit_child (SExpr& parent_sexpr, SExprIter& child_iter, list<SExprIter>& erase)
@@ -279,6 +279,13 @@ void SExpr_macros::expand_foreach (SExpr& parent_sexpr, SExprIter& parent_pos, u
 	  // yeah, this is so hacky and brittle it may not even survive you looking at it. write a proper lisp interpreter.
 	  if (old_erase_sz == erase.size())
 	    preorder_visit (*new_child);
+	  else if (erase.back() == new_child)
+	    {
+	      // new_child (e.g. a nested iteration) has been expanded, and nothing else refers to it,
+	      // so erase it now rather than keeping copies of it until the outermost expansion is finished
+	      erase.pop_back();
+	      parent_sexpr.child.erase (new_child);
+	    }
 	}
     }
   replace.erase (foreach_var);

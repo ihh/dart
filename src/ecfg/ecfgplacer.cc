@@ -1,11 +1,12 @@
 #include "ecfg/ecfgplacer.h"
 
-ECFG_placer::ECFG_placer (ECFG_scores& ecfg, Stockholm& stock, Tree_alignment& tree_align, double prior_param) :
+ECFG_placer::ECFG_placer (ECFG_scores& ecfg, Stockholm& stock, Tree_alignment& tree_align, double prior_param, int max_subseq_len) :
   ecfg (ecfg),
   stock (stock),
   tree_align (tree_align),
   unattached_rows (tree_align.unattached_rows()),
-  prior_param (prior_param)
+  prior_param (prior_param),
+  max_subseq_len (max_subseq_len)
 { }
 
 void ECFG_placer::populate_counts()
@@ -26,7 +27,6 @@ void ECFG_placer::populate_counts()
     }
 
   // get CYK matrix & trace
-  const int max_subseq_len = -1;   // unlimit subsequence lengths
   ECFG_auto_envelope env (stock, ecfg, max_subseq_len);  // create fold envelope
 
   Aligned_score_profile asp;
@@ -170,14 +170,15 @@ bool ECFG_attachable_tree_alignment_database::has_unattached_rows() const
 }
 
 void ECFG_attachable_tree_alignment_database::attach_rows (ECFG_scores& ecfg, double prior_param,
-							   double time_resolution, double time_max, double time_min)
+							   double time_resolution, double time_max, double time_min,
+							   int max_subseq_len)
 {
   list<Stockholm>::iterator stock_iter = stock_db->align.begin();
   for_contents (list<Tree_alignment>, tree_align_list, tree_align)
     {
       if (tree_align->has_unattached_rows())
 	{
-	  ECFG_placer placer (ecfg, *stock_iter, *tree_align, prior_param);
+	  ECFG_placer placer (ecfg, *stock_iter, *tree_align, prior_param, max_subseq_len);
 	  placer.attach (time_resolution, time_max, time_min);
 	}
       ++stock_iter;

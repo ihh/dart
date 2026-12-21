@@ -149,6 +149,7 @@ private:
   // lookup tables
   static Prob*  score2prob_lookup;
   static Score* score_pr_sum_lookup;
+  static Loge*  loge_pr_sum_lookup;  // loge_pr_sum_lookup[x] == score2loglike (score_pr_sum_lookup[x])
 
   // overflow counters
   static unsigned int overflows;
@@ -365,32 +366,15 @@ public:
   static inline Loge loge_pr_product (const Loge a, const Loge b, Loge c) { return a + b + c; }
   static inline void loge_pr_product_accum (Loge& a, const Loge b) { a = loge_pr_product(a,b); }
 
-  static Loge loge_pr_sum (const Loge a, const Loge b)
+  // If a > b (on the Score scale) this returns a + log(1+exp(b-a)), otherwise b + log(1+exp(a-b)),
+  // with the log(1+exp(-x)) term taken from a lookup table of Loge's.
+  static inline Loge loge_pr_sum (const Loge a, const Loge b)
     {
-      Score diff = loglike2score (a - b);
-      if (diff > 0) {
-	if (diff >= DartScorePSumLookup) {
-#if 0  /* commented out, because the warnings started to get on my nerves */
-#ifdef DART_DEBUG
-	  inc_overflows (diff);
-#endif /* DART_DEBUG */
-#endif /* 0 */
-	  return a;
-	} else {
-	  return a + score2loglike (score_pr_sum_lookup[diff]);
-	}
-      } else {
-	if (diff <= -DartScorePSumLookup) {
-#if 0  /* commented out, because the warnings started to get on my nerves */
-#ifdef DART_DEBUG
-	  inc_overflows (-diff);
-#endif /* DART_DEBUG */
-#endif /* 0 */
-	  return b;
-	} else {
-	  return b + score2loglike (score_pr_sum_lookup[-diff]);
-	}
-      }
+      const Score diff = loglike2score (a - b);
+      const bool a_larger = diff > 0;
+      const Loge larger = a_larger ? a : b;
+      const Score abs_diff = a_larger ? diff : -diff;
+      return abs_diff >= DartScorePSumLookup ? larger : larger + loge_pr_sum_lookup[abs_diff];
     }
   static inline void loge_pr_sum_accum (Loge& a, const Loge b) { a = loge_pr_sum (a, b); }
 

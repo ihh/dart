@@ -20,13 +20,14 @@ struct ECFG_branch_state_counts_map
   Stockholm& stock;
   Tree_alignment& tree_align;  // this must be constructed from stock
   double prior_param;  // P(branch_length=t) = exp(-prior_param*t)
+  int max_subseq_len;  // maximum infix subsequence length for the CYK parse (-1 = unlimited)
 
   // EM params
   int em_max_iter, forgive;
   double em_min_inc;
 
   // constructor
-  ECFG_branch_state_counts_map (ECFG_scores& ecfg, Stockholm& stock, Tree_alignment& tree_align, double prior_param = 0.);
+  ECFG_branch_state_counts_map (ECFG_scores& ecfg, Stockholm& stock, Tree_alignment& tree_align, double prior_param = 0., int max_subseq_len = -1);
 
   // reset method
   void clear();
@@ -122,7 +123,8 @@ struct ECFG_EM_tree_alignment_database : EM_tree_alignment_database
   // ECFG branch-length EM method; returns final log-likelihood
   Loge optimise_branch_lengths_by_ECFG_EM (ECFG_scores& ecfg, double prior_param = 0.,
 					   int em_max_iter = 0, int forgive = 0, double em_min_inc = .001,
-					   double time_resolution = TINY, double time_max = DART_MAX_BRANCH_LENGTH, double time_min = 0.);
+					   double time_resolution = TINY, double time_max = DART_MAX_BRANCH_LENGTH, double time_min = 0.,
+					   int max_subseq_len = -1);
 };
 
 #endif /* ECFG_BRANCH_LENGTH_EM_INCLUDED */
