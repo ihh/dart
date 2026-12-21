@@ -237,10 +237,9 @@ gc-stress-binaries: $(XRATE) $(UNIT_TEST)
 
 # Runs all the tests on the sanitizer build (build/sanitize), which stops
 # xrate with a report if it finds a memory error or undefined behaviour.
-# The instrumentation changes rounding, so a few tests whose results are
-# sensitive to it can fail: regression/nj-branch-lengths (whose distances tie
-# exactly, so that rounding decides the tree) and sometimes
-# regression/preset-irrev-train (whose near-zero rates are rounding noise).
+# The instrumentation changes rounding, so a test whose result is sensitive
+# to it can fail: regression/nj-branch-lengths (whose distances tie exactly,
+# so that rounding decides the tree).
 check-sanitize:
 	$(MAKE) SANITIZE=1 test
 
