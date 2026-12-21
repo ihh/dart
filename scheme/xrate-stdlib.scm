@@ -1,21 +1,19 @@
 ;; xrate standard library
 ;; Ian Holmes, August 13, 2011
 
-;; Define fold, the most basic map-reduce functional construct that we need
-;; (fold F (L1 L2 ... LN)) = (F L1 (F L2 ... (F LN '())))
-;; This should be defined in SRFI-1, but that may not be around, so we use cond-expand
-(cond-expand (srfi-1)
-	     (else
-	      (define fold
-		(lambda (func list)
-		  (if (equal? list '())
-		      list
-		      (func (car list) (fold func (cdr list))))))))
+;; The most basic map-reduce functional construct that we need:
+;; (xrate-fold F (L1 L2 ... LN)) = (F L1 (F L2 ... (F LN '())))
+;; (This was called 'fold' in earlier versions, which clashed with SRFI-1's fold.)
+(define xrate-fold
+  (lambda (func list)
+    (if (equal? list '())
+	list
+	(func (car list) (xrate-fold func (cdr list))))))
 
 ;; define ourselves a grep function
 (define grep
   (lambda (predicate? list)
-    (fold (lambda (item list) (if (predicate? item) (cons item list) list))
+    (xrate-fold (lambda (item list) (if (predicate? item) (cons item list) list))
 	  list)))
 
 ;; define a grep-not function
@@ -26,7 +24,7 @@
 ;; define ourselves a Perl-style (spliced) map function
 (define perl-map
   (lambda (func list)
-    (fold (lambda (item fold-list) (append (func item) fold-list)) list)))
+    (xrate-fold (lambda (item fold-list) (append (func item) fold-list)) list)))
 
 ;; transition lookups
 (define base-transition-table
@@ -222,7 +220,7 @@
 ;; codon-indexed parameters
 (define xrate-codon-param
   (lambda (prefix codon)
-    (string->symbol (string-concatenate (map symbol->string (cons prefix codon))))))
+    (string->symbol (apply string-append (map symbol->string (cons prefix codon))))))
 
 ;; Nielsen-Yang model (slightly generalized)
 (define xrate-NY-codon-chain

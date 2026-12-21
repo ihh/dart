@@ -4,9 +4,7 @@
 #include "util/svisitor.h"
 #include "seq/pkeywords.h"
 
-#if defined(GUILE_INCLUDED) && GUILE_INCLUDED
-#include "ecfg/guile-ecfg.h"
-#endif /* GUILE_INCLUDED */
+#include "ecfg/ecfg_scheme.h"
 
 // dummy class label for hidden alphabets
 #define DUMMY_CLASS_LABEL "dummy_class_label"
@@ -1369,9 +1367,13 @@ void ECFG_builder::expand_macros (SExpr& grammars_sexpr, const Alphabet* alph, c
   SExpr_list_operations list_ops;
   list_ops.postorder_visit (grammars_sexpr);
 
-  ECFG_Scheme_evaluator scheme (stock);
-  scheme.initialize();
-  scheme.expand_Scheme_expressions (grammars_sexpr);
+  // Evaluate Scheme blocks (the interpreter is only started if there are any)
+  if (SExpr_Scheme_evaluator::contains_Scheme_expressions (grammars_sexpr))
+    {
+      ECFG_Scheme_evaluator scheme (stock);
+      scheme.initialize();
+      scheme.expand_Scheme_expressions (grammars_sexpr);
+    }
 
   if (CTAGGING(4,ECFG ECFG_MACROS))
     CL << "Grammar S-expression following macro expansion:\n" << grammars_sexpr << '\n';

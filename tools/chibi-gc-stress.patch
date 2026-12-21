@@ -1,0 +1,47 @@
+Instrument chibi's allocator for GC stress testing (see the comment added
+to gc.c). Applied by 'make check-gc' to a copy of third_party/chibi-scheme.
+
+--- a/gc.c	2026-12-21 17:59:29.740775459 +0000
++++ b/gc.c	2026-12-21 17:59:29.752238868 +0000
+@@ -6,6 +6,24 @@
+ 
+ #include "chibi/sexp.h"
+ 
++/* GC stress testing for xrate (tools/chibi-gc-stress.patch, used by
++ * 'make check-gc'; never part of a normal build). If XRATE_GC_STRESS=N, a
++ * collection is forced on every Nth allocation, once the first
++ * XRATE_GC_STRESS_AFTER allocations (default 2000, enough to get past the
++ * bootstrap of the first context, which must not be interrupted) are done. */
++static long xrate_gc_stress_every = -1, xrate_gc_stress_after = 0, xrate_gc_stress_count = 0;
++static void xrate_gc_stress (sexp ctx) {
++  size_t freed;
++  if (xrate_gc_stress_every < 0) {
++    const char *every = getenv("XRATE_GC_STRESS"), *after = getenv("XRATE_GC_STRESS_AFTER");
++    xrate_gc_stress_every = every ? atol(every) : 0;
++    xrate_gc_stress_after = after ? atol(after) : 2000;
++  }
++  if (xrate_gc_stress_every > 0 && ++xrate_gc_stress_count > xrate_gc_stress_after
++      && xrate_gc_stress_count % xrate_gc_stress_every == 0)
++    sexp_gc(ctx, &freed);
++}
++
+ #if SEXP_USE_TIME_GC
+ #include <sys/resource.h>
+ #endif
+@@ -500,6 +518,8 @@
+       if (!sexp_markedp(p)) {
+         /* free p */
+         sum_freed += size;
++        if (xrate_gc_stress_every > 0)  /* poison freed objects so that uses after free show up */
++          memset((char*)p, 0x5a, size);
+         if (((((char*)q) + q->size) == (char*)p) && (q != h->free_list)) {
+           /* merge q with p */
+           if (r && r->size && ((((char*)p)+size) == (char*)r)) {
+@@ -709,6 +729,7 @@
+   struct timeval start, end;
+   gettimeofday(&start, NULL);
+ #endif
++  xrate_gc_stress(ctx);
+   size = sexp_heap_align(size) + SEXP_GC_PAD;
+ #if SEXP_USE_TRACK_ALLOC_SIZES
+   size_bucket = (size - SEXP_GC_PAD) / sexp_heap_align(1) - 1;

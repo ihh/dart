@@ -1,0 +1,39 @@
+Root the child context in generate_lambda.
+
+generate_lambda() creates a child context (ctx2) for compiling a lambda body
+and then allocates before ctx2 is reachable from any GC root. If a collection
+happens at that moment, ctx2 is freed while still in use, which corrupts the
+compiler's state. Found by running xrate with a collection forced on every
+allocation (see tools/chibi-gc-stress.patch); the same code is present in
+upstream master as of 2026.
+
+--- a/vm.c
++++ b/vm.c
+@@ -664,7 +664,7 @@
+ static void generate_lambda (sexp ctx, sexp name, sexp loc, sexp lam, sexp lambda) {
+   sexp ctx2, fv, ls, flags, len, ref, prev_lambda, prev_fv;
+   sexp_sint_t k;
+-  sexp_gc_var2(tmp, bc);
++  sexp_gc_var3(tmp, bc, ctx2_root);
+   if (sexp_exceptionp(sexp_context_exception(ctx)))
+     return;
+   prev_lambda = sexp_context_lambda(ctx);
+@@ -676,7 +676,8 @@
+     return;
+   }
+   sexp_context_lambda(ctx2) = lambda;
+-  sexp_gc_preserve2(ctx, tmp, bc);
++  sexp_gc_preserve3(ctx, tmp, bc, ctx2_root);
++  ctx2_root = ctx2;
+ #if SEXP_USE_FULL_SOURCE_INFO
+   tmp = sexp_cons(ctx, SEXP_NEG_ONE, sexp_lambda_source(lambda));
+   tmp = sexp_cons(ctx, tmp, SEXP_NULL);
+@@ -755,7 +756,7 @@
+     bytecode_preserve(ctx, bc);
+   }
+   }
+-  sexp_gc_release2(ctx);
++  sexp_gc_release3(ctx);
+ }
+ 
+ void sexp_generate (sexp ctx, sexp name, sexp loc, sexp lam, sexp x) {

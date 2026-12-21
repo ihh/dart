@@ -4,14 +4,9 @@
 #include "util/sexpr.h"
 #include <map>
 
-#if defined(GUILE_INCLUDED) && GUILE_INCLUDED
-#include <libguile.h>
-#endif /* GUILE_INCLUDED */
-
-#include "util/guile-defs.h"
 #include "util/sexpr-keywords.h"
 
-#define DART_SCHEME_SUBDIR "scheme"
+class Scheme_interpreter;
 
 // singleton shorthand map
 struct SExpr_macro_aliases
@@ -66,37 +61,33 @@ struct SExpr_list_operations : SExpr_visitor
   void visit (SExpr& sexpr);
 };
 
-// SExpr Scheme macros using Guile
+// Evaluates the Scheme blocks in an SExpr tree:
+//  (&scheme EXPR...)          is replaced by the values of the expressions
+//  (&scheme-discard EXPR...)  is evaluated for its side effects, then removed
+// using the process-wide embedded Scheme interpreter (Scheme_interpreter::shared()).
 class SExpr_Scheme_evaluator
 {
-protected:
-  // data
-  void* (*register_functions)(void *);  // pointer to function that registers functions
-  void* data;  // data that will be passed to *register_functions
-  static bool initialized;
 public:
-  // constructor - sets register_functions and data to dummy values (override in subclasses)
-  SExpr_Scheme_evaluator();
-  // initialize() - initializes Guile
-  // you must call this method before expand_Scheme_expressions.
-  // calling it more than once will have no effect.
+  virtual ~SExpr_Scheme_evaluator() { }
+  // Prepares the interpreter, defining any extra functions this evaluator
+  // provides. Must be called before expand_Scheme_expressions.
   void initialize();
-  // mark_guile_initialized() - call this if you are intializing guile elsewhere and don't want to do it here
-  static void mark_guile_initialized();
-  // method to expand all eval/exec blocks in an SExpr tree
-  // will throw an exception if an eval/exec block is encountered & program was compiled without Guile
+  // True if the tree contains any eval/exec blocks.
+  static bool contains_Scheme_expressions (const SExpr& sexpr, const char* eval_keyword = SEXPR_EVAL, const char* eval_discard_keyword = SEXPR_EXEC);
+  // Expand all eval/exec blocks in an SExpr tree.
   void expand_Scheme_expressions (SExpr& sexpr, const char* eval_keyword = SEXPR_EVAL, const char* eval_discard_keyword = SEXPR_EXEC) const;
-  // helper methods to evaluate an SExpr as a Scheme expression using guile
-#if defined(GUILE_INCLUDED) && GUILE_INCLUDED
-  static SCM evaluate_SCM (SExpr& sexpr);  // evaluates sexpr; returns a guile SCM object
-#endif /* GUILE_INCLUDED */
-  static SExpr evaluate_sexpr (SExpr& sexpr);  // evaluates sexpr; returns result as an SExpr
-  static SExpr evaluate_values (SExpr& sexpr);  // evaluates all children of sexpr, except for the first child; returns the list of results as an SExpr
+  // Evaluate sexpr as a Scheme expression; return the result as an SExpr.
+  static SExpr evaluate_sexpr (SExpr& sexpr);
+  // Evaluate all children of sexpr except the first; return the list of
+  // results, omitting unspecified values (such as the value of a define).
+  static SExpr evaluate_values (SExpr& sexpr);
+
+protected:
+  // Override to define extra Scheme functions and variables. Called by initialize().
+  virtual void register_functions (Scheme_interpreter& scheme) { }
+
+private:
+  bool initialized = false;
 };
-
-// function to initialise guile Scheme environment for dart.
-// Adds $DARTDIR/scheme to search path
-void* init_scheme_environment (void*);
-
 
 #endif /* SEXPR_VISITOR_INCLUDED */

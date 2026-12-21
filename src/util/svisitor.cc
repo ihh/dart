@@ -3,7 +3,7 @@
 #include "util/svisitor.h"
 #include "util/logfile.h"
 #include "util/vector_output.h"
-#include "util/unixenv.h"
+#include "util/scheme.h"
 
 SExpr_macro_aliases::SExpr_macro_aliases()
 {
@@ -77,7 +77,7 @@ void SExpr_visitor::log_visit (SExpr& sexpr)
 void SExpr_file_operations::visit (SExpr& parent_sexpr)
 {
   // prepare list of include statement nodes to erase
-  list<SExprIter> erase_pos;
+  list<SExpr::SExprIter> erase_pos;
 
   // follow includes
   for_iterator (SExprIter, child_iter, parent_sexpr.child.begin(), parent_sexpr.child.end())
@@ -122,7 +122,7 @@ void SExpr_file_operations::visit (SExpr& parent_sexpr)
     }
 
   // erase the include statements
-  for_contents (list<SExprIter>, erase_pos, erase_iter)
+  for_contents (list<SExpr::SExprIter>, erase_pos, erase_iter)
     parent_sexpr.child.erase (*erase_iter);
 }
 
@@ -407,53 +407,36 @@ void SExpr_list_operations::visit (SExpr& parent_sexpr)
     }
 }
 
-// function to pass to scm_with_guile
-void*
-init_scheme_environment (void* data)
-{
-#if defined(GUILE_INCLUDED) && GUILE_INCLUDED
-  sstring inc_path;
-  inc_path << Dart_Unix::get_DARTDIR() << "/" DART_SCHEME_SUBDIR;
-  scm_append_x (scm_list_2 (scm_variable_ref (scm_c_lookup ("%load-path")),
-			    //  scm_append_x (scm_list_2 (scm_from_locale_symbol ("%load-path"),
-			    scm_list_1 (scm_from_locale_string (inc_path.c_str()))));
-
-    //  scm_c_define ("%load-path", scm_cons (scm_from_locale_string (inc_path.c_str()),
-    //					scm_c_lookup ("%load-path")));
-#endif /* GUILE_INCLUDED */
-  return NULL;
-}
-
 // SExpr_Scheme_evaluator
-bool SExpr_Scheme_evaluator::initialized = false;
-SExpr_Scheme_evaluator::SExpr_Scheme_evaluator()
-  : register_functions (&init_scheme_environment),
-    data ((void*) 0)
-{ }
 
 void SExpr_Scheme_evaluator::initialize()
 {
-#if defined(GUILE_INCLUDED) && GUILE_INCLUDED
   if (!initialized)
-    scm_with_guile (register_functions, data);
-#endif /* GUILE_INCLUDED */
-  initialized = true;
+    {
+      register_functions (Scheme_interpreter::shared());
+      initialized = true;
+    }
 }
 
-void SExpr_Scheme_evaluator::mark_guile_initialized()
+bool SExpr_Scheme_evaluator::contains_Scheme_expressions (const SExpr& sexpr, const char* eval_keyword, const char* eval_discard_keyword)
 {
-  if (initialized)
-    THROWEXPR("In SExpr_Scheme_evaluator::mark_guile_initialized(): guile already initialized");
-  initialized = true;
+  if (!sexpr.is_list() || sexpr.child.empty())
+    return false;
+  const SExpr& first = sexpr.child.front();
+  if (first.is_atom() && (first.get_atom() == eval_keyword || first.get_atom() == eval_discard_keyword))
+    return true;
+  for_const_contents (list<SExpr>, sexpr.child, c)
+    if (contains_Scheme_expressions (*c, eval_keyword, eval_discard_keyword))
+      return true;
+  return false;
 }
 
 void SExpr_Scheme_evaluator::expand_Scheme_expressions (SExpr& sexpr, const char* eval_keyword, const char* eval_discard_keyword) const
 {
   if (!initialized)
-    THROWEXPR ("SExpr_Scheme_evaluator::expand_Scheme_expressions: guile not initialized");
+    THROWEXPR ("SExpr_Scheme_evaluator::expand_Scheme_expressions: evaluator not initialized");
 
-  typedef SExpr::SExprIter SExprIter;
-  list<SExprIter> erase_pos;
+  list<SExpr::SExprIter> erase_pos;
   for_contents (list<SExpr>, sexpr.child, c)
     {
       bool is_scheme = false;
@@ -462,52 +445,37 @@ void SExpr_Scheme_evaluator::expand_Scheme_expressions (SExpr& sexpr, const char
 	  const SExpr_atom& op ((*c)[0].get_atom());
 	  if (op == eval_keyword)
 	    {
-	      // evaluate &scheme arguments as Scheme expression, splice results into sexpr.child before c
-	      SExpr result = evaluate_values(*c);
+	      // evaluate (&scheme ...) arguments as Scheme expressions; splice the results into sexpr before c
+	      SExpr result = evaluate_values (*c);
 	      if (result.is_atom())
-		c->child.insert (c, result);
+		sexpr.child.insert (c, result);
 	      else
-		c->child.insert (c, result.child.begin(), result.child.end());
+		sexpr.child.insert (c, result.child.begin(), result.child.end());
 	      is_scheme = true;
 	    }
 	  else if (op == eval_discard_keyword)
 	    {
-	      // evaluate &exec arguments as Scheme expressions, discard results
-	      evaluate_values(*c);
+	      // evaluate (&scheme-discard ...) arguments as Scheme expressions, discard results
+	      evaluate_values (*c);
 	      is_scheme = true;
 	    }
 	}
       if (is_scheme)
 	erase_pos.push_back (c);  // mark block for deletion
       else
-	expand_Scheme_expressions (*c);  // recursively descend
+	expand_Scheme_expressions (*c, eval_keyword, eval_discard_keyword);  // recursively descend
     }
 
-  // erase the SExpr's marked for deletion
-  for_contents (list<SExprIter>, erase_pos, erase_iter)
+  // erase the Scheme blocks
+  for_contents (list<SExpr::SExprIter>, erase_pos, erase_iter)
     sexpr.child.erase (*erase_iter);
 }
 
-#if defined(GUILE_INCLUDED) && GUILE_INCLUDED
-SCM SExpr_Scheme_evaluator::evaluate_SCM (SExpr& sexpr)
-{
-  const sstring sexpr_string = sexpr.to_parenthesized_string();
-  // evaluate; convert to C string
-  CTAG(3,GUILE) << "Evaluating Scheme expression: " << sexpr_string << '\n';
-  SCM result_scm = scm_c_eval_string (sexpr_string.c_str());
-  return result_scm;
-}
-#endif /* GUILE_INCLUDED */
-
 SExpr SExpr_Scheme_evaluator::evaluate_sexpr (SExpr& sexpr)
 {
-#if defined(GUILE_INCLUDED) && GUILE_INCLUDED
-  SCM result_scm = evaluate_SCM (sexpr);
-  return scm_to_sexpr (result_scm);
-#else
-  THROWEXPR ("Tried to evaluate a Scheme expression, but program was not compiled with Guile support");
-  return SExpr();
-#endif /* GUILE_INCLUDED */
+  Scheme_interpreter& scheme = Scheme_interpreter::shared();
+  Scheme_root result (scheme.context(), scheme.eval (sexpr));
+  return scheme.to_sexpr (result);
 }
 
 SExpr SExpr_Scheme_evaluator::evaluate_values (SExpr& sexpr)
@@ -516,29 +484,24 @@ SExpr SExpr_Scheme_evaluator::evaluate_values (SExpr& sexpr)
     THROWEXPR("SExpr_Scheme_evaluator::evaluate_values called on an atom");
   if (sexpr.is_empty_list())
     THROWEXPR("SExpr_Scheme_evaluator::evaluate_values called on an empty list");
-#if defined(GUILE_INCLUDED) && GUILE_INCLUDED
+
+  Scheme_interpreter& scheme = Scheme_interpreter::shared();
   sstring result_string;
   // iterate over all but the first child
   SExpr::SExprIter iter = sexpr.child.begin();
   for (++iter; iter != sexpr.child.end(); ++iter)
     {
-      SCM result_scm = evaluate_SCM (*iter);
-      SCM result_scm_string = scm_object_to_string (result_scm, scm_variable_ref (scm_c_lookup("write")));
-      const char* result_c_string = scm_to_locale_string (result_scm_string);  // should really do this via the functions defined in util/guile-defs.h
-      CTAG(3,GUILE) << "Result of Scheme evaluation: " << result_c_string << '\n';
-      // catch SCM_UNSPECIFIED
-      if (result_scm == SCM_UNSPECIFIED)
-	CTAG(3,GUILE) << "Discarding unspecified return value from Scheme evaluation\n";
+      Scheme_root result (scheme.context(), scheme.eval (*iter));
+      if (result.value == SEXP_VOID || result.value == SEXP_UNDEF)
+	CTAG(3,SCHEME) << "Discarding unspecified return value from Scheme evaluation\n";
       else
-	result_string << result_c_string << ' ';
+	{
+	  const std::string text = scheme.write_datum (result);
+	  CTAG(3,SCHEME) << "Result of Scheme evaluation: " << text << '\n';
+	  result_string << text << ' ';
+	}
     }
   // convert to SExpr, and return
   const SExpr result_sexpr (result_string.begin(), result_string.end());
   return result_sexpr;
-#else /* GUILE_INCLUDED */
-  THROWEXPR("This program was not compiled with the GNU Guile library, so " << SEXPR_EVAL << " and " << SEXPR_EXEC << " are not available.\n"
-	    << "Recompile with Guile enabled to access these Scheme functions.");
-  return SExpr();
-#endif /* GUILE_INCLUDED */
 }
-

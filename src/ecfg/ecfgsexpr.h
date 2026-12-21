@@ -6,7 +6,6 @@
 #include "ecfg/ecfg.h"
 #include "ecfg/ecfgdp.h"
 #include "ecfg/ecfgkeywords.h"
-#include "ecfg/guile-ecfg.h"
 
 // class to build an ECFG (ECFG_scores) from an S-expression (SExpr)
 struct ECFG_builder : ECFG_enum, PFunc_builder
