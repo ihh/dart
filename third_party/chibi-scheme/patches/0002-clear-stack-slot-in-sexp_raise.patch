@@ -1,0 +1,23 @@
+Clear the stack slot that sexp_raise marks as live before allocating.
+
+The VM's sexp_raise macro sets the context's stack top to top+1, so that
+the garbage collector marks stack[top], and then allocates the error's
+irritant list and exception object. But stack[top] still holds whatever an
+earlier computation left there, which can be an object that has since been
+freed; a collection during the allocation then follows a dangling pointer.
+Clearing the slot first fixes it. Found by running xrate with a collection
+forced on every allocation (see tools/chibi-gc-stress.patch), on
+(car 5); the same code is present in upstream master as of 2026.
+
+--- a/vm.c
++++ b/vm.c
+@@ -937,7 +937,8 @@
+ #define _WORD2 ((sexp*)ip)[2]
+ 
+ #define sexp_raise(msg, args)                                       \
+-  do {sexp_context_top(ctx) = top+1;                                \
++  do {stack[top] = SEXP_VOID;                                       \
++      sexp_context_top(ctx) = top+1;                                \
+       stack[top] = args;                                            \
+       stack[top] = sexp_user_exception(ctx, self, msg, stack[top]); \
+       top++;                                                        \

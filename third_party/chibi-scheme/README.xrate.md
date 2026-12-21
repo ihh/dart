@@ -31,6 +31,7 @@ bug that also exists upstream.
 | Patch | Fix |
 | --- | --- |
 | `0001-root-child-context-in-generate_lambda.patch` | A garbage-collection race in the bytecode compiler that could crash the interpreter |
+| `0002-clear-stack-slot-in-sexp_raise.patch` | A stale VM stack slot that the garbage collector could follow when a primitive such as `car` raised an error |
 
 ## Updating
 
