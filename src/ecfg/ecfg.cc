@@ -827,15 +827,20 @@ void ECFG_scores::make_wiggle (ostream& wig_stream,
 {
   for_const_contents (list<ECFG_wiggle_track>, wiggle, wig)
     {
+      // the component weights do not depend on the subsequence, so evaluate them once
+      vector<double> component_weight;
+      for_const_contents (ECFG_wiggle_track::Component_weight_map, wig->component_weight, cw)
+	component_weight.push_back (Score2Prob (cw->second.eval_sc (pscores)));
+
       vector<double> wig_score (env.seqlen, 0.);
       for_const_contents (vector<Subseq_coords>, env.subseq, ss)
 	{
+	  vector<double>::const_iterator weight_iter = component_weight.begin();
 	  for_const_contents (ECFG_wiggle_track::Component_weight_map, wig->component_weight, cw)
 	    {
 	      const int nonterm_index = cw->first.first;
 	      const int emit_pos = cw->first.second;
-	      const PFunc weight_pfunc = cw->second;
-	      const double weight = Score2Prob (weight_pfunc.eval_sc (pscores));
+	      const double weight = *weight_iter++;
 	      const ECFG_state_info& info = state_info[nonterm_index];
 	      if (ss->len >= info.emit_size())
 		{
