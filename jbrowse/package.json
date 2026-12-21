@@ -2,7 +2,7 @@
   "name": "xrate-jbrowse",
   "private": true,
   "description": "JBrowse 2 plugins for xrate phylo-grammar analyses and RNA secondary structure",
-  "license": "GPL-2.0-only",
+  "license": "(GPL-2.0-only OR Apache-2.0)",
   "scripts": {
     "build": "pnpm -r build",
     "test": "pnpm -r test",

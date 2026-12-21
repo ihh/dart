@@ -227,3 +227,7 @@ colors described above) without errors, and, given a directory
 | `src/basePairs.ts` | reading pairs, BEDPE and dot plots; resolutions; binning |
 | `src/trackConfig.ts` | the probability color, and track configurations |
 | `src/BasePairProbabilityAdapter/` | the adapter and its settings |
+
+## License
+
+Apache License 2.0, like JBrowse: see [LICENSE](LICENSE).

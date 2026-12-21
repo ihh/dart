@@ -2,7 +2,7 @@
   "name": "jbrowse-plugin-rna-dotplot",
   "version": "0.1.0",
   "description": "JBrowse 2 plugin that shows RNA base-pair probabilities as a Hi-C-style triangle (a rotated RNA dot plot)",
-  "license": "GPL-2.0-only",
+  "license": "Apache-2.0",
   "keywords": [
     "jbrowse",
     "jbrowse2",

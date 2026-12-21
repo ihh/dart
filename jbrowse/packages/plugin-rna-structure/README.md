@@ -216,4 +216,4 @@ and finds Playwright through `NODE_PATH` if it is not installed here.
 
 ## License
 
-GPL-2.0-only, like the rest of DART.
+Apache License 2.0, like JBrowse: see [LICENSE](LICENSE).

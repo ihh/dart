@@ -2,7 +2,7 @@
 //   src/xrate/   xrate-runner.js and xrate-client.js, bundled into the plugin
 //   dist/xrate/  the files loaded at run time: the worker script, the
 //                runner it imports, and xrate-web.mjs/.wasm (built by
-//                'make wasm' in the repository root)
+//                'make wasm' in the repository root), and the licenses
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -17,6 +17,11 @@ const copies = [
   ['web/xrate-worker.js', 'dist/xrate/xrate-worker.js'],
   ['bin/xrate-web.mjs', 'dist/xrate/xrate-web.mjs'],
   ['bin/xrate-web.wasm', 'dist/xrate/xrate-web.wasm'],
+  // xrate's licenses, and chibi-scheme's, which is built into the wasm
+  ['LICENSE', 'dist/xrate/LICENSE'],
+  ['LICENSE-GPL-2.0', 'dist/xrate/LICENSE-GPL-2.0'],
+  ['LICENSE-APACHE-2.0', 'dist/xrate/LICENSE-APACHE-2.0'],
+  ['third_party/chibi-scheme/COPYING', 'dist/xrate/LICENSE-chibi-scheme'],
 ]
 for (const [from, to] of copies) {
   const source = path.join(repo, from)

@@ -2,7 +2,7 @@
   "name": "jbrowse-plugin-rna-structure",
   "version": "0.1.0",
   "description": "JBrowse 2 plugin that draws RNA secondary structures of features",
-  "license": "GPL-2.0-only",
+  "license": "Apache-2.0",
   "keywords": [
     "jbrowse",
     "jbrowse2",

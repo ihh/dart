@@ -120,9 +120,16 @@ If you use xrate, please cite:
 
 ## License
 
-xrate is distributed under the GNU General Public License, version 2: see
-[LICENSE](LICENSE). It includes code from other projects, under their own
-licenses: chibi-scheme (BSD license, `third_party/chibi-scheme/COPYING`),
-the Newmat matrix library by R. B. Davies (`src/newmat`), randlib
-(`src/randlib`) and Henry Spencer's regular-expression library
-(`src/util/Regexp.*`).
+xrate is dual-licensed: you may use it under the GNU General Public License,
+version 2 ([LICENSE-GPL-2.0](LICENSE-GPL-2.0)), or the Apache License,
+version 2.0 ([LICENSE-APACHE-2.0](LICENSE-APACHE-2.0)), at your option
+(`GPL-2.0-only OR Apache-2.0`). It includes code from other projects, under
+their own (permissive) licenses: chibi-scheme (BSD license,
+`third_party/chibi-scheme/COPYING`), the Newmat matrix library by R. B.
+Davies (`src/newmat`), randlib (`src/randlib`) and Henry Spencer's
+regular-expression library (`src/util/Regexp.*`). Two optional tools are
+under their authors' licenses only: the Python XGram package
+(`python/XGram`, GPL version 2 or later) and `perl/Newick.pm` (Perl's
+terms). [LICENSE](LICENSE) has the details. The JBrowse RNA visualization
+plugins (`jbrowse/packages/plugin-rna-*`) are under the Apache License 2.0
+alone, like JBrowse itself.

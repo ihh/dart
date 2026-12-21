@@ -226,3 +226,7 @@ To use the plugin in a JBrowse configuration:
 ```
 
 (with `dist/chunks/` served next to it).
+
+## License
+
+Apache License 2.0, like JBrowse: see [LICENSE](LICENSE).

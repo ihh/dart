@@ -2,7 +2,7 @@
   "name": "jbrowse-plugin-rna-arcs",
   "version": "0.1.0",
   "description": "JBrowse 2 plugin that draws RNA base pairs as arcs over the genome",
-  "license": "GPL-2.0-only",
+  "license": "Apache-2.0",
   "keywords": [
     "jbrowse",
     "jbrowse2",

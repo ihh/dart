@@ -2,7 +2,7 @@
   "name": "jbrowse-plugin-xrate",
   "version": "0.1.0",
   "description": "JBrowse 2 plugin that runs xrate phylo-grammars (compiled to WebAssembly) on multiple alignments",
-  "license": "GPL-2.0-only",
+  "license": "(GPL-2.0-only OR Apache-2.0)",
   "keywords": [
     "jbrowse",
     "jbrowse2",

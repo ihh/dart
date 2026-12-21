@@ -166,3 +166,7 @@ The plugin's build setup follows
 [jbrowse-plugin-template](https://github.com/GMOD/jbrowse-plugin-template),
 changed to produce an ES module split into chunks, so that JBrowse loads
 only the plugin's registration code at start-up.
+
+## License
+
+Like xrate, which it bundles (as WebAssembly), `GPL-2.0-only OR Apache-2.0`, at your option: see the repository's [LICENSE](../../../LICENSE). The bundled xrate includes chibi-scheme (BSD license) and other permissively licensed code, listed there.
