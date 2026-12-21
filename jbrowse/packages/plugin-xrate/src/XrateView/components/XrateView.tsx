@@ -18,7 +18,7 @@ import {
 } from '@mui/material'
 import { observer } from 'mobx-react'
 
-import { parseRowName, parseStockholm } from '../../annotations'
+import { parseRowName, parseStockholm } from '../../core/annotations'
 import { splitArgs } from '../../args'
 import { XrateClient } from '../../xrate/xrate-client.js'
 import { xrateBaseUrl } from '../../xrateBase'

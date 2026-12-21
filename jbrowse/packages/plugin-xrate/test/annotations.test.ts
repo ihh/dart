@@ -10,7 +10,7 @@ import {
   parseStockholm,
   parseWiggle,
   wiggleFeatures,
-} from '../src/annotations'
+} from '../src/core/annotations'
 
 describe('parseStockholm', () => {
   it('joins wrapped blocks and reads #=GC and #=GF lines', () => {

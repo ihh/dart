@@ -13,7 +13,7 @@ import {
   parseStockholm,
   parseWiggle,
   wiggleFeatures,
-} from './annotations'
+} from './core/annotations'
 import { xrateBaseUrl } from './xrateBase'
 
 export interface XrateResult {

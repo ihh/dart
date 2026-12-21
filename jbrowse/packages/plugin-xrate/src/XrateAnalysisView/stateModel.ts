@@ -1,0 +1,88 @@
+import { ElementId } from '@jbrowse/core/util/types/mst'
+import { types } from '@jbrowse/mobx-state-tree'
+
+import type { AnalysisResult } from '../core/results'
+import type { MenuItem } from '@jbrowse/core/ui'
+
+// A view that runs one of the built-in analyses (src/analyses/). The inputs
+// and the ids of the tracks it added are saved with the session; the
+// results themselves live in those tracks' configurations.
+const stateModel = types
+  .model('XrateAnalysisView', {
+    id: ElementId,
+    type: types.literal('XrateAnalysisView'),
+    analysisId: types.string,
+    displayName: types.optional(types.string, ''),
+    alignment: types.optional(types.string, ''),
+    referenceRow: types.optional(types.string, ''),
+    refName: types.optional(types.string, ''),
+    start: types.optional(types.number, 1),
+    reverse: types.optional(types.boolean, false),
+    assemblyName: types.optional(types.string, ''),
+    params: types.optional(types.frozen<Record<string, number | boolean | string>>(), {}),
+    trackIds: types.array(types.string),
+  })
+  .volatile(() => ({
+    width: 800,
+    running: false,
+    done: 0,
+    total: 0,
+    log: [] as string[],
+    result: undefined as AnalysisResult | undefined,
+    error: '',
+  }))
+  .actions((self) => ({
+    setWidth(width: number) {
+      self.width = width
+    },
+    setDisplayName(name: string) {
+      self.displayName = name
+    },
+    setAlignment(text: string) {
+      self.alignment = text
+    },
+    setReference(reference: { row?: string; refName?: string; start?: number; reverse?: boolean }) {
+      if (reference.row !== undefined) self.referenceRow = reference.row
+      if (reference.refName !== undefined) self.refName = reference.refName
+      if (reference.start !== undefined) self.start = reference.start
+      if (reference.reverse !== undefined) self.reverse = reference.reverse
+    },
+    setAssemblyName(name: string) {
+      self.assemblyName = name
+    },
+    setParam(key: string, value: number | boolean | string) {
+      self.params = { ...self.params, [key]: value }
+    },
+    startRun() {
+      self.running = true
+      self.done = 0
+      self.total = 0
+      self.log = []
+      self.result = undefined
+      self.error = ''
+    },
+    setProgress(done: number, total: number) {
+      self.done = done
+      self.total = total
+    },
+    appendLog(line: string) {
+      // keep the most recent lines: xrate can be chatty
+      self.log = [...self.log.slice(-999), line]
+    },
+    finishRun(result: AnalysisResult, trackIds: string[]) {
+      self.running = false
+      self.result = result
+      self.trackIds.push(...trackIds)
+    },
+    failRun(message: string) {
+      self.running = false
+      self.error = message
+    },
+  }))
+  .views(() => ({
+    menuItems(): MenuItem[] {
+      return []
+    },
+  }))
+
+export default stateModel

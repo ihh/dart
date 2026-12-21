@@ -1,0 +1,155 @@
+// The built-in analyses, run on real alignments with the WebAssembly build of
+// xrate (bin/xrate-web.wasm, from 'make wasm'), as the plugin runs them.
+import fs from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import { describe, expect, it } from 'vitest'
+
+import { findAnalysis } from '../src/analyses'
+import { parseAlignment, toStockholm } from '../src/core/alignment'
+import { parseRowName } from '../src/core/annotations'
+import { runAnalysis } from '../src/core/analysis'
+import { rowPairs } from '../src/core/structure'
+import { XrateRunner } from '../src/xrate/xrate-runner.js'
+
+import type { Reference } from '../src/core/alignment'
+import type { Executor } from '../src/core/run'
+import type { AnalysisResult, ResultTrack } from '../src/core/results'
+
+const repo = path.resolve(__dirname, '../../../..')
+const read = (file: string) => fs.readFileSync(path.join(repo, file), 'utf8')
+const runner = new XrateRunner({
+  moduleUrl: pathToFileURL(path.join(repo, 'bin/xrate-web.mjs')).href,
+  wasmBinary: fs.readFileSync(path.join(repo, 'bin/xrate-web.wasm')),
+})
+const jobs: string[][] = []
+const run: Executor = (job) => {
+  jobs.push(job.args)
+  return runner.run(job)
+}
+
+function referenceFor(alignment: ReturnType<typeof parseAlignment>): Reference {
+  const row = alignment.names[0]!
+  return { row, ...parseRowName(row)! }
+}
+
+function track(result: AnalysisResult, id: string): ResultTrack {
+  const found = result.tracks.find((t) => t.id === id)
+  if (!found) throw new Error(`no track ${id}`)
+  return found
+}
+
+describe('RNA secondary structure (Pfold)', async () => {
+  const analysis = await findAnalysis('rna-structure').load()
+  const purine = parseAlignment(read('data/xrate/Purine.stock'))
+  const reference = referenceFor(purine)
+
+  it('predicts the structure the native program predicts', async () => {
+    jobs.length = 0
+    const result = await runAnalysis(analysis, { alignment: purine, reference }, {}, { run })
+    // one job: the alignment has a tree and fits in one window
+    expect(jobs).toHaveLength(1)
+    expect(jobs[0]).toEqual(['-g', 'pfold.eg', '-l', '200', '-pp', '-mpp', '0.05', '-wig', 'annotation.wig', 'alignment.stk'])
+    const native = await runner.run({
+      args: ['-g', 'pfold.eg', 'alignment.stk'],
+      files: { 'pfold.eg': read('grammars/pfold.eg'), 'alignment.stk': toStockholm(purine) },
+    })
+    const nativeRow = /#=GC PFOLD\s+(\S+)/.exec(native.stdout)![1]!
+    const arcs = track(result, 'pairs')
+    if (arcs.kind !== 'basePairs') throw new Error('expected base pairs')
+    expect(arcs.pairs.length).toBe(rowPairs(nativeRow).length)
+    expect(arcs.pairs.length).toBeGreaterThanOrEqual(15)
+    // the reference row is X83878.1/168-267
+    expect(arcs.refName).toBe('X83878.1')
+    for (const [i, j, p] of arcs.pairs) {
+      expect(i).toBeLessThan(j)
+      expect(i).toBeGreaterThanOrEqual(167)
+      expect(j).toBeLessThan(267)
+      expect(p).toBeGreaterThan(0)
+      expect(p).toBeLessThanOrEqual(1)
+    }
+    // most of the predicted pairs are confident
+    expect(arcs.pairs.filter(([, , p]) => p! > 0.5).length).toBeGreaterThan(arcs.pairs.length / 2)
+  })
+
+  it('gives base-pair probabilities, pairing probabilities and structured regions', async () => {
+    const result = await runAnalysis(analysis, { alignment: purine, reference }, {}, { run })
+    const probabilities = track(result, 'pair-probabilities')
+    if (probabilities.kind !== 'basePairs') throw new Error('expected base pairs')
+    expect(probabilities.show).toBe('probabilities')
+    expect(probabilities.pairs.every(([, , p]) => p! >= 0.05 && p! <= 1)).toBe(true)
+    const paired = track(result, 'paired')
+    if (paired.kind !== 'values') throw new Error('expected values')
+    expect(paired.values.every((v) => v === null || (v >= 0 && v <= 1))).toBe(true)
+    const structures = track(result, 'structures')
+    if (structures.kind !== 'features') throw new Error('expected features')
+    expect(structures.features.length).toBeGreaterThanOrEqual(1)
+    const [region] = structures.features
+    expect(region!.structure).toMatch(/^[.()]+$/)
+    expect((region!.structure as string).length).toBe((region!.sequence as string).length)
+    expect(region!.strand).toBe(1)
+    expect(result.files['alignment.stk']).toMatch(/^# STOCKHOLM/)
+    expect(result.commands[0]!.command).toMatch(/^xrate -g pfold.eg -l 200 -pp/)
+  })
+
+  it('analyses the reverse complement on request', async () => {
+    const result = await runAnalysis(analysis, { alignment: purine, reference }, { strand: 'reverse' }, { run })
+    const structures = track(result, 'structures')
+    if (structures.kind !== 'features') throw new Error('expected features')
+    // the reverse complement of a riboswitch has no conserved structure to
+    // speak of, but whatever is found is on the other strand
+    for (const feature of structures.features) expect(feature.strand).toBe(-1)
+  })
+
+  it('estimates a tree when the alignment has none', async () => {
+    jobs.length = 0
+    const noTree = { ...purine, tree: undefined }
+    const result = await runAnalysis(analysis, { alignment: noTree, reference }, {}, { run })
+    expect(jobs).toHaveLength(2)
+    expect(jobs[0]).toEqual(['-g', 'jukescantor.eg', '-nj', '-obl', '-noa', 'alignment.stk'])
+    expect(result.files['alignment.stk']).toMatch(/#=GF NH/)
+  })
+
+  it('agrees, in windows, with a run on the whole alignment', async () => {
+    const lysine = parseAlignment(read('data/xrate/Lysine.stock'))
+    const lysineReference = referenceFor(lysine)
+    const whole = await runAnalysis(analysis, { alignment: lysine, reference: lysineReference }, { maxSpan: 60 }, { run })
+    jobs.length = 0
+    const windowed = await runAnalysis(analysis, { alignment: lysine, reference: lysineReference }, { maxSpan: 60, window: 100 }, { run })
+    expect(jobs.length).toBeGreaterThan(1)
+    const pairs = (result: AnalysisResult) => {
+      const t = track(result, 'pairs')
+      if (t.kind !== 'basePairs') throw new Error('expected base pairs')
+      return new Set(t.pairs.map(([i, j]) => `${i}:${j}`))
+    }
+    const a = pairs(whole)
+    const b = pairs(windowed)
+    const shared = [...a].filter((p) => b.has(p)).length
+    expect(a.size).toBeGreaterThan(10)
+    // windows see less context, so they need not agree exactly
+    expect(shared / Math.max(a.size, b.size)).toBeGreaterThan(0.7)
+  })
+})
+
+describe('RNA structure in coding regions (XDecoder)', async () => {
+  const analysis = await findAnalysis('xdecoder').load()
+  const purine = parseAlignment(read('data/xrate/Purine.stock'))
+  const reference = referenceFor(purine)
+
+  it('annotates structure, reading frame and rate class', async () => {
+    const result = await runAnalysis(analysis, { alignment: purine, reference }, { maxSpan: 60 }, { run })
+    const ids = result.tracks.map((t) => t.id)
+    expect(ids).toEqual(['pairs', 'pair-probabilities', 'structures', 'pairing', 'frame', 'rate'])
+    const frame = track(result, 'frame')
+    if (frame.kind !== 'features') throw new Error('expected features')
+    expect(frame.features.length).toBeGreaterThan(0)
+    for (const f of frame.features) expect(['frame 0', 'frame 1', 'frame 2']).toContain(f.name)
+    const rate = track(result, 'rate')
+    if (rate.kind !== 'values') throw new Error('expected values')
+    expect(rate.values.every((v) => v === null || [1, 2, 3, 4].includes(v))).toBe(true)
+    const pairing = track(result, 'pairing')
+    if (pairing.kind !== 'values') throw new Error('expected values')
+    expect(pairing.values.filter((v) => v !== null).length).toBeGreaterThan(90)
+  })
+})

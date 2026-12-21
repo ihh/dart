@@ -5,7 +5,7 @@ import { ObservableCreate } from '@jbrowse/core/util/rxjs'
 
 import { type XrateTrackSettings, runXrateHere, trackFeatures, xrateJob } from '../xrate'
 
-import type { GenomeFeature } from '../annotations'
+import type { GenomeFeature } from '../core/annotations'
 import type { BaseOptions } from '@jbrowse/core/data_adapters/BaseAdapter'
 import type { Feature } from '@jbrowse/core/util'
 import type { NoAssemblyRegion } from '@jbrowse/core/util/types'

@@ -1,7 +1,10 @@
 import Plugin from '@jbrowse/core/Plugin'
 import { isAbstractMenuManager } from '@jbrowse/core/util'
 
+import { ANALYSES } from './analyses'
 import XrateAdapterF from './XrateAdapter'
+import XrateAnalysisViewF from './XrateAnalysisView'
+import XrateValuesAdapterF from './XrateValuesAdapter'
 import XrateViewF from './XrateView'
 import { version } from './version'
 import './xrateBase'
@@ -10,26 +13,42 @@ import type PluginManager from '@jbrowse/core/PluginManager'
 import type { AbstractSessionModel } from '@jbrowse/core/util'
 
 // Runs xrate (phylogenetic grammars, compiled to WebAssembly) in JBrowse:
-//  - XrateView, an interactive panel (Add → xrate phylo-grammar analysis)
+//  - XrateAnalysisView, which runs one of the built-in analyses (Add →
+//    xrate analyses → ...) and adds its results as tracks
+//  - XrateView, an interactive panel for any grammar and options
 //  - XrateAdapter, which shows an xrate annotation of an alignment as a
 //    track on the reference genome
+//  - XrateValuesAdapter, which holds an analysis's per-position values
 export default class XratePlugin extends Plugin {
   name = 'XratePlugin'
   version = version
 
   install(pluginManager: PluginManager) {
     XrateAdapterF(pluginManager)
+    XrateValuesAdapterF(pluginManager)
     XrateViewF(pluginManager)
+    XrateAnalysisViewF(pluginManager)
   }
 
   configure(pluginManager: PluginManager) {
     // no menus in RPC workers, or in embedded views
     if (isAbstractMenuManager(pluginManager.rootModel)) {
       pluginManager.rootModel.appendToMenu('Add', {
-        label: 'xrate phylo-grammar analysis',
-        onClick: (session: AbstractSessionModel) => {
-          session.addView('XrateView', {})
-        },
+        label: 'xrate analyses',
+        subMenu: [
+          ...ANALYSES.map((analysis) => ({
+            label: analysis.name,
+            onClick: (session: AbstractSessionModel) => {
+              session.addView('XrateAnalysisView', { analysisId: analysis.id })
+            },
+          })),
+          {
+            label: 'Any grammar (xrate phylo-grammar analysis)',
+            onClick: (session: AbstractSessionModel) => {
+              session.addView('XrateView', {})
+            },
+          },
+        ],
       })
     }
   }

@@ -39,13 +39,19 @@ async function jbrowseWeb() {
 }
 
 // The demo genome: chrT holds the human sequence of tests/data/tree.stk at
-// positions 1001-1046, between stretches of pseudo-random sequence.
+// positions 1001-1046, and X83878.1 the purine riboswitch of the first row
+// of data/xrate/Purine.stock (X83878.1/168-267) at positions 168-267, both
+// between stretches of pseudo-random sequence.
+let seed = 7
+const random = (n) =>
+  Array.from({ length: n }, () => 'acgt'[(seed = (seed * 1103515245 + 12345) % 2147483648) % 4]).join('')
+const ungapped = (stockholm, row) => new RegExp(`^${row.replace(/[.]/g, '\\.')}\\s+(\\S+)`, 'm').exec(stockholm)[1].replace(/[-._]/g, '')
+
 function demoGenome() {
-  let seed = 7
-  const random = (n) =>
-    Array.from({ length: n }, () => 'acgt'[(seed = (seed * 1103515245 + 12345) % 2147483648) % 4]).join('')
-  const human = /^human\s+(\S+)/m.exec(read('tests/data/tree.stk'))[1].replace(/[-._]/g, '')
-  return random(1000) + human + random(1000)
+  return {
+    chrT: random(1000) + ungapped(read('tests/data/tree.stk'), 'human') + random(1000),
+    'X83878.1': random(167) + ungapped(read('data/xrate/Purine.stock'), 'X83878.1/168-267') + random(200),
+  }
 }
 
 function read(file) {
@@ -53,7 +59,7 @@ function read(file) {
 }
 
 function config(base) {
-  const sequence = demoGenome()
+  const sequences = demoGenome()
   const xrateTrack = (trackId, name, type, annotation) => ({
     type,
     trackId,
@@ -81,7 +87,7 @@ function config(base) {
           trackId: 'demo-sequence',
           adapter: {
             type: 'FromConfigSequenceAdapter',
-            features: [{ refName: 'chrT', uniqueId: 'chrT', start: 0, end: sequence.length, seq: sequence }],
+            features: Object.entries(sequences).map(([refName, seq]) => ({ refName, uniqueId: refName, start: 0, end: seq.length, seq })),
           },
         },
       },
@@ -189,8 +195,9 @@ async function test() {
     if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-tracks.png') })
 
     // The interactive view, from the Add menu
-    await page.getByRole('button', { name: 'Add' }).click()
-    await page.getByText('xrate phylo-grammar analysis').click()
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByText('xrate analyses').click()
+    await page.getByText('Any grammar (xrate phylo-grammar analysis)').click()
     const alignmentBox = page.locator('textarea[placeholder^="# STOCKHOLM"]')
     await alignmentBox.waitFor({ timeout: 30000 })
     check('the xrate view opens from the Add menu', true)
@@ -212,6 +219,34 @@ async function test() {
     check('no errors after adding the track', (await trackError.count()) === 0,
           (await trackError.allTextContents()).join(' | '))
     if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-view.png'), fullPage: true })
+
+    // A built-in analysis: RNA structure with Pfold, on the riboswitch
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByText('xrate analyses').click()
+    await page.getByText('RNA secondary structure (Pfold)').click()
+    const analysisBox = page.locator('textarea[placeholder^="# STOCKHOLM 1.0 … (with"]')
+    await analysisBox.waitFor({ timeout: 30000 })
+    check('an analysis view opens from the Add menu', true)
+    await analysisBox.fill(read('data/xrate/Purine.stock'))
+    await page.getByRole('button', { name: 'Run', exact: true }).click()
+    await page.getByText('Reproduce with the xrate program').waitFor({ timeout: 120000 })
+    const summaryRow = page.locator('tr', { hasText: 'Predicted base pairs' }).first()
+    const summaryRowText = await summaryRow.textContent({ timeout: 30000 }).catch((e) => String(e))
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-analysis-summary.png') })
+    check('the analysis runs and shows its summary', /Predicted base pairs\s*\d+/.test(summaryRowText), summaryRowText)
+    const location = page.locator('input[placeholder="Search for location"]').first()
+    await location.fill('X83878.1:150-290')
+    await location.press('Enter')
+    await page.waitForTimeout(6000)
+    for (const [id, display] of [['pairs', 'LinearArcDisplay'], ['structures', 'LinearBasicDisplay'], ['paired', 'LinearWiggleDisplay']]) {
+      const shown = page.locator(`[data-testid^="display-xrate-rna-structure-"][data-testid$="-${id}-${display}"]`)
+      check(`the analysis shows its "${id}" track in the genome view (${display})`, (await shown.count()) === 1)
+    }
+    check('no errors in the analysis tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
+    if (screenshots) {
+      await page.locator('[data-testid="view-container-demo-view"]').screenshot({ path: path.join(screenshots, 'jbrowse-analysis-tracks.png') })
+      await page.screenshot({ path: path.join(screenshots, 'jbrowse-analysis.png') })
+    }
     check('no uncaught errors in the page', errors.length === 0, errors.join(' | '))
   } catch (err) {
     check('end-to-end test ran', false, err.message.split('\n')[0])
