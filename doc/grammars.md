@@ -414,8 +414,13 @@ parameters, `xrate` trains them for that tree.
   instead of `regular_rate`. Annotates one row per branch, `#=GC
   NODE_rescaled` (e.g. `human_rescaled`), with `1` where that branch is
   rescaled; RNA alphabet. Without an alignment it loads, but has no branch
-  states. The probabilities of the transitions from `START` to the branch
-  states are wrong (see [below](#grammars-that-fail-to-load)).
+  states. The transitions out of `START` and out of each state (other than
+  to the end, which have probability 1, as usual for annotation) sum to 1
+  if every node of the tree is named. An earlier version gave the
+  transitions from `START` to the branch states probability 1 + 1/*B*
+  instead of 1/(1 + *B*), and could not end the alignment in the `REGULAR`
+  state. For per-branch posterior probabilities, training, and simulation,
+  use [analyses/lineage-acceleration.eg](#analysis-grammars).
   Reference: Siepel A, Pollard KS, Haussler D (2006), "New methods for
   detecting lineage-specific selection", RECOMB 2006 (DLESS).
 - [ancestral_gc.eg](../grammars/ancestral_gc.eg) — measures GC content along
@@ -639,7 +644,6 @@ These grammars load, but not as intended:
 |---|---|---|
 | [kosiol-holmes-goldman-2007/ecm-unrest.eg](../grammars/kosiol-holmes-goldman-2007/ecm-unrest.eg) | No `grammar` block: the chain (lines 10–3606) is at top level, and `xrate` silently ignores it. | Wrap the chain in `(grammar (name EmpiricalCodonModelUnrestricted) ...)` with the four `transform` rules of ecm-rest.eg (lines 17–24 there). |
 | [prot4.eg](../grammars/prot4.eg) | The second grammar, `nullprot` (from line 1568), scores −1.4e100 bits after `prot4` has annotated `State`. | Delete the second grammar, or remove its `annotate` clause. |
-| [rescaled_branch_phylohmm.eg](../grammars/rescaled_branch_phylohmm.eg) | Line 77: the probability of `START -> SCALE_NODE` is `(&+ 1 (&/ 1 &BRANCHES))`, i.e. 1 + 1/B for B branches (1.16667 for `tests/data/tree.stk`), while `START -> REGULAR` has 1/(B+1). | Write `(&/ 1 (&+ 1 &BRANCHES))`, as for the other transitions. |
 
 These grammars need an alignment, and fail without one: ancestral_gc.eg,
 ancestral_gc3.eg and ancestral_codon_bias.eg (tree macros), site_specific.eg

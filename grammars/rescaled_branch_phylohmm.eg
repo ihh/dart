@@ -1,8 +1,20 @@
 ;; Clone of DLESS-style phylo-HMM, to illustrate xrate macro functionality
-;; To see how the macros expand, type the following:
+;; To see how the macros expand, type the following (the tree macros need an
+;; alignment with a tree):
 
-;;  echo | xrate -g dart/grammars/rescaled_branch_phylohmm.eg -t expanded.eg
+;;  xrate -g grammars/rescaled_branch_phylohmm.eg -x expanded.eg -noa tests/data/tree.stk
 ;;  more expanded.eg
+
+;; There is a state for each named branch of the tree (each named node other
+;; than the root). The probabilities of the transitions out of START and out
+;; of each post-emission state X*, apart from the transitions to the end, sum
+;; to 1 if every node of the tree is named (as in trees estimated by xrate):
+;; &BRANCHES counts unnamed nodes too, which have no state. The transitions to
+;; the end have probability 1, as in most xrate annotation grammars, so the
+;; likelihood is that of the columns given the length of the alignment (and
+;; the START -> end rule gives an empty alignment likelihood 1). For a grammar
+;; that can also be used for simulation, see
+;; grammars/analyses/lineage-acceleration.eg.
 
 ;; Here's the grammar...
 (grammar
@@ -74,12 +86,12 @@
   (transform
    (from (START))
    (to ((&. SCALE_ NODE)))
-   (prob (&+ 1 (&/ 1 &BRANCHES))))
+   (prob (&div 1 (&sum 1 &BRANCHES))))
 
   (transform
    (from (REGULAR*))
    (to ((&. SCALE_ NODE)))
-   (prob leaveProb * (&/ 1 (&+ 1 &BRANCHES))))
+   (prob leaveProb / &BRANCHES))
 
   (transform
    (from ((&. SCALE_ NODE)))
@@ -96,7 +108,7 @@
   (transform
    (from ((&. SCALE_ NODE *)))
    (to (REGULAR))
-   (prob leaveProb * (&/ 1 (&+ 1 &BRANCHES))))
+   (prob leaveProb / &BRANCHES))
 
   ;; transitions
   (&foreach-branch
@@ -107,7 +119,7 @@
     (prob (&?
 	   (&= NODE DEST_NODE)
 	   (stayProb)
-	   (leaveProb * (&/ 1 (&+ 1 &BRANCHES)))
+	   (leaveProb / &BRANCHES)
 	   )
 	  ))
    )
@@ -118,7 +130,7 @@
  (transform
   (from (START))
   (to (REGULAR))
-  (prob (&/ 1 (&+ 1 &BRANCHES))))
+  (prob (&div 1 (&sum 1 &BRANCHES))))
 
  ;; Add a START->END transition, so empty alignments don't have zero likelihood
  (transform
@@ -135,6 +147,11 @@
   (from (REGULAR*))
   (to (REGULAR))
   (prob stayProb))
+
+ (transform
+  (from (REGULAR*))
+  (to ())
+  (prob 1))
 
  ) ;; end grammar DLESS_Doppelganger
 
