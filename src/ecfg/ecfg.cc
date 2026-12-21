@@ -825,38 +825,59 @@ void ECFG_scores::make_wiggle (ostream& wig_stream,
 			       const ECFG_posterior_probability_calculator& pp_calc,
 			       const char* chrom)
 {
+  // the component weights do not depend on the subsequence, so evaluate them once
+  vector<vector<double> > component_weight;
   for_const_contents (list<ECFG_wiggle_track>, wiggle, wig)
     {
-      // the component weights do not depend on the subsequence, so evaluate them once
-      vector<double> component_weight;
+      component_weight.push_back (vector<double>());
       for_const_contents (ECFG_wiggle_track::Component_weight_map, wig->component_weight, cw)
-	component_weight.push_back (Score2Prob (cw->second.eval_sc (pscores)));
+	component_weight.back().push_back (Score2Prob (cw->second.eval_sc (pscores)));
+    }
 
-      vector<double> wig_score (env.seqlen, 0.);
-      for_const_contents (vector<Subseq_coords>, env.subseq, ss)
+  // one pass over the subsequences for all tracks, computing each state's posterior probability
+  // at most once per subsequence; each track's sums are accumulated in the same order as one pass per track would
+  vector<vector<double> > wig_score (wiggle.size(), vector<double> (env.seqlen, 0.));
+  vector<Prob> post_prob (states());
+  vector<int> post_prob_subseq (states(), -1);  // the subsequence for which post_prob[state] was computed
+  for (int subseq_idx = 0; subseq_idx < env.subseqs(); ++subseq_idx)
+    {
+      const Subseq_coords& ss = env.subseq[subseq_idx];
+      int track = 0;
+      for_const_contents (list<ECFG_wiggle_track>, wiggle, wig)
 	{
-	  vector<double>::const_iterator weight_iter = component_weight.begin();
+	  vector<double>::const_iterator weight_iter = component_weight[track].begin();
+	  vector<double>& track_score = wig_score[track];
 	  for_const_contents (ECFG_wiggle_track::Component_weight_map, wig->component_weight, cw)
 	    {
 	      const int nonterm_index = cw->first.first;
 	      const int emit_pos = cw->first.second;
 	      const double weight = *weight_iter++;
 	      const ECFG_state_info& info = state_info[nonterm_index];
-	      if (ss->len >= info.emit_size())
+	      if (ss.len >= info.emit_size())
 		{
 		  const int column = emit_pos < info.l_context + info.l_emit
-		    ? (ss->start + emit_pos - info.l_context)
-		    : (ss->end() + emit_pos - info.l_context - info.l_emit - info.r_emit);
-		  const Prob prob = Nats2Prob (pp_calc.post_state_ll (nonterm_index, *ss));
-		  wig_score[column] += weight * prob;
+		    ? (ss.start + emit_pos - info.l_context)
+		    : (ss.end() + emit_pos - info.l_context - info.l_emit - info.r_emit);
+		  if (post_prob_subseq[nonterm_index] != subseq_idx)
+		    {
+		      post_prob[nonterm_index] = Nats2Prob (pp_calc.post_state_ll (nonterm_index, ss));
+		      post_prob_subseq[nonterm_index] = subseq_idx;
+		    }
+		  track_score[column] += weight * post_prob[nonterm_index];
 		}
 	    }
+	  ++track;
 	}
+    }
 
+  int track = 0;
+  for_const_contents (list<ECFG_wiggle_track>, wiggle, wig)
+    {
       wig_stream << "track type=wiggle_0 name=" << wig->name << '\n'
 		 << "fixedStep chrom=" << chrom << " start=0 step=1\n";
+      const vector<double>& track_score = wig_score[track++];
       for (int col = 0; col < env.seqlen; ++col)
-	wig_stream << wig_score[col] << '\n';
+	wig_stream << track_score[col] << '\n';
     }
 }
 
