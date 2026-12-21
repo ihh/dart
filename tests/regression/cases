@@ -25,7 +25,10 @@ hybrid-chains            | -g tests/data/hybrid.eg tests/data/hybrid.stock
 # Training
 hky85-train              | -g grammars/hky85.eg -t $OUT/trained.eg tests/data/tree.stk
 nielsen-yang-train       | -g grammars/nielsen-yang.eg -t $OUT/trained.eg -noa tests/data/codon.stk
-irreversible-train       | -g tests/data/bug1.eg -t $OUT/trained.eg tests/data/bug1.stock
+# bug1 once crashed in training. Most of its trained rates are vanishingly
+# small (1e-70 and less), and which of them underflow to zero depends on the
+# compiler, so the trained grammar is not compared.
+irreversible-train       | -g tests/data/bug1.eg -t /dev/null tests/data/bug1.stock
 
 # Trees: neighbor-joining and branch-length optimization
 nj-branch-lengths        | -g grammars/jukescantor.eg -noa -obl tests/data/tiny.stk
