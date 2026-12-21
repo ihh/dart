@@ -1,0 +1,42 @@
+# Test cases for the emission engines: xrate arguments (relative to the top
+# of the repository) for which xrate-emitjob writes a job and the reference
+# emission log-likelihoods. make-jobs.sh reads this file.
+#
+# NAME | XRATE ARGUMENTS [| KNOWN DIFFERENCE FROM XRATE]
+#
+# $OUT is the output directory; make-jobs.sh writes pfold-strict.eg and
+# pfold-nogaps.eg there (grammars/pfold.eg with (strict-gaps) and (no-gaps)
+# in place of (gaps-ok)).
+#
+# Between them they cover: 4-, 16-, 20- and 64-state chains; reversible,
+# irreversible and parametric chains; hidden classes; hybrid
+# (lineage-dependent) chains; base-pair emissions (left and right columns) and
+# complemented columns; context-dependent emissions; strict and disallowed
+# gaps; ambiguous residues; rows not attached to the tree; fold envelopes.
+
+rev            | -p rev tests/data/tree.stk
+irrev          | -p irrev tests/data/tree.stk
+codon          | -p codon tests/data/tree.stk
+dinuc          | -p dinuc tests/data/small.stk
+aa             | -p aa python/XGram/data/pf00017_withtree.stk
+pfold          | -g grammars/pfold.eg data/xrate/Purine.stock
+conservation   | -g grammars/conservation_phylohmm.eg tests/data/tree.stk
+dualstrand     | -g grammars/ncRnaDualStrand.eg tests/data/dualstrand.stk
+dualstrand-bp  | -g grammars/ncRnaDualStrand.eg tests/data/bp.stk
+autodiscgamma  | -g grammars/autodiscgamma.eg tests/data/tree.stk
+nielsen-yang   | -g grammars/nielsen-yang.eg tests/data/codon.stk
+ny-phylohmm    | -g grammars/ny_phylohmm.eg tests/data/codon.stk
+hybrid         | -g tests/data/hybrid.eg tests/data/hybrid.stock
+xdecoder       | -g grammars/XDecoder.eg -l 104 data/xrate/Purine.stock
+cpg            | -g grammars/cpg-dinuc-r4p16.eg tests/data/small.stk
+gappy-rev      | -p rev webgpu/test/data/gappy.stk
+gappy-pfold    | -g grammars/pfold.eg webgpu/test/data/gappy.stk
+pfold-strict   | -g $OUT/pfold-strict.eg webgpu/test/data/gappy.stk
+pfold-nogaps   | -g $OUT/pfold-nogaps.eg webgpu/test/data/gappy.stk
+gappy-xdecoder | -g grammars/XDecoder.eg -l 20 webgpu/test/data/gappy.stk
+unattached     | -p rev webgpu/test/data/unattached.stk | xrate bug: stale scratch vector for rows not in the tree (ECFG_EM_matrix::fill_up)
+gappy-dinuc    | -p dinuc webgpu/test/data/gappy-dna.stk
+gappy-cpg      | -g grammars/cpg-dinuc-r4p16.eg webgpu/test/data/gappy-dna.stk
+classes        | -g grammars/binary-dna.eg tests/data/tree.stk
+gappy-classes  | -g grammars/binary-dna-rich.eg webgpu/test/data/gappy-dna.stk
+gappy-codon    | -p codon webgpu/test/data/gappy-dna.stk
