@@ -26,20 +26,16 @@ SExpr_macro_aliases::SExpr_macro_aliases()
 
 }
 
-sstring SExpr_macro_aliases::expand (const sstring& op)
+const sstring& SExpr_macro_aliases::expand (const sstring& op)
 {
-  sstring expanded;
   const map<sstring,sstring>::const_iterator alias = short2long.find(op);
   if (alias == short2long.end())
-    expanded = op;
-  else
+    return op;
+  const sstring& expanded = alias->second;
+  if (warned.find(op) == warned.end())
     {
-      expanded = alias->second;
-      if (warned.find(op) == warned.end())
-	{
-	  CLOGERR << "Preprocessor warning: Macro shorthand (" << op << " ARGS) can be confusing; consider (" << expanded << " ARGS) instead\n";
-	  warned[op] = 1;
-	}
+      CLOGERR << "Preprocessor warning: Macro shorthand (" << op << " ARGS) can be confusing; consider (" << expanded << " ARGS) instead\n";
+      warned[op] = 1;
     }
   return expanded;
 }

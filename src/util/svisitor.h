@@ -14,7 +14,7 @@ struct SExpr_macro_aliases
   map<sstring,sstring> short2long;
   map<sstring,bool> warned;
   SExpr_macro_aliases();
-  sstring expand(const sstring& op);
+  const sstring& expand(const sstring& op);  // returns op itself if it is not an alias
 };
 extern SExpr_macro_aliases sexpr_macro_aliases;
 
