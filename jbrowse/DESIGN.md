@@ -55,6 +55,8 @@ run every package's):
 | --- | --- |
 | `packages/plugin-xrate` | the xrate plugin: any grammar, any options, plus the built-in analyses below, each a lazily loaded module with its own menu item and view. Its `src/core/` holds what the analyses share: running xrate (wrapping `web/xrate-runner.js` and `xrate-client.js`), alignments, coordinate mapping, windowing, conversion of xrate output to features, and the `Analysis` interface |
 | `packages/plugin-rna-structure` | the visualization-only RNA structure viewer; does not depend on xrate |
+| `packages/plugin-rna-arcs` | base pairs as arcs (`BasePairAdapter` for JBrowse's `LinearPairedArcDisplay`); does not depend on xrate |
+| `packages/plugin-rna-dotplot` | base-pair probabilities as a Hi-C-style triangle (`BasePairProbabilityAdapter` for JBrowse's Hi-C track); does not depend on xrate |
 
 The shared code is a directory of `plugin-xrate`, not a package of its own,
 because nothing else uses it: the two plugins meet only in the features
@@ -136,7 +138,7 @@ once per alignment, and reuses it for every window.
 | --- | --- |
 | `segments` | `FeatureTrack`: one feature per run of identical labels in an annotation row (for example `#=GC CONSERVATION`), named and colored by label |
 | `quantitative` | `QuantitativeTrack` (`LinearWiggleDisplay`): a wiggle file, or an annotation row mapped to numbers |
-| `structure` | a `FeatureTrack` shown with `LinearArcDisplay` (one feature per base pair, from position *i* to *j*), and a `FeatureTrack` of structured regions, each with attributes `structure` (dot-bracket) and `sequence`, which the RNA structure plugin draws |
+| `structure` | the predicted base pairs as arcs (a `VariantTrack` with plugin-rna-arcs' `BasePairAdapter`, drawn by JBrowse's `LinearPairedArcDisplay`, shaded by probability); every base pair above a probability threshold as a Hi-C-style triangle (a `HicTrack` with plugin-rna-dotplot's `BasePairProbabilityAdapter`); and a `FeatureTrack` of structured regions, each with attributes `structure` (dot-bracket) and `sequence`, which the RNA structure plugin draws. Both adapters take the same inline data: `refName`, and `pairs` as `[i, j]` or `[i, j, p]` (0-based genome positions, *i* < *j*). Without the RNA plugins, base pairs are a `FeatureTrack` drawn by JBrowse's `LinearArcDisplay` |
 | `summary` | a table in the view: scores, trained parameters, test statistics |
 
 Tracks hold their features inline (a `FromConfigAdapter` in the track's

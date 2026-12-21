@@ -92,8 +92,12 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
     })
     if (isSessionWithAddTracks(session)) {
       for (const track of tracks) session.addTrackConf(track)
-      for (const view of session.views as { type: string; showTrack?: (id: string) => void }[]) {
-        if (view.type === 'LinearGenomeView' && view.showTrack) for (const track of tracks) view.showTrack(track.trackId)
+      for (const view of session.views as { type: string; showTrack?: (id: string, init?: object, options?: object) => void }[]) {
+        if (view.type === 'LinearGenomeView' && view.showTrack) {
+          // a Hi-C triangle is squeezed into the track's height, so long-range
+          // pairs are not cut off
+          for (const track of tracks) view.showTrack(track.trackId, {}, track.type === 'HicTrack' ? { mode: 'adjust' } : {})
+        }
       }
     }
     model.finishRun(result, tracks.map((t) => t.trackId))

@@ -1,4 +1,5 @@
-// End-to-end test: serves JBrowse Web with the built plugin (pnpm build) and
+// End-to-end test: serves JBrowse Web with the built plugins (pnpm build in
+// jbrowse/, which also builds plugin-rna-arcs and plugin-rna-dotplot) and
 // a demo genome, then drives it in headless Chromium with Playwright.
 //
 //   node test/e2e.mjs [screenshot-directory]
@@ -78,7 +79,12 @@ function config(base) {
   })
   return {
     configuration: { disableAnalytics: true },
-    plugins: [{ name: 'Xrate', esmUrl: `${base}/plugin/jbrowse-plugin-xrate.js` }],
+    // with the RNA plugins, as the analyses' base-pair tracks use them
+    plugins: [
+      { name: 'Xrate', esmUrl: `${base}/plugin/jbrowse-plugin-xrate.js` },
+      { name: 'RnaArcs', esmUrl: `${base}/rna-arcs/jbrowse-plugin-rna-arcs.js` },
+      { name: 'RnaDotplot', esmUrl: `${base}/rna-dotplot/jbrowse-plugin-rna-dotplot.js` },
+    ],
     assemblies: [
       {
         name: 'demo',
@@ -145,6 +151,8 @@ fs.copyFileSync(path.join(repo, 'grammars/conservation_phylohmm.eg'), path.join(
 
 const server = await serve([
   ['/plugin/', path.join(plugin, 'dist')],
+  ['/rna-arcs/', path.join(workspace, 'packages/plugin-rna-arcs/dist')],
+  ['/rna-dotplot/', path.join(workspace, 'packages/plugin-rna-dotplot/dist')],
   ['/data/', dataDir],
   ['/', await jbrowseWeb()],
 ])
@@ -238,10 +246,25 @@ async function test() {
     await location.fill('X83878.1:150-290')
     await location.press('Enter')
     await page.waitForTimeout(6000)
-    for (const [id, display] of [['pairs', 'LinearArcDisplay'], ['structures', 'LinearBasicDisplay'], ['paired', 'LinearWiggleDisplay']]) {
+    for (const [id, display] of [['structures', 'LinearBasicDisplay'], ['paired', 'LinearWiggleDisplay']]) {
       const shown = page.locator(`[data-testid^="display-xrate-rna-structure-"][data-testid$="-${id}-${display}"]`)
       check(`the analysis shows its "${id}" track in the genome view (${display})`, (await shown.count()) === 1)
     }
+    // the base-pair tracks of the RNA plugins: one arc (an SVG path) per
+    // predicted pair, and a painted Hi-C triangle
+    const analysisTrack = (id) => page.locator(`[data-testid^="trackRenderingContainer-demo-view-xrate-rna-structure-"][data-testid$="-${id}"]`)
+    const arcCount = await analysisTrack('pairs').locator('svg path').count()
+    check('the analysis draws its base pairs as arcs (plugin-rna-arcs)', arcCount === 20, `${arcCount} arcs`)
+    const painted = await analysisTrack('pair-probabilities')
+      .locator('canvas')
+      .evaluateAll((canvases) =>
+        canvases.reduce((n, canvas) => {
+          const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+          for (let k = 3; k < data.length; k += 4) if (data[k]) n++
+          return n
+        }, 0),
+      )
+    check('the analysis shows base-pair probabilities as a Hi-C triangle (plugin-rna-dotplot)', painted > 100, `${painted} pixels painted`)
     check('no errors in the analysis tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
     if (screenshots) {
       await page.locator('[data-testid="view-container-demo-view"]').screenshot({ path: path.join(screenshots, 'jbrowse-analysis-tracks.png') })

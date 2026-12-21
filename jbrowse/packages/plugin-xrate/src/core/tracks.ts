@@ -2,11 +2,14 @@
 // in the configurations themselves (inline features or values), so a saved
 // session shows them again without rerunning xrate.
 //
-// Base pairs are shown with the RNA arcs plugin (BasePairAdapter) and the
-// RNA dot plot plugin (BasePairProbabilityAdapter, a Hi-C-style triangle)
-// when they are installed; both take the same data: refName, and pairs as
-// [i, j] or [i, j, probability], 0-based genome positions, i < j. Without
-// them, base pairs are features drawn by JBrowse's own arc display.
+// Base pairs are shown with the RNA arcs plugin (plugin-rna-arcs:
+// BasePairAdapter in a VariantTrack, drawn by JBrowse's LinearPairedArcDisplay)
+// and the RNA dot plot plugin (plugin-rna-dotplot: BasePairProbabilityAdapter
+// in a HicTrack, a Hi-C-style triangle) when they are installed. Both take
+// the same data: refName, and pairs as [i, j] or [i, j, probability], 0-based
+// genome positions, i < j. Without them, base pairs are features drawn by
+// JBrowse's own arc display; without the dot plot plugin, a probability
+// track shows its pairs as arcs.
 
 import type { AnalysisResult, ResultTrack } from './results'
 
@@ -77,6 +80,8 @@ export function trackConfiguration(track: ResultTrack, context: TrackContext): T
   }
   // base pairs
   if (track.show === 'probabilities' && context.hasAdapter('BasePairProbabilityAdapter')) {
+    // plugin-rna-dotplot gives the display a color that shows each pair's
+    // probability itself (JBrowse's Hi-C colors are relative to the view)
     return {
       ...common,
       type: 'HicTrack',
@@ -87,9 +92,17 @@ export function trackConfiguration(track: ResultTrack, context: TrackContext): T
   if (context.hasAdapter('BasePairAdapter')) {
     return {
       ...common,
-      type: 'FeatureTrack',
+      type: 'VariantTrack',
       adapter: { type: 'BasePairAdapter', refName: track.refName, pairs: track.pairs },
-      displays: [{ type: 'LinearArcDisplay', displayId: `${trackId}-LinearArcDisplay` }],
+      displays: [
+        {
+          type: 'LinearPairedArcDisplay',
+          displayId: `${trackId}-LinearPairedArcDisplay`,
+          // shaded by probability (plugin-rna-arcs's jexl function)
+          color: 'jexl:basePairColor(feature)',
+          height: 150,
+        },
+      ],
     }
   }
   return {

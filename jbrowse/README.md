@@ -7,6 +7,11 @@ This directory is a [pnpm](https://pnpm.io) workspace of plugins for
 | --- | --- |
 | [plugin-xrate](packages/plugin-xrate/README.md) | runs xrate, compiled to WebAssembly, on multiple alignments in the browser, and shows its annotations as tracks |
 | [plugin-rna-structure](packages/plugin-rna-structure/README.md) | draws RNA secondary structures of features that carry one |
+| [plugin-rna-arcs](packages/plugin-rna-arcs/README.md) | shows RNA base pairs as arcs, from inline pairs, BEDPE files, or features with a dot-bracket structure |
+| [plugin-rna-dotplot](packages/plugin-rna-dotplot/README.md) | shows base-pair probabilities as a Hi-C-style triangle, from inline pairs, BEDPE files, or ViennaRNA dot plots |
+
+The xrate analyses draw base pairs with the two RNA plugins when they are
+installed; the RNA plugins do not need xrate.
 
 [DESIGN.md](DESIGN.md) describes where they are going: built-in analyses
 (conserved and accelerated regions, lineage-specific acceleration, dN/dS,

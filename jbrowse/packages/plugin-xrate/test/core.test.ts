@@ -12,6 +12,7 @@ import {
 } from '../src/core/alignment'
 import { alphabetProblems, resolveParams } from '../src/core/analysis'
 import { basePairsTrack, segmentsTrack, structuresTrack, valuesTrack } from '../src/core/results'
+import { trackConfiguration, trackConfigurations } from '../src/core/tracks'
 import { dotBracket, pairProbabilities, pairedProbability, rowPairs, structuredRegions } from '../src/core/structure'
 import { mergeRows, mergeValues, ownsSpan, planWindows } from '../src/core/windows'
 import { grammarParameters, parseRun, setDefine } from '../src/core/xrateOutput'
@@ -247,5 +248,50 @@ x    ACCGUACGU
     expect(track.features).toHaveLength(1)
     // column 2 is a gap in the reference, so its pair is dropped
     expect(track.features[0]).toMatchObject({ start: 100, end: 108, structure: '((....))', sequence: 'ACGUACGU', basePairs: 2 })
+  })
+})
+
+describe('track configurations', () => {
+  const pairsTrack = (show: 'arcs' | 'probabilities') =>
+    ({ kind: 'basePairs', id: show, name: show, refName: 'chr', pairs: [[100, 107, 0.9], [102, 104]], show }) as const
+  const context = (adapters: string[]) => ({
+    assemblyName: 'asm',
+    runId: 'run',
+    analysisName: 'A',
+    metadata: {},
+    hasAdapter: (type: string) => adapters.includes(type),
+  })
+  const both = context(['BasePairAdapter', 'BasePairProbabilityAdapter'])
+
+  it('draws base pairs with plugin-rna-arcs when it is installed', () => {
+    expect(trackConfiguration(pairsTrack('arcs'), both)).toMatchObject({
+      trackId: 'run-arcs',
+      type: 'VariantTrack',
+      assemblyNames: ['asm'],
+      adapter: { type: 'BasePairAdapter', refName: 'chr', pairs: [[100, 107, 0.9], [102, 104]] },
+      displays: [{ type: 'LinearPairedArcDisplay', displayId: 'run-arcs-LinearPairedArcDisplay', color: 'jexl:basePairColor(feature)' }],
+    })
+  })
+
+  it('shows probabilities with plugin-rna-dotplot when it is installed', () => {
+    expect(trackConfiguration(pairsTrack('probabilities'), both)).toMatchObject({
+      type: 'HicTrack',
+      adapter: { type: 'BasePairProbabilityAdapter', refName: 'chr', pairs: [[100, 107, 0.9], [102, 104]] },
+      displays: [{ type: 'LinearHicDisplay' }],
+    })
+    // without it, the same pairs as arcs
+    expect(trackConfiguration(pairsTrack('probabilities'), context(['BasePairAdapter']))).toMatchObject({ type: 'VariantTrack' })
+  })
+
+  it('falls back to JBrowse features and its arc display without the RNA plugins', () => {
+    const config = trackConfiguration(pairsTrack('arcs'), context([]))
+    expect(config).toMatchObject({ type: 'FeatureTrack', adapter: { type: 'FromConfigAdapter' }, displays: [{ type: 'LinearArcDisplay' }] })
+    const features = (config.adapter as { features: { start: number; end: number; score?: number }[] }).features
+    expect(features.map((f) => [f.start, f.end, f.score])).toEqual([[100, 108, 0.9], [102, 105, undefined]])
+  })
+
+  it('leaves out empty tracks', () => {
+    const result = { tracks: [pairsTrack('arcs'), { ...pairsTrack('probabilities'), pairs: [] }], summary: [], commands: [], files: {} }
+    expect(trackConfigurations(result, both).map((t) => t.trackId)).toEqual(['run-arcs'])
   })
 })
