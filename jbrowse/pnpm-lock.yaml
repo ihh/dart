@@ -8,6 +8,66 @@ importers:
 
   .: {}
 
+  packages/plugin-rna-arcs:
+    devDependencies:
+      '@jbrowse/core':
+        specifier: 4.3.0
+        version: 4.3.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@jbrowse/mobx-state-tree':
+        specifier: ^5.6.0
+        version: 5.13.0(mobx@6.16.1)
+      '@mui/material':
+        specifier: ^7.3.10
+        version: 7.3.11(@emotion/react@11.14.0(@types/react@19.3.4)(react@19.3.1))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@rollup/plugin-commonjs':
+        specifier: ^28.0.3
+        version: 28.0.9(rollup@4.71.1)
+      '@rollup/plugin-node-resolve':
+        specifier: ^16.0.1
+        version: 16.1.0(rollup@4.71.1)
+      '@rollup/plugin-replace':
+        specifier: ^6.0.2
+        version: 6.1.0(rollup@4.71.1)
+      '@rollup/plugin-terser':
+        specifier: ^0.4.4
+        version: 0.4.4(rollup@4.71.1)
+      '@rollup/plugin-typescript':
+        specifier: ^12.1.2
+        version: 12.4.0(rollup@4.71.1)(tslib@2.9.1)(typescript@5.9.3)
+      '@types/react':
+        specifier: ^19.2.14
+        version: 19.3.4
+      mobx:
+        specifier: ^6.15.0
+        version: 6.16.1
+      mobx-react:
+        specifier: ^9.2.1
+        version: 9.2.2(mobx@6.16.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: ^19.2.5
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.5
+        version: 19.3.1(react@19.3.1)
+      rimraf:
+        specifier: ^6.1.3
+        version: 6.1.6
+      rollup:
+        specifier: ^4.34.9
+        version: 4.71.1
+      rollup-plugin-external-globals:
+        specifier: ^0.13.0
+        version: 0.13.0(rollup@4.71.1)
+      tslib:
+        specifier: ^2.8.1
+        version: 2.9.1
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^4.1.5
+        version: 4.1.12(vite@8.4.5(terser@5.51.4))
+
   packages/plugin-xrate:
     devDependencies:
       '@jbrowse/core':
