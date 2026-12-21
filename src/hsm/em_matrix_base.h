@@ -220,6 +220,14 @@ struct EM_matrix_base : Irrev_diagonalised_matrix_factory, EM_matrix_params, Pip
     vector<Loge>          L;  // L[node] = log P(clique rooted at 'node')
     Loge tll;  // total log-likelihood
 
+    // workspace for accumulate_branch()
+    vector<Loge> branch_sum;
+
+    // for each state i in allowed_p: dest[i] += log sum_{j in allowed_c} exp (M(i,j) + Uc[j]),
+    // where the sum over j is taken in the order of allowed_c
+    void accumulate_branch (vector<Loge>& dest, const array2d<Loge>& M,
+			    const vector<int>& allowed_p, const vector<int>& allowed_c, const vector<Loge>& Uc);
+
     // inferred class label string
     sstring class_label;
     inline bool estimate_class_labels() const { return class_label.size() != 0; }

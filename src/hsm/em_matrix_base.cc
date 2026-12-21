@@ -659,6 +659,29 @@ sstring EM_matrix_base::Column_matrix::position_descriptor (int column)
   return position_descriptor;
 }
 
+void EM_matrix_base::Column_matrix::accumulate_branch (vector<Loge>& dest, const array2d<Loge>& M,
+							const vector<int>& allowed_p, const vector<int>& allowed_c, const vector<Loge>& Uc)
+{
+  // The sums for the different parent states i are independent,
+  // so accumulate them side by side (j in the outer loop) rather than one after another:
+  // each sum still sees the same terms in the same order, but the processor can overlap them.
+  const int np = allowed_p.size();
+  if ((int) branch_sum.size() < np)
+    branch_sum.resize (np);
+  Loge* const sum = branch_sum.data();
+  const int* const ip = allowed_p.data();
+  for (int k = 0; k < np; ++k)
+    sum[k] = -InfinityLoge;
+  for_const_contents (vector<int>, allowed_c, j)
+    {
+      const Loge Ucj = Uc[*j];
+      for (int k = 0; k < np; ++k)
+	NatsPSumAcc (sum[k], NatsPMul (M(ip[k],*j), Ucj));
+    }
+  for (int k = 0; k < np; ++k)
+    NatsPMulAcc (dest[ip[k]], sum[k]);
+}
+
 void EM_matrix_base::Column_matrix::fill_up (const EM_matrix_base& hsm, const PHYLIP_tree& tree, int column)
 {
   const vector<const EM_matrix_base*> hsm_vec (tree.nodes(), &hsm);
@@ -687,13 +710,7 @@ void EM_matrix_base::Column_matrix::fill_up (const vector<const EM_matrix_base*>
 	  else
 	    {
 	      const Timepoint_data& pc = hsm[c]->timepoint_data ((*b).length);
-	      for_const_contents (vector<int>, allowed[p], i)
-		{
-		  Loge csum = -InfinityLoge;
-		  for_const_contents (vector<int>, allowed[c], j)
-		    NatsPSumAcc (csum, NatsPMul (pc.M(*i,*j), U[c][*j]));
-		  NatsPMulAcc (U[p][*i], csum);
-		}
+	      accumulate_branch (U[p], pc.M, allowed[p], allowed[c], U[c]);
 	    }
 	}
     }
@@ -820,13 +837,7 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
 		  if (!gapped[*c] && *c != n)
 		    {
 		      const EM_matrix_base::Timepoint_data& pc = hsm_vec[*c]->timepoint_data (tree.branch_length (p, *c));
-		      for_const_contents (vector<int>, allowed[p], i)
-			{
-			  Loge csum = -InfinityLoge;
-			  for_const_contents (vector<int>, allowed[*c], j)
-			    NatsPSumAcc (csum, NatsPMul (pc.M(*i,*j), U[*c][*j]));
-			  NatsPMulAcc (D[n][*i], csum);
-			}
+		      accumulate_branch (D[n], pc.M, allowed[p], allowed[*c], U[*c]);
 		    }
 
 		// project D[n] & U[n] onto eigenvector basis for p-n branch
