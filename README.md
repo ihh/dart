@@ -30,8 +30,8 @@ bin/xrate -g grammars/hky85.eg -t trained.eg tests/data/tree.stk
 
 ## Building
 
-You need GNU make, a C++ compiler (g++ or clang++), a C compiler and perl.
-There are no other dependencies.
+You need GNU make, a C++17 compiler (such as g++ or clang++) and a C
+compiler. There are no other dependencies. The tests also need perl.
 
 ```sh
 make            # bin/xrate
@@ -40,6 +40,13 @@ make test       # run the tests
 
 `make DEBUG=1` builds an unoptimized binary with extra checks. Copy
 `bin/xrate` wherever you like; it needs no other files.
+
+Two source files are generated, by perl scripts in `tools/`, and committed:
+`src/util/logtags.h`, the list of logging tags, and
+`src/util/scheme_embedded.cc`, the Scheme files that are compiled into
+xrate. If you add or remove a logging tag (a `CTAG` or `CLOG` statement), or
+change one of those Scheme files, run `make generate` and commit the
+results. `make test` checks that they are up to date.
 
 The WebAssembly build needs the
 [Emscripten SDK](https://emscripten.org); the web page and the JBrowse

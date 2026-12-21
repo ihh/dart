@@ -1,7 +1,7 @@
 # Makefile for xrate.
 #
-# Requires GNU make, a C++17 compiler, a C compiler and perl (used at build
-# time to generate the list of logging tags and to embed Scheme sources).
+# Requires GNU make, a C++17 compiler and a C compiler. The tests also need
+# perl, as does 'make generate' (see "Generated sources" below).
 #
 #   make              build bin/xrate (optimized)
 #   make DEBUG=1      build an unoptimized binary with extra run-time checks
@@ -22,6 +22,9 @@
 #   make check-gc     run the Scheme tests with chibi-scheme's garbage
 #                     collector forced to run very often (slow)
 #   make check-sanitize  run the tests on the SANITIZE=1 build (slow)
+#   make generate     regenerate the generated sources (needs perl): run it
+#                     after adding or removing logging tags, or changing the
+#                     embedded Scheme files
 #   make clean        remove build products
 #
 # Object files go in build/<variant>/, executables in bin/ (or, for the
@@ -127,9 +130,7 @@ SCHEME_EMBEDDED := \
   srfi/9.scm=$(CHIBI_DIR)/lib/srfi/9.scm \
   srfi/39/syntax-no-threads.scm=$(CHIBI_DIR)/lib/srfi/39/syntax-no-threads.scm \
   srfi/1.sld=$(CHIBI_DIR)/lib/srfi/1.sld \
-  $(foreach f,$(notdir $(wildcard $(CHIBI_DIR)/lib/srfi/1/*.scm)),srfi/1/$(f)=$(CHIBI_DIR)/lib/srfi/1/$(f))
-SCHEME_EMBEDDED_SRC := $(BUILD)/gen/scheme_embedded.cc
-SCHEME_EMBEDDED_OBJ := $(BUILD)/obj/gen/scheme_embedded.o
+  $(foreach f,$(sort $(notdir $(wildcard $(CHIBI_DIR)/lib/srfi/1/*.scm))),srfi/1/$(f)=$(CHIBI_DIR)/lib/srfi/1/$(f))
 
 LIBXRATE := $(BUILD)/libxrate.a
 
@@ -154,14 +155,20 @@ WASM_NODE_LDFLAGS ?= -sNODERAWFS=1 -sENVIRONMENT=node
 WASM_WEB_LDFLAGS  ?= -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createXrate -sINVOKE_RUN=0 \
   -sFORCE_FILESYSTEM=1 -sEXPORTED_RUNTIME_METHODS=callMain,FS -sENVIRONMENT=web,worker,node
 
-# Generated header listing every logging tag (for 'xrate -loghelp').
+# Generated sources. They are committed, so that building xrate doesn't need
+# perl; 'make generate' regenerates them, and 'make test' checks that they
+# are up to date.
+#   logtags.h           every logging tag (CTAG and CLOG statements), for
+#                       'xrate -logtags' and '-logtaginfo'
+#   scheme_embedded.cc  the Scheme files in SCHEME_EMBEDDED, compiled into
+#                       xrate so that it needs no files at run time
 LOGTAGS  := src/util/logtags.h
-ALL_SRCS := $(foreach m,$(MODULES),$(wildcard src/$(m)/*.cc src/$(m)/*.h))
+SCHEME_EMBEDDED_SRC := src/util/scheme_embedded.cc
 
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries web jbrowse test test-wasm test-web check-gc gc-stress-binaries check-sanitize clean
+.PHONY: all wasm wasm-binaries web jbrowse test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -183,7 +190,7 @@ $(WASM_WEB): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
 
 # Tests. TESTS selects some of them (see tests/run-tests.pl), e.g.
 #   make test TESTS=scheme
-test: $(XRATE) $(UNIT_TEST)
+test: $(XRATE) $(UNIT_TEST) check-generated
 	$(UNIT_TEST)
 	$(PERL) tests/run-tests.pl --xrate $(XRATE) $(TESTS)
 
@@ -240,7 +247,7 @@ check-sanitize:
 $(UNIT_TEST): $(BUILD)/obj/tests/test_scheme.o $(LIBXRATE)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LIBXRATE) $(LDLIBS)
 
-$(BUILD)/obj/tests/%.o: tests/unit/%.cc | $(LOGTAGS)
+$(BUILD)/obj/tests/%.o: tests/unit/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c -o $@ $<
 
@@ -255,11 +262,11 @@ $(BUILD)/obj/chibi/gc.o: $(BUILD)/chibi-src/gc.c
 	$(CC) $(CHIBI_CPPFLAGS) $(CHIBI_CFLAGS) -I$(CHIBI_DIR) -MMD -MP -c -o $@ $<
 endif
 
-$(LIBXRATE): $(LIB_OBJS) $(CHIBI_OBJS) $(SCHEME_EMBEDDED_OBJ)
+$(LIBXRATE): $(LIB_OBJS) $(CHIBI_OBJS)
 	rm -f $@
 	$(AR) rcs $@ $^
 
-$(BUILD)/obj/%.o: src/%.cc | $(LOGTAGS)
+$(BUILD)/obj/%.o: src/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c -o $@ $<
 
@@ -267,21 +274,24 @@ $(BUILD)/obj/chibi/%.o: $(CHIBI_DIR)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CHIBI_CPPFLAGS) $(CHIBI_CFLAGS) -MMD -MP -c -o $@ $<
 
-$(SCHEME_EMBEDDED_OBJ): $(SCHEME_EMBEDDED_SRC) | $(LOGTAGS)
-	@mkdir -p $(dir $@)
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c -o $@ $<
+# The generated sources (see LOGTAGS and SCHEME_EMBEDDED_SRC above)
+generate:
+	$(PERL) tools/make-logtags.pl src > $(LOGTAGS).tmp && mv $(LOGTAGS).tmp $(LOGTAGS)
+	$(PERL) tools/embed-scheme.pl $(SCHEME_EMBEDDED) > $(SCHEME_EMBEDDED_SRC).tmp && mv $(SCHEME_EMBEDDED_SRC).tmp $(SCHEME_EMBEDDED_SRC)
 
-$(SCHEME_EMBEDDED_SRC): tools/embed-scheme.pl $(foreach f,$(SCHEME_EMBEDDED),$(lastword $(subst =, ,$(f)))) Makefile
-	@mkdir -p $(dir $@)
-	$(PERL) tools/embed-scheme.pl $(SCHEME_EMBEDDED) > $@.tmp && mv $@.tmp $@
-
-$(LOGTAGS): tools/make-logtags.pl $(filter-out $(LOGTAGS),$(ALL_SRCS))
-	$(PERL) tools/make-logtags.pl src > $@.tmp && mv $@.tmp $@
+check-generated:
+	@mkdir -p build/generated
+	@$(PERL) tools/make-logtags.pl src > build/generated/logtags.h
+	@$(PERL) tools/embed-scheme.pl $(SCHEME_EMBEDDED) > build/generated/scheme_embedded.cc
+	@status=0; \
+	for f in $(LOGTAGS) $(SCHEME_EMBEDDED_SRC); do \
+	  cmp -s build/generated/$$(basename $$f) $$f || { echo "$$f is out of date: run 'make generate' and commit the result" >&2; status=1; }; \
+	done; exit $$status
 
 $(BINDIR):
 	mkdir -p $@
 
 clean:
-	rm -rf build $(XRATE) $(LOGTAGS) $(WASM_NODE) $(WASM_NODE:.js=.wasm) $(WASM_WEB) $(WASM_WEB:.mjs=.wasm)
+	rm -rf build $(XRATE) $(WASM_NODE) $(WASM_NODE:.js=.wasm) $(WASM_WEB) $(WASM_WEB:.mjs=.wasm)
 
--include $(LIB_OBJS:.o=.d) $(CHIBI_OBJS:.o=.d) $(SCHEME_EMBEDDED_OBJ:.o=.d) $(BUILD)/obj/ecfg/xrate.d $(BUILD)/obj/tests/test_scheme.d
+-include $(LIB_OBJS:.o=.d) $(CHIBI_OBJS:.o=.d) $(BUILD)/obj/ecfg/xrate.d $(BUILD)/obj/tests/test_scheme.d

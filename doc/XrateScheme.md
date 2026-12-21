@@ -355,7 +355,7 @@ they commonly use: `load-from-path`, `primitive-load-path` and
 | `src/util/scheme-keywords.h` | the names xrate defines in Scheme |
 | `src/util/svisitor.cc` | expansion of `&scheme` blocks |
 | `src/ecfg/ecfg_scheme.cc` | alignments, trees and the `xrate-*` procedures |
-| `scheme/xrate-prelude.scm`, `scheme/xrate-r7rs.scm`, `scheme/xrate-stdlib.scm` | Scheme code built into the binary (see `SCHEME_EMBEDDED` in the Makefile) |
+| `scheme/xrate-prelude.scm`, `scheme/xrate-r7rs.scm`, `scheme/xrate-stdlib.scm` | Scheme code built into the binary: these files, and those listed in `SCHEME_EMBEDDED` in the Makefile, are compiled into `src/util/scheme_embedded.cc` by `make generate`, which must be rerun after changing them |
 | `third_party/chibi-scheme/` | chibi-scheme, with xrate's patches (see its `README.xrate.md`) |
 
 C++ code that holds a Scheme value across a call that may allocate must
