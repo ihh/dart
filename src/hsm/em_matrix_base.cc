@@ -651,21 +651,21 @@ void EM_matrix_base::Column_matrix::initialise (const PHYLIP_tree& tree, const v
   init_signposts (tree);
 }
 
-void EM_matrix_base::Column_matrix::fill_up (const EM_matrix_base& hsm, const PHYLIP_tree& tree, int column)
+sstring EM_matrix_base::Column_matrix::position_descriptor (int column)
 {
   sstring position_descriptor;
   if (column >= 0)
     position_descriptor << "column #" << column;
-  fill_up (hsm, tree, position_descriptor);
+  return position_descriptor;
 }
 
-void EM_matrix_base::Column_matrix::fill_up (const EM_matrix_base& hsm, const PHYLIP_tree& tree, const sstring& position_descriptor)
+void EM_matrix_base::Column_matrix::fill_up (const EM_matrix_base& hsm, const PHYLIP_tree& tree, int column)
 {
   const vector<const EM_matrix_base*> hsm_vec (tree.nodes(), &hsm);
-  fill_up (hsm_vec, tree, position_descriptor);
+  fill_up (hsm_vec, tree, column);
 }
 
-void EM_matrix_base::Column_matrix::fill_up (const vector<const EM_matrix_base*>& hsm, const PHYLIP_tree& tree, const sstring& position_descriptor)
+void EM_matrix_base::Column_matrix::fill_up (const vector<const EM_matrix_base*>& hsm, const PHYLIP_tree& tree, int column)
 {
   // fill U table
   for_rooted_nodes_post (tree, b)
@@ -702,6 +702,7 @@ void EM_matrix_base::Column_matrix::fill_up (const vector<const EM_matrix_base*>
   
   if (CTAGGING(1,RATE_EM_UP_DOWN RATE_EM_UP_DOWN_MATRIX))
     {
+      const sstring position_descriptor = Column_matrix::position_descriptor (column);
       CL << "U table";
       if (position_descriptor.size())
 	CL << " for " << position_descriptor;
@@ -715,6 +716,7 @@ void EM_matrix_base::Column_matrix::fill_up (const vector<const EM_matrix_base*>
   
   if (CTAGGING(2,RATE_EM_UP_DOWN))
     {
+      const sstring position_descriptor = Column_matrix::position_descriptor (column);
       CL << "Filled U table";
       if (position_descriptor.size())
 	CL << " for " << position_descriptor;
@@ -730,28 +732,15 @@ void EM_matrix_base::Column_matrix::fill_down (const EM_matrix_base& hsm,
 					       int column,
 					       double weight)
 {
-  // prepare position descriptor
-  sstring position_descriptor;
-  if (column >= 0)
-    position_descriptor << "column #" << column;
-  fill_down (hsm, tree, stats, position_descriptor, weight);
-}
-
-void EM_matrix_base::Column_matrix::fill_down (const EM_matrix_base& hsm,
-					       const PHYLIP_tree& tree,
-					       Update_statistics& stats,
-					       const sstring& position_descriptor,
-					       double weight)
-{
   const vector<const EM_matrix_base*> hsm_vec (tree.nodes(), &hsm);
   const vector<Update_statistics*> stats_vec (tree.nodes(), &stats);
-  fill_down (hsm_vec, tree, &stats_vec, position_descriptor, weight);
+  fill_down (hsm_vec, tree, &stats_vec, column, weight);
 }
 
 void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base*>& hsm_vec,
 					       const PHYLIP_tree& tree,
 					       const vector<Update_statistics*>* stats_vec,
-					       const sstring& position_descriptor,
+					       int column,
 					       double weight)
 {
   // fill the D table
@@ -761,6 +750,7 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
   const bool branch_log = CTAGGING(-2,CUMULATIVE_BRANCH_LOG_TAGS);
   if (branch_log)
     {
+      const sstring position_descriptor = Column_matrix::position_descriptor (column);
       CL << "Calculating per-branch DJU";
       if (position_descriptor.size())
 	CL << " for " << position_descriptor;
@@ -964,6 +954,7 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
 
   if (CTAGGING(1,RATE_EM_UP_DOWN RATE_EM_UP_DOWN_MATRIX))
     {
+      const sstring position_descriptor = Column_matrix::position_descriptor (column);
       CL << "D table";
       if (position_descriptor.size())
 	CL << " for " << position_descriptor;
@@ -977,6 +968,7 @@ void EM_matrix_base::Column_matrix::fill_down (const vector<const EM_matrix_base
 
   if (CTAGGING(2,RATE_EM_UP_DOWN))
     {
+      const sstring position_descriptor = Column_matrix::position_descriptor (column);
       CL << "Filled D-table";
       if (position_descriptor.size())
 	CL << " for " << position_descriptor;

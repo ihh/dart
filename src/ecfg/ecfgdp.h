@@ -336,7 +336,7 @@ bool ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx, bool condition_on_c
 	    marginal_ll = Prob2Nats (fp.prune());
 	  else
 	    {
-	      cm.fill_up (lineage_matrix[info.matrix], tree, subseq_idx);
+	      cm.fill_up (lineage_matrix[info.matrix], tree);
 	      marginal_ll = cm.total_log_likelihood();
 	    }
 	  // unattached rows
@@ -365,7 +365,7 @@ bool ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx, bool condition_on_c
 	joint_ll = Prob2Nats (fp.prune());
       else
 	{
-	  cm.fill_up (lineage_matrix[info.matrix], tree, subseq_idx);
+	  cm.fill_up (lineage_matrix[info.matrix], tree);
 	  joint_ll = cm.total_log_likelihood();
 	}
       // unattached rows
@@ -423,7 +423,7 @@ void ECFG_EM_matrix::fill_down (int subseq_idx, int state_idx, ECFG_counts* coun
       // do peeling
       Column_matrix& cm = colmat[state_idx];
       // NB lineage-dependent models: the following two lines need to set up vector<EM_matrix_base*> and vector<Update_statistics*> and set *all* relevant filled_down[] flags
-      cm.fill_down (lineage_matrix[info.matrix], tree, lineage_stats ? &(*lineage_stats)[info.matrix] : (vector<Update_statistics*>*) 0, subseq_idx, weight);
+      cm.fill_down (lineage_matrix[info.matrix], tree, lineage_stats ? &(*lineage_stats)[info.matrix] : (vector<Update_statistics*>*) 0, -1, weight);
       if (counts)
 	for (int n = 0; n < tree.nodes(); ++n)
 	  counts->filled_down[lineage_chain_index[info.matrix][n]] = true;		// pk for EM - remember that this matrix has been filled down

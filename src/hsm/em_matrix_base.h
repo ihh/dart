@@ -249,18 +249,15 @@ struct EM_matrix_base : Irrev_diagonalised_matrix_factory, EM_matrix_params, Pip
     void init_signposts (const PHYLIP_tree& tree);
 
     // up/down algorithm
+    // 'column' is used only in log messages (-1 if there is no column to report)
     // up...
     void fill_up (const EM_matrix_base& hsm,
 		  const PHYLIP_tree& tree,
 		  int column = -1);
 
-    void fill_up (const EM_matrix_base& hsm,
-		  const PHYLIP_tree& tree,
-		  const sstring& position_descriptor);
-
     void fill_up (const vector<const EM_matrix_base*>& hsm,
 		  const PHYLIP_tree& tree,
-		  const sstring& position_descriptor);
+		  int column = -1);
 
     // down...
     void fill_down (const EM_matrix_base& hsm,
@@ -269,17 +266,14 @@ struct EM_matrix_base : Irrev_diagonalised_matrix_factory, EM_matrix_params, Pip
 		    int column = -1,
 		    double weight = 1.);
 
-    void fill_down (const EM_matrix_base& hsm,
-		    const PHYLIP_tree& tree,
-		    Update_statistics& stats,
-		    const sstring& position_descriptor,
-		    double weight = 1.);
-
     void fill_down (const vector<const EM_matrix_base*>& hsm_vec,
 		    const PHYLIP_tree& tree,
 		    const vector<Update_statistics*>* stats_vec,
-		    const sstring& position_descriptor,
+		    int column = -1,
 		    double weight = 1.);
+
+    // description of a column for log messages
+    static sstring position_descriptor (int column);
 
     // total log-likelihood accessor
     inline Loge total_log_likelihood() const { return tll; }
