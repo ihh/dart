@@ -10,18 +10,30 @@
 #include "util/sstring.h"
 #include "util/Regexp.h"
 
-struct SExpr_atom : sstring
+// An atom is a plain string, rather than an sstring (which is also an output stream),
+// to keep SExpr's small and cheap to copy: macro expansion makes many copies.
+// It converts implicitly to an sstring where one is needed.
+struct SExpr_atom : basic_string<char>
 {
   // data
   bool is_quoted;  // if true, then the atom is in double quotes, i.e. a Scheme string
   // constructors
-  SExpr_atom() : sstring(), is_quoted(false) { }
-  SExpr_atom(const sstring& s) : sstring(s), is_quoted(false) { }
-  SExpr_atom(const char* s) : sstring(s), is_quoted(false) { }
-  SExpr_atom(const SExpr_atom& s) : sstring(s), is_quoted(s.is_quoted) { }
-  SExpr_atom& operator= (const SExpr_atom& s) { ((sstring&)*this) = s; return *this; }  // prevent "copy assignment operator implicitly deleted" errors
-  SExpr_atom& operator= (const sstring& s) { ((sstring&)*this) = s; return *this; }
-  SExpr_atom& operator= (const char* s) { ((sstring&)*this) = s; return *this; }
+  SExpr_atom() : basic_string<char>(), is_quoted(false) { }
+  SExpr_atom(const basic_string<char>& s) : basic_string<char>(s), is_quoted(false) { }
+  SExpr_atom(const char* s) : basic_string<char>(s), is_quoted(false) { }
+  SExpr_atom(const SExpr_atom& s) : basic_string<char>(s), is_quoted(s.is_quoted) { }
+  SExpr_atom& operator= (const SExpr_atom& s) { ((basic_string<char>&)*this) = s; return *this; }  // as before, assignment copies the text but not is_quoted
+  SExpr_atom& operator= (const basic_string<char>& s) { ((basic_string<char>&)*this) = s; return *this; }
+  SExpr_atom& operator= (const char* s) { ((basic_string<char>&)*this) = s; return *this; }
+  // sstring methods used on atoms
+  int to_int() const { return atoi (c_str()); }
+  double to_double() const { return sstring(*this).to_double(); }
+  int to_int_strict (const char* err_prefix = "Not an integer constant") const { return sstring(*this).to_int_strict (err_prefix); }
+  int to_nonneg_int_strict (const char* err_prefix = "Not a non-negative integer constant") const { return sstring(*this).to_nonneg_int_strict (err_prefix); }
+  double to_double_strict (const char* err_prefix = "Not a numeric constant") const { return sstring(*this).to_double_strict (err_prefix); }
+  double to_nonneg_double_strict (const char* err_prefix = "Not a non-negative numeric constant") const { return sstring(*this).to_nonneg_double_strict (err_prefix); }
+  // append formatted output, as for an sstring
+  template<class T> SExpr_atom& operator<< (const T& x) { sstring s; s << x; append (s); return *this; }
   // vector of strings
   static vector<SExpr_atom> from_vector (const vector<sstring>& s);
   // quoted output

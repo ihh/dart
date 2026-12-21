@@ -265,7 +265,7 @@ ostream& operator<< (ostream& out, const SExpr_atom& atom)
   if (atom.is_quoted)
     {
       out << '"';
-      for_const_contents (sstring, atom, chr)
+      for_const_contents (basic_string<char>, atom, chr)
 	switch (*chr)
 	  {
 	  case '\n':
@@ -291,7 +291,7 @@ ostream& operator<< (ostream& out, const SExpr_atom& atom)
       out << '"';
     }
   else
-    out << (sstring&) atom;
+    out << (const basic_string<char>&) atom;
   return out;
 }
 
