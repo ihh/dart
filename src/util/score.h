@@ -314,7 +314,7 @@ public:
     else if (a >= InfinityScore || b >= InfinityScore) return InfinityScore;
     Score diff = a - b;
     if (diff > 0) {   //  a > b
-      if (diff > DartScorePSumLookup) {
+      if (diff >= DartScorePSumLookup) {
 #if 0  /* commented out, because the warnings started to get on my nerves */
 #ifdef DART_DEBUG
 	inc_overflows (diff);
@@ -325,7 +325,7 @@ public:
 	return a + score_pr_sum_lookup[diff];
       }
     } else {          //  b > a
-      if (diff < -DartScorePSumLookup) {
+      if (diff <= -DartScorePSumLookup) {
 #if 0  /* commented out, because the warnings started to get on my nerves */
 #ifdef DART_DEBUG
 	inc_overflows (-diff);
@@ -369,7 +369,7 @@ public:
     {
       Score diff = loglike2score (a - b);
       if (diff > 0) {
-	if (diff > DartScorePSumLookup) {
+	if (diff >= DartScorePSumLookup) {
 #if 0  /* commented out, because the warnings started to get on my nerves */
 #ifdef DART_DEBUG
 	  inc_overflows (diff);
@@ -380,7 +380,7 @@ public:
 	  return a + score2loglike (score_pr_sum_lookup[diff]);
 	}
       } else {
-	if (diff < -DartScorePSumLookup) {
+	if (diff <= -DartScorePSumLookup) {
 #if 0  /* commented out, because the warnings started to get on my nerves */
 #ifdef DART_DEBUG
 	  inc_overflows (-diff);
