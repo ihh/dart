@@ -6,7 +6,7 @@
 #include "seq/alignment.h"
 
 // function to return a distance for two integer indices
-struct Dist_func : binary_function<int,int,double>
+struct Dist_func
 {
   virtual double operator() (int, int);
   virtual ~Dist_func();

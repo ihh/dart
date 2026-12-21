@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <memory>
 #include "util/sstring.h"
 #include "util/macros.h"
 #include "util/Regexp.h"
@@ -56,9 +57,10 @@ sstring& sstring::getline (istream& is, size_type max_size)
   while (1)
     {
       // read from the stream, until we reach the delimiter character, or fill the buffer.
-      char buf [buf_sz];
-      is.get (buf, buf_sz, term);
-      append (buf);
+      // (the buffer is on the heap, since lines can be longer than the stack is large)
+      unique_ptr<char[]> buf (new char [buf_sz]);
+      is.get (buf.get(), buf_sz, term);
+      append (buf.get());
       if (is.eof())
 	break;
       is.clear();

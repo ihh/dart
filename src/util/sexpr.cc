@@ -419,7 +419,7 @@ vector<SExpr*> SExpr::find_all (const char* child_tag, int offset)
 
 SExpr* SExpr::find_any (const vector<sstring>& child_tags, int offset)
 {
-  SExpr *ret = NULL;
+  SExpr *ret = nullptr;
   for_const_contents (vector<sstring>, child_tags, tag)
     if ((ret = find (*tag)))
       break;

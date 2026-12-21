@@ -84,7 +84,7 @@ class Log_streambuf : public streambuf, public Log_streambuf_vars
 
   inline void prepare_date_and_time()
   {
-    const time_t t = time(NULL);
+    const time_t t = time(nullptr);
     strftime (datebuf, TBUF_MAX_SZ, "%Y/%d/%m", localtime(&t));
     strftime (timebuf, TBUF_MAX_SZ, "%H:%M:%S", localtime(&t));
   }
@@ -225,7 +225,7 @@ class Log_stream : public ostream, public Log_stream_vars
   static inline const char* strip_path (const char* file_with_path)
     {
       const char* s;
-      while ((s = strchr (file_with_path, DIR_SEP_CHAR)) != NULL) file_with_path = s + 1;
+      while ((s = strchr (file_with_path, DIR_SEP_CHAR)) != nullptr) file_with_path = s + 1;
       return file_with_path;
     }
 
@@ -234,16 +234,16 @@ class Log_stream : public ostream, public Log_stream_vars
       if (log_streambuf.log_in_XML)
 	{
 	  if (tags ? (strlen(tags) > 0) : false)
-	    sprintf (file_tag_buf, "file=\"%s\" line=%d level=%d tags=\"%s\"", strip_path (src_file), src_line, current_log_level, tags);
+	    snprintf (file_tag_buf, FILETAG_MAX_SZ + 1, "file=\"%s\" line=%d level=%d tags=\"%s\"", strip_path (src_file), src_line, current_log_level, tags);
 	  else
-	    sprintf (file_tag_buf, "file=\"%s\" line=%d level=%d", strip_path (src_file), src_line, current_log_level);
+	    snprintf (file_tag_buf, FILETAG_MAX_SZ + 1, "file=\"%s\" line=%d level=%d", strip_path (src_file), src_line, current_log_level);
 	}
       else
 	{
 	  if (tags ? (strlen(tags) > 0) : false)
-	    sprintf (file_tag_buf, "<%s#%d> <%d %s>", strip_path (src_file), src_line, current_log_level, tags);
+	    snprintf (file_tag_buf, FILETAG_MAX_SZ + 1, "<%s#%d> <%d %s>", strip_path (src_file), src_line, current_log_level, tags);
 	  else
-	    sprintf (file_tag_buf, "<%s#%d> <%d>", strip_path (src_file), src_line, current_log_level);
+	    snprintf (file_tag_buf, FILETAG_MAX_SZ + 1, "<%s#%d> <%d>", strip_path (src_file), src_line, current_log_level);
 	}
       log_streambuf.new_file_tag (file_tag_buf);
       return *this;

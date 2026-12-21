@@ -63,7 +63,6 @@ void Stockholm::read_Stockholm (istream& in, Sequence_database& db, int max_line
 
   // read
   vector<sstring> gapped_seq;
-  bool found_format_version_id = FALSE;
   while (in && !in.eof())
     {
       sstring input;
@@ -138,11 +137,11 @@ void Stockholm::read_Stockholm (istream& in, Sequence_database& db, int max_line
 	  // horrible functional-style methods that i thought were cool when I first learned STL and now can't be arsed to excise
 	  g->append (row_data);
 	  remove_copy_if (row_data.begin(), row_data.end(), back_inserter(np_cur->seq), Alignment::is_gap_char);
-	  transform (row_data.begin(), row_data.end(), back_inserter(*p), not1(ptr_fun(Alignment::is_gap_char)));
+	  transform (row_data.begin(), row_data.end(), back_inserter(*p), [] (char c) { return !Alignment::is_gap_char (c); });
 	}
       
       else if (re_stock.Match (input.c_str()))  // ignore format-version identifiers
-	found_format_version_id = TRUE;
+	{ }
 
       else if (input.size() && re_nonwhite.Match (input.c_str()))
 	CLOGERR << "Warning: couldn't parse the following alignment input line: \"" << input << "\"\n";
@@ -402,7 +401,7 @@ void Stockholm::discard_wild_sequences (const Alphabet& alphabet)
   Alignment::discard_wild_sequences (alphabet);
   for (int r = 0; r < rows(); ++r)
     if (old_prof[r] && !prof[r])
-      np[r] = NULL;
+      np[r] = nullptr;
 }
 
 int Stockholm::add_row()
@@ -829,7 +828,7 @@ Stockade::Stockade (const Stockholm& s)
     {
       np[i] = Named_profile (*s.np[i]);
       align.np[i] = &np[i];
-      align.prof[i] = s.prof[i] ? &np[i].prof_sc : NULL;
+      align.prof[i] = s.prof[i] ? &np[i].prof_sc : nullptr;
     }
 }
 
@@ -840,7 +839,7 @@ Stockade& Stockade::operator= (const Stockade& s)
   for (int i = 0; i < (int) np.size(); ++i)
     {
       align.np[i] = &np[i];
-      align.prof[i] = s.align.prof[i] ? &np[i].prof_sc : NULL;
+      align.prof[i] = s.align.prof[i] ? &np[i].prof_sc : nullptr;
     }
   return *this;
 }

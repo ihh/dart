@@ -316,9 +316,9 @@ struct Single_HMM_mask : Single_HMM<int>
   void set_all_emit();
   void clear_all_emit();
 
-  const char* element_descriptor() const { return "update flags"; }
-  int  element_width() const { return 10; }
-  void show_element (const bool& element, ostream& o) const { o << element; }
+  const char* element_descriptor() const override { return "update flags"; }
+  int  element_width() const override { return 10; }
+  void show_element (const int& element, ostream& o) const override { o << element; }
 };
 
 // Single_HMM_counts structure contains expected transition- and emission-usage counts

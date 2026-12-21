@@ -60,7 +60,7 @@ template<class N> inline N asin(N x) { return atan2(x,sqrt(1.-x*x)); }
 // Schwartzian transform sort functor
 // Sorts by increasing cost
 template<class N>
-struct Schwartzian : binary_function <int, int, bool>
+struct Schwartzian
 {
   const vector<N>& cost;
   Schwartzian (const vector<N>& cost) : cost (cost) { }
@@ -78,7 +78,7 @@ struct Schwartzian : binary_function <int, int, bool>
 // Reverse Schwartzian transform sort functor
 // Sorts by decreasing value
 template<class N>
-struct Reverse_Schwartzian : binary_function <int, int, bool>
+struct Reverse_Schwartzian
 {
   const vector<N>& value;
   Reverse_Schwartzian (const vector<N>& value) : value (value) { }

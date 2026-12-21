@@ -102,7 +102,7 @@ void ECFG_builder::init_chain (ECFG_matrix_set& ems, SymIndex& term2chain, const
 void ECFG_builder::init_chain (ECFG_matrix_set& ems, const Alphabet_dictionary& alph_dict, const Alphabet& default_alphabet, SymIndex& term2chain, const SymPVar& sym2pvar, SExpr& chain_sexpr, double tres, bool allow_multi_char_tokens)
 {
   SExpr *state_list_parent_ptr = chain_sexpr.find_any(EG_CHAIN_TERM " " EG_CHAIN_TERMINAL);
-  if (state_list_parent_ptr == NULL)
+  if (state_list_parent_ptr == nullptr)
     THROWEXPR (EG_CHAIN_TERM " not found");
   list<SExpr>& state_list (state_list_parent_ptr->value().child);
 
@@ -210,7 +210,7 @@ void ECFG_builder::init_hybrid_chain (ECFG_matrix_set& ems, SymIndex& term2chain
   // See dart/src/hsm/em_matrix_base.h for a discussion of why this is so.
 
   SExpr *state_list_parent_ptr = hybrid_chain_sexpr.find_any(EG_CHAIN_TERM " " EG_CHAIN_TERMINAL);
-  if (state_list_parent_ptr == NULL)
+  if (state_list_parent_ptr == nullptr)
     THROWEXPR (EG_CHAIN_TERM " not found");
   list<SExpr>& state_list (state_list_parent_ptr->value().child);
 
@@ -248,7 +248,7 @@ void ECFG_builder::init_hybrid_chain (ECFG_matrix_set& ems, SymIndex& term2chain
   for_const_contents (vector<SExpr*>, components, component_sexpr)
     {
       SExpr *cpt_term_parent_ptr = (**component_sexpr).find_any(EG_CHAIN_TERM " " EG_CHAIN_TERMINAL);
-      if (cpt_term_parent_ptr == NULL)
+      if (cpt_term_parent_ptr == nullptr)
 	THROWEXPR ("In (" << **component_sexpr << "): " EG_CHAIN_TERM " not found");
       const vector<sstring> component_terminals = cpt_term_parent_ptr->value().atoms_to_strings();
       if (component_terminals.size() == 0)
@@ -1034,7 +1034,7 @@ ECFG_scores* ECFG_builder::init_ecfg (const Alphabet& alph, SExpr& grammar_sexpr
   for_const_contents (vector<SExpr*>, all_gff_sexpr, gff_sexpr)
     {
       SExpr* nonterm_name_parent_ptr = (**gff_sexpr).find_any (EG_GFF_NONTERM " " EG_GFF_NONTERMINAL);
-      if (nonterm_name_parent_ptr == NULL)
+      if (nonterm_name_parent_ptr == nullptr)
 	THROWEXPR ("In " << *gff_sexpr << ": " EG_GFF_NONTERM " not found");
       const sstring& nonterm_name = nonterm_name_parent_ptr->get_atom();
       if (nonterm2state.find (nonterm_name) == nonterm2state.end())
@@ -1230,7 +1230,7 @@ void ECFG_builder::init_grammars (Alphabet& alph, vector<ECFG_scores*>& ecfgs, S
   if (alph_sexpr)
     init_alphabet (alph, *alph_sexpr);
 
-  expand_macros (grammars_sexpr, alph_sexpr ? &alph : NULL, align_db, stock_db);
+  expand_macros (grammars_sexpr, alph_sexpr ? &alph : nullptr, align_db, stock_db);
 
   if (!alph_sexpr)
     init_alphabet (alph, grammars_sexpr.find_or_die (PK_ALPHABET));

@@ -83,7 +83,7 @@ bool bracket_maximum (Function& f, double& x1, double& x2, double& x3, double xm
   if (CTAGGING(-5,MAXIMISE_DEBUG))
     {
       const double n_points = 100.;
-      CL << "Debug: " << n_points << " points from " << x1 << " to " << x3 << "\n";
+      CL << "Debug: " << n_points << " points from " << xmin << " to " << xmax << "\n";
       for (double x = xmin; x < xmax; x += (xmax-xmin)/n_points)
 	{
 	  const double fx = f(x);

@@ -519,7 +519,7 @@ int InvertMatrix (double **a, int n, double *col, int *indx, double **a_inv)
 {  
   int			rc, i, j;  
     
-  rc = LUDecompose(a, n, col, indx, (double *)NULL);  
+  rc = LUDecompose(a, n, col, indx, (double *)nullptr);  
   if (rc == NO_ERROR) {  
     for (j = 0; j < n; j++) {  
       for (i = 0; i < n; i++) {  
@@ -616,7 +616,7 @@ int LUDecompose (double **a, int n, double *vv, int *indx, double *pd)
 			}  
 		}  
   
-	if (pd != NULL)  
+	if (pd != nullptr)  
 		*pd = d;  
 	return NO_ERROR;  
 }  

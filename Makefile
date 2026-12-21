@@ -1,10 +1,14 @@
 # Makefile for xrate.
 #
-# Requires GNU make, a C++11 compiler, a C compiler and perl (used at build
+# Requires GNU make, a C++17 compiler, a C compiler and perl (used at build
 # time to generate the list of logging tags and to embed Scheme sources).
 #
 #   make              build bin/xrate (optimized)
 #   make DEBUG=1      build an unoptimized binary with extra run-time checks
+#   make SANITIZE=1   build build/sanitize/xrate with AddressSanitizer and
+#                     UndefinedBehaviorSanitizer, which stop xrate with a
+#                     report on memory errors and undefined behaviour
+#                     (needs gcc or clang)
 #   make wasm         build xrate as WebAssembly (needs the Emscripten SDK);
 #                     see doc/WebAssembly.md
 #   make test         run the tests (see tests/README.md)
@@ -17,9 +21,11 @@
 #                     jbrowse/README.md
 #   make check-gc     run the Scheme tests with chibi-scheme's garbage
 #                     collector forced to run very often (slow)
+#   make check-sanitize  run the tests on the SANITIZE=1 build (slow)
 #   make clean        remove build products
 #
-# Object files go in build/<variant>/, executables in bin/.
+# Object files go in build/<variant>/, executables in bin/ (or, for the
+# SANITIZE=1 and check-gc builds, in build/<variant>/).
 
 # ---------------------------------------------------------------------------
 # Toolchain and flags
@@ -51,6 +57,19 @@ else ifeq ($(GC_STRESS),1)
 VARIANT   = gcstress
 OPTFLAGS ?= -O1 -g
 CHIBI_OPTFLAGS ?= -O1 -g
+else ifeq ($(SANITIZE),1)
+# AddressSanitizer and UndefinedBehaviorSanitizer, and the C++ library's
+# checks (such as of vector indices; libstdc++ only). Usually invoked as
+# 'make check-sanitize'. Memory leaks are not reported, since xrate does not
+# free everything before it exits. chibi-scheme is not checked for unaligned
+# accesses (its bytecode has unaligned operands) or signed overflow (its
+# number reader checks for overflow after multiplying).
+VARIANT   = sanitize
+SANITIZERS ?= -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+OPTFLAGS ?= -O1 -g $(FASTMATH) $(SANITIZERS) -D_GLIBCXX_ASSERTIONS
+CHIBI_OPTFLAGS ?= -O1 -g $(SANITIZERS) -fno-sanitize=alignment,signed-integer-overflow
+export ASAN_OPTIONS ?= detect_leaks=0
+export UBSAN_OPTIONS ?= print_stacktrace=1
 else ifeq ($(DEBUG),1)
 VARIANT   = debug
 OPTFLAGS  = -g -O0 -include src/util/dartdebug.h
@@ -75,7 +94,7 @@ CHIBI_CPPFLAGS := -I$(CHIBI_DIR)/include -DSEXP_USE_DL=0 -DSEXP_USE_MODULES=0 -D
 CHIBI_CFLAGS   ?= $(CHIBI_OPTFLAGS) -w
 
 CPPFLAGS += -Isrc $(CHIBI_CPPFLAGS) -DDARTDIR_DEFAULT='"$(DARTDIR_DEFAULT)"'
-CXXFLAGS += -std=c++11 $(OPTFLAGS) -Wall -Wno-overloaded-virtual
+CXXFLAGS += -std=c++17 $(OPTFLAGS) -Wall
 LDLIBS   += -lm
 
 # Optional: link against libhmsbeagle for GPU-accelerated pruning (make BEAGLE=1).
@@ -115,7 +134,7 @@ SCHEME_EMBEDDED_OBJ := $(BUILD)/obj/gen/scheme_embedded.o
 LIBXRATE := $(BUILD)/libxrate.a
 
 XRATE    := $(BINDIR)/xrate
-ifeq ($(GC_STRESS),1)
+ifneq ($(filter 1,$(GC_STRESS) $(SANITIZE)),)
 XRATE    := $(BUILD)/xrate
 endif
 
@@ -142,7 +161,7 @@ ALL_SRCS := $(foreach m,$(MODULES),$(wildcard src/$(m)/*.cc src/$(m)/*.h))
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries web jbrowse test test-wasm test-web check-gc gc-stress-binaries clean
+.PHONY: all wasm wasm-binaries web jbrowse test test-wasm test-web check-gc gc-stress-binaries check-sanitize clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -166,7 +185,7 @@ $(WASM_WEB): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
 #   make test TESTS=scheme
 test: $(XRATE) $(UNIT_TEST)
 	$(UNIT_TEST)
-	$(PERL) tests/run-tests.pl $(TESTS)
+	$(PERL) tests/run-tests.pl --xrate $(XRATE) $(TESTS)
 
 test-wasm: wasm
 	$(NODE) tests/web/test-runner.mjs $(WASM_WEB)
@@ -208,6 +227,15 @@ check-gc:
 	XRATE_GC_STRESS=1 $(PERL) tests/run-tests.pl --xrate build/gcstress/xrate scheme/
 
 gc-stress-binaries: $(XRATE) $(UNIT_TEST)
+
+# Runs all the tests on the sanitizer build (build/sanitize), which stops
+# xrate with a report if it finds a memory error or undefined behaviour.
+# The instrumentation changes rounding, so a few tests whose results are
+# sensitive to it can fail: regression/nj-branch-lengths (whose distances tie
+# exactly, so that rounding decides the tree) and sometimes
+# regression/preset-irrev-train (whose near-zero rates are rounding noise).
+check-sanitize:
+	$(MAKE) SANITIZE=1 test
 
 $(UNIT_TEST): $(BUILD)/obj/tests/test_scheme.o $(LIBXRATE)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LIBXRATE) $(LDLIBS)
