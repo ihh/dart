@@ -180,6 +180,11 @@ struct ECFG_EM_matrix : ECFG_matrix
   vector<Column_matrix> colmat;   // colmat[nonterm] = scratch Column_matrix, indexed by nonterm
   vector<vector<Loge> > ll_row;  // ll_row[nonterm][state] = scratch log-likelihood vector for unattached rows, indexed by nonterm & chain state
   vector<vector<Prob> > prob_row;  // prob_row[nonterm][state] = scratch probability vector for unattached rows, indexed by nonterm & chain state
+  void clear_unattached_row_scratch (int state_idx)  // reset ll_row[state_idx] and prob_row[state_idx] to probability zero
+  {
+    fill (ll_row[state_idx].begin(), ll_row[state_idx].end(), -InfinityLoge);
+    fill (prob_row[state_idx].begin(), prob_row[state_idx].end(), 0.);
+  }
   bool use_fast_prune;  // set this to use fast pruning algorithm
   vector<Fast_prune> fast_prune;  // faster implementation of the pruning algorithm; only used if use_fast_prune is TRUE
   bool fill_up_flag;  // clear this flag if emit_loglike() is precomputed
@@ -448,15 +453,19 @@ bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_
 	      marginal_ll = cm.total_log_likelihood();
 	    }
 	  // unattached rows
+	  // (init_row only writes the entries for the row's symbols, so clear the scratch vectors first)
 	  for_const_contents (vector<int>, tree.unattached_rows, row)
-	    if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, true))
-	      if (!gapped)
-		{
-		  Prob row_prob = 0.;
-		  for (int chain_state = 0; chain_state < chain_states; ++chain_state)
-		    row_prob += prob_scratch[chain_state] * pi[chain_state];
-		  NatsPMulAcc (marginal_ll, Prob2Nats (row_prob));
-		}
+	    {
+	      clear_unattached_row_scratch (state_idx);
+	      if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, true))
+		if (!gapped)
+		  {
+		    Prob row_prob = 0.;
+		    for (int chain_state = 0; chain_state < chain_states; ++chain_state)
+		      row_prob += prob_scratch[chain_state] * pi[chain_state];
+		    NatsPMulAcc (marginal_ll, Prob2Nats (row_prob));
+		  }
+	    }
 	  // log
 	  if (CTAGGING(3,FILL_UP))
 	    CL << "Marginal log likelihood (context): " << Nats2Bits(marginal_ll) << " bits\n";
@@ -477,15 +486,19 @@ bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_
 	  joint_ll = cm.total_log_likelihood();
 	}
       // unattached rows
+      // (init_row only writes the entries for the row's symbols, so clear the scratch vectors first)
       for_const_contents (vector<int>, tree.unattached_rows, row)
-	if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, false))
-	  if (!gapped)
-	    {
-	      Prob row_prob = 0.;
-	      for (int chain_state = 0; chain_state < chain_states; ++chain_state)
-		row_prob += prob_scratch[chain_state] * pi[chain_state];
-	      NatsPMulAcc (joint_ll, Prob2Nats (row_prob));
-	    }
+	{
+	  clear_unattached_row_scratch (state_idx);
+	  if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, false))
+	    if (!gapped)
+	      {
+		Prob row_prob = 0.;
+		for (int chain_state = 0; chain_state < chain_states; ++chain_state)
+		  row_prob += prob_scratch[chain_state] * pi[chain_state];
+		NatsPMulAcc (joint_ll, Prob2Nats (row_prob));
+	      }
+	}
       // calculate emit_ll = annot_emit_ll + joint_ll - marginal_ll
       emit_ll = NatsPMul3 (annot_emit_ll, joint_ll, -marginal_ll);
       // log
@@ -548,10 +561,13 @@ void ECFG_EM_matrix::fill_down (int subseq_idx, int state_idx, ECFG_counts* coun
 	  vector<Prob>& prob_scratch = prob_row[state_idx];
 	  int gapped = 0;
 	  for_const_contents (vector<int>, tree.unattached_rows, row)
-	    if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, false))
-	      if (!gapped)
-		for (int chain_state = 0; chain_state < chain_states; ++chain_state)
-		  s[chain_state] += prob_scratch[chain_state] * weight;
+	    {
+	      clear_unattached_row_scratch (state_idx);  // init_row only writes the entries for the row's symbols
+	      if (info.init_row (ecfg.alphabet, chain.classes, asp, *row, subseq, ll_scratch, &prob_scratch, gapped, false))
+		if (!gapped)
+		  for (int chain_state = 0; chain_state < chain_states; ++chain_state)
+		    s[chain_state] += prob_scratch[chain_state] * weight;
+	    }
 	}
     }
 }
