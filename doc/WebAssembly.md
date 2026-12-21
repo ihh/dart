@@ -5,7 +5,7 @@ xrate can be compiled to [WebAssembly](https://webassembly.org) with
 under Node.js. The WebAssembly build is the same program as the native one,
 built from the same sources, with the same options and output. It is used
 by the [web page](../web/README.md) and the
-[JBrowse plugin](../jbrowse/README.md) in this repository.
+[JBrowse plugin](../jbrowse/packages/plugin-xrate/README.md) in this repository.
 
 ## Building
 
@@ -77,7 +77,7 @@ describes both.
   [web/README.md](../web/README.md).
 - `make jbrowse` builds a plugin for the [JBrowse 2](https://jbrowse.org)
   genome browser that runs xrate on alignments and shows its annotations as
-  tracks. See [jbrowse/README.md](../jbrowse/README.md).
+  tracks. See [its README](../jbrowse/packages/plugin-xrate/README.md).
 
 Neither needs a server beyond one that serves static files: xrate runs on
 the user's own computer, and the data never leaves it.

@@ -17,7 +17,7 @@
 #                     see web/README.md
 #   make test-web     test the web page (needs Node.js; uses Playwright and
 #                     Chromium too, if installed)
-#   make jbrowse      build the JBrowse 2 plugin (needs pnpm); see
+#   make jbrowse      build the JBrowse 2 plugins (needs pnpm); see
 #                     jbrowse/README.md
 #   make check-gc     run the Scheme tests with chibi-scheme's garbage
 #                     collector forced to run very often (slow)

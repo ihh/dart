@@ -16,13 +16,14 @@ import { fileURLToPath } from 'node:url'
 
 const JBROWSE_VERSION = '4.3.0'
 const plugin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const repo = path.resolve(plugin, '..')
+const workspace = path.resolve(plugin, '../..')
+const repo = path.resolve(workspace, '..')
 const serveOnly = process.argv[2] === '--serve'
 const screenshots = serveOnly ? undefined : process.argv[2]
 
 async function jbrowseWeb() {
   if (process.env.JBROWSE_WEB) return path.resolve(process.env.JBROWSE_WEB)
-  const dir = path.join(plugin, '.jbrowse', `jbrowse-web-${JBROWSE_VERSION}`)
+  const dir = path.join(workspace, '.jbrowse', `jbrowse-web-${JBROWSE_VERSION}`)
   if (!fs.existsSync(path.join(dir, 'index.html'))) {
     const url = `https://github.com/GMOD/jbrowse-components/releases/download/v${JBROWSE_VERSION}/jbrowse-web-v${JBROWSE_VERSION}.zip`
     console.log(`# downloading ${url}`)
@@ -131,7 +132,7 @@ function serve(roots) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)))
 }
 
-const dataDir = path.join(plugin, '.jbrowse', 'data')
+const dataDir = path.join(workspace, '.jbrowse', 'data-xrate')
 fs.mkdirSync(dataDir, { recursive: true })
 fs.copyFileSync(path.join(repo, 'tests/data/tree.stk'), path.join(dataDir, 'mammals.stk'))
 fs.copyFileSync(path.join(repo, 'grammars/conservation_phylohmm.eg'), path.join(dataDir, 'conservation_phylohmm.eg'))

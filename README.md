@@ -56,7 +56,7 @@ plugin are built on it:
 source /path/to/emsdk/emsdk_env.sh
 make wasm       # bin/xrate.js (for Node.js) and bin/xrate-web.mjs (for browsers)
 make web        # a static web site in build/web
-make jbrowse    # the JBrowse plugin, in jbrowse/dist (needs pnpm)
+make jbrowse    # the JBrowse plugins, in jbrowse/packages/*/dist (needs pnpm)
 ```
 
 See [doc/WebAssembly.md](doc/WebAssembly.md).
@@ -75,7 +75,7 @@ See [doc/WebAssembly.md](doc/WebAssembly.md).
 | [doc/scripts.md](doc/scripts.md) | the Perl and Python scripts in `perl/` and `python/` |
 | [doc/WebAssembly.md](doc/WebAssembly.md) | the WebAssembly build |
 | [web/README.md](web/README.md) | the web page, and running xrate from JavaScript |
-| [jbrowse/README.md](jbrowse/README.md) | the JBrowse 2 plugin |
+| [jbrowse/README.md](jbrowse/README.md) | the JBrowse 2 plugins |
 | [tests/README.md](tests/README.md) | the tests |
 
 ## Repository layout
@@ -89,7 +89,7 @@ See [doc/WebAssembly.md](doc/WebAssembly.md).
 | `data/` | example alignments |
 | `perl/`, `python/` | scripts and libraries for working with xrate's files |
 | `web/` | the web page |
-| `jbrowse/` | the JBrowse 2 plugin |
+| `jbrowse/` | the JBrowse 2 plugins |
 | `tests/` | the tests |
 | `tools/` | scripts used by the build |
 | `doc/` | the documentation |

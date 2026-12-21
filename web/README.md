@@ -57,7 +57,7 @@ alignments into `build/web`.
 ## Using xrate from your own JavaScript
 
 The last three files are independent of the page, and can be used to run
-xrate from other web applications (the JBrowse plugin in `jbrowse/` does).
+xrate from other web applications (the JBrowse plugin in `jbrowse/packages/plugin-xrate/` does).
 In a page, run xrate in a worker so that long jobs don't freeze it:
 
 ```js

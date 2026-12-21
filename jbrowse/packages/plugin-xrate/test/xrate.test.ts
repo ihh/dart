@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import { XrateRunner } from '../src/xrate/xrate-runner.js'
 import { type XrateTrackSettings, trackFeatures, xrateJob } from '../src/xrate'
 
-const repo = path.resolve(__dirname, '../..')
+const repo = path.resolve(__dirname, '../../../..')
 const read = (file: string) => fs.readFileSync(path.join(repo, file), 'utf8')
 const runner = new XrateRunner({
   moduleUrl: pathToFileURL(path.join(repo, 'bin/xrate-web.mjs')).href,

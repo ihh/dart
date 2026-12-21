@@ -6,7 +6,9 @@ settings:
 
 importers:
 
-  .:
+  .: {}
+
+  packages/plugin-xrate:
     devDependencies:
       '@jbrowse/core':
         specifier: 4.3.0

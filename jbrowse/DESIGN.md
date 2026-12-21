@@ -48,13 +48,19 @@ Further easy wins are listed in [Other analyses](#other-analyses).
 
 ### Packages
 
-`jbrowse/` becomes a pnpm workspace:
+`jbrowse/` is a pnpm workspace (`pnpm build` and `pnpm test` at its root
+run every package's):
 
-| Package | Kind | Contents |
-| --- | --- | --- |
-| `packages/xrate-core` | library | running xrate (wrapping `web/xrate-runner.js` and `xrate-client.js`), alignments, coordinate mapping, windowing, conversion of xrate output to features, the `Analysis` interface, RNA structure notation |
-| `packages/plugin-xrate` | plugin | today's plugin: any grammar, any options, plus the built-in analyses below, each a lazily loaded module with its own menu item and view |
-| `packages/plugin-rna-structure` | plugin | the visualization-only RNA structure viewer; does not depend on xrate |
+| Package | Contents |
+| --- | --- |
+| `packages/plugin-xrate` | the xrate plugin: any grammar, any options, plus the built-in analyses below, each a lazily loaded module with its own menu item and view. Its `src/core/` holds what the analyses share: running xrate (wrapping `web/xrate-runner.js` and `xrate-client.js`), alignments, coordinate mapping, windowing, conversion of xrate output to features, and the `Analysis` interface |
+| `packages/plugin-rna-structure` | the visualization-only RNA structure viewer; does not depend on xrate |
+
+The shared code is a directory of `plugin-xrate`, not a package of its own,
+because nothing else uses it: the two plugins meet only in the features
+they exchange (a feature with a `structure` attribute, written by an xrate
+analysis, is drawn by the RNA structure plugin), so neither imports the
+other.
 
 The analyses are modules of `plugin-xrate`, not separate plugins, because
 each plugin bundle would otherwise carry its own copy of the 1.5 MB
@@ -117,7 +123,7 @@ An analysis runs on an alignment of the region shown in the genome view:
    whole-genome alignments (such as UCSC's) a source for every analysis.
 3. **FASTA alignments**, converted to Stockholm.
 
-`xrate-core` converts any of these to Stockholm, keeps the mapping from
+The core (`src/core/`) converts any of these to Stockholm, keeps the mapping from
 alignment columns to reference coordinates (columns where the reference has
 a gap map to no position), and handles the reverse strand (reverse
 complement, mapped back). If there is no tree, the analysis estimates one by
@@ -444,7 +450,7 @@ deployments have; separate workers do not).
 ## Milestones
 
 1. **Workspace and core**: move the plugin to `packages/plugin-xrate`,
-   extract `xrate-core` (alignment, mapping, output conversion), keep all
+   gather the shared code in `src/core/` (alignment, mapping, output conversion), keep all
    tests passing.
 2. **RNA structure plugin**: notation parsing, the built-in layout, the
    feature panel and view, R2DT and RNAcentral (tested against recorded

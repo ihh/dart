@@ -8,7 +8,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const plugin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const repo = path.resolve(plugin, '..')
+const repo = path.resolve(plugin, '../../..')
 const copies = [
   ['web/xrate-runner.js', 'src/xrate/xrate-runner.js'],
   ['web/xrate-client.js', 'src/xrate/xrate-client.js'],

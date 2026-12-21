@@ -1,5 +1,3 @@
 node_modules/
-dist/
-src/xrate/
+# JBrowse Web and demo data downloaded by the end-to-end tests
 .jbrowse/
-*.tsbuildinfo

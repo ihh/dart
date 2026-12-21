@@ -10,7 +10,7 @@
 - [File formats](formats.md): Stockholm, Newick, GFF, wiggle
 - [Scripts](scripts.md): the Perl and Python scripts in `perl/` and `python/`
 - [WebAssembly](WebAssembly.md): xrate in Node.js and web browsers; see also
-  the [web page](../web/README.md) and the [JBrowse plugin](../jbrowse/README.md)
+  the [web page](../web/README.md) and the [JBrowse plugin](../jbrowse/packages/plugin-xrate/README.md)
 
 The repository's [README](../README.md) describes how to build xrate, and
 [tests/README.md](../tests/README.md) the tests.
