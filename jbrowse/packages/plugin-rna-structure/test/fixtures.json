@@ -1,0 +1,37 @@
+{
+  "TRNA": {
+    "description": "Yeast tRNA-Phe, 76 nt, in dot-bracket",
+    "sequence": "GCGGAUUUAGCUCAGUUGGGAGAGCGCCAGACUGAAGAUCUGGAGGUCCUGUGUUCGAUCCACAGAAUUCGCACCA",
+    "dotBracket": "(((((((..((((........)))).(((((.......))))).....(((((.......))))))))))))....",
+    "wuss": "(((((((,,<<<<________>>>>,<<<<<_______>>>>>,,,,,<<<<<_______>>>>>)))))))::::"
+  },
+  "HAIRPIN": {
+    "sequence": "GGCGCUUCGGCGCC",
+    "dotBracket": ".((((....))))."
+  },
+  "MULTILOOP": {
+    "description": "A four-way junction: a closing helix and three branches",
+    "sequence": "GGGACCGAGCUUCGGCUCAAGCGAGAAAUCGCUAGUCCAGAAAUGGACAUGGUCCC",
+    "dotBracket": "((((.(((((....)))))..((((....))))..((((....))))..))))..."
+  },
+  "PSEUDOKNOT": {
+    "description": "An H-type pseudoknot",
+    "sequence": "GCGGCAAGCAUGGAUGCCGCAAAUAUCCAUG",
+    "dotBracket": "((((((..[[[[[[)))))).....]]]]]]"
+  },
+  "RRNA_5S": {
+    "description": "5S rRNA (Rfam RF00001, X07545.1/505-619), pairs of the Rfam consensus",
+    "sequence": "ACCCGGCCAUAGUGGCCGGGCAACACCCGGUCUCGUUUCGAACCCGGAAGUUAAGCCGGCCACGUCAGAACGGCCGUGAGGUCCGAGAGGCCUCGCAGCCGUUCUGAGCUGGGAU",
+    "dotBracket": "(((((((....((.(((((...((..((((((.......))..))))..))....)))))..))..((.((.....(.....((....)).....).....)).)).)))))))."
+  },
+  "RNA_6S": {
+    "description": "6S RNA (Rfam RF00013, X01238.1/1-183): a long rod with internal loops",
+    "sequence": "AUUUCUCUGAGAUGUUCGCAAGCGGGCCAGUCCCCUGAGCCGAUAUUUCAUACCACAAGAAUGUGGCGCUCCGCGGUUGGUGAGCAUGCUCGGUCCGUCCGAGAAGCCUUAAAACUGCGACGACACAUUCACCUUGAACCAAGGGUUCAAGGGUUACAGCCUGCGGCGGCAUCUCGGAGAUUC",
+    "dotBracket": "....((((((((((((.((..((((((....(((.((((((.................(((((.(.((...(((((((..((((....(((((.....)))))....)))).))))))).)).).))))).............)))))).))).....)))))).))))))))))))))...."
+  },
+  "EXTERIOR": {
+    "description": "Several helices in the exterior loop, with unpaired tails",
+    "sequence": "AAAGGGCAAAGCCCAAGGGAAACCCAACGCGAAAGCGUUUU",
+    "dotBracket": "...(((....))).(((....))).((((...))))....."
+  }
+}
