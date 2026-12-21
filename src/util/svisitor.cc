@@ -279,6 +279,13 @@ void SExpr_macros::expand_foreach (SExpr& parent_sexpr, SExprIter& parent_pos, u
 	  // yeah, this is so hacky and brittle it may not even survive you looking at it. write a proper lisp interpreter.
 	  if (old_erase_sz == erase.size())
 	    preorder_visit (*new_child);
+	  else if (erase.back() == new_child)
+	    {
+	      // new_child (e.g. a nested iteration) has been expanded, and nothing else refers to it,
+	      // so erase it now rather than keeping copies of it until the outermost expansion is finished
+	      erase.pop_back();
+	      parent_sexpr.child.erase (new_child);
+	    }
 	}
     }
   replace.erase (foreach_var);
