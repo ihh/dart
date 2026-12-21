@@ -1,7 +1,7 @@
 # xrate tests
 
 ```sh
-make test              # build xrate, then run all the tests (about 20 seconds)
+make test              # build xrate, then run all the tests (about a minute)
 make test TESTS=scheme # run only the tests whose names contain "scheme"
 make test-wasm         # run the tests on the WebAssembly build (Node.js)
 make check-gc          # Scheme tests with garbage collection on every allocation
@@ -32,6 +32,7 @@ test passed.
 | `grammars` | Loading and macro-expanding every grammar in `grammars/`, with and without an alignment | `grammars/expected.txt` |
 | `xrange` | Training on simulated alignments: the trained rates must fall in given ranges | `xrange/` |
 | `simulation` | Training on simulated alignments: expected substitution counts and trained parameters must agree with the simulation | `simulation/` |
+| `analyses` | The analysis grammars (`grammars/analyses/`) on alignments simulated with `xrate --simulate`: the analysis must recover the simulated annotation and parameters | `tools/validate-analysis.pl` |
 
 ### scheme
 
@@ -75,6 +76,24 @@ and a fingerprint of the expanded grammar (see below) are compared with
 `tests/grammars/expected.txt`. Some grammars are expected to fail: the
 grammar templates in `grammars/generators/`, grammars that need an
 alignment, and a few with errors (see the `exit=1` lines).
+
+### analyses
+
+`tests/tools/validate-analysis.pl` validates each analysis grammar by
+simulation: it simulates an alignment from the grammar with known
+parameters (`xrate --simulate`, with a fixed seed), runs the analysis as an
+application would (training the neutral or M0 model first, filling in the
+grammar's `&define`s, then training and annotating), and measures what is
+recovered: the accuracy of the annotation, the area under the ROC curve of
+the wiggle tracks, and the error of the estimated parameters. The tests run
+it with `--size small --check` (alignments of 150–1000 columns, a few
+seconds each), which fails if a measure is worse than a threshold in the
+script; `--size large` runs the bigger validation described in
+[../doc/grammars.md](../doc/grammars.md#analysis-grammars):
+
+```sh
+tests/tools/validate-analysis.pl --size large --out /tmp/validation all
+```
 
 ### xrange and simulation
 
@@ -126,7 +145,7 @@ must still be fixed.
 | `hybrid.eg`, `hybrid.stock` | a grammar with hybrid chains, and an alignment for it |
 | `bug1.eg`, `bug1.stock` | an irreversible-substitution grammar that once crashed xrate during training |
 | `dummy.stock` | a one-column alignment |
-| `tree.nh`, `tree4.nh` | Newick trees (two leaves; the tree of `tree.stk`) for simulation (`-sim`) |
+| `tree.nh`, `tree4.nh`, `tree12.nh` | Newick trees (two leaves; the tree of `tree.stk`; 12 mammals, with every node named) for simulation (`-sim`) |
 | `Short-Purine.mul`, `sane.stk`, `invrep.stk`, `dinuc.stk`, `bigtree.nh`, `newexample.eg` | further examples, not used by the tests |
 
 `data/xrate/` (used by some regression tests) holds two larger example

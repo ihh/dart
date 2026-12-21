@@ -308,6 +308,13 @@ In the Nielsen-Yang model built by this library, `omega` multiplies the
 rates of *synonymous* changes, not nonsynonymous ones as in the usual
 parameterization (`grammars/ny_phylohmm.eg` does the same). So the
 conventional dN/dS ratio is `1/omega` here.
+`grammars/analyses/dnds-m0.eg` builds the conventional model with
+`xrate-codon-chain` and its own rate function, and fixes the codon
+frequencies at their empirical values with `xrate-codon-frequencies`:
+
+```scheme
+ (&scheme (xrate-codon-frequency-params 'const-pgroup 'pi_ (xrate-codon-frequencies alignment 'F3x4)))
+```
 
 `tests/scheme/stdlib.eg` checks the library.
 

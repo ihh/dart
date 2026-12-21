@@ -13,6 +13,9 @@
 #                ranges (tests/xrange)
 #   simulation   training on simulated data; parameters and expected counts
 #                must match the simulation (tests/simulation)
+#   analyses     the analysis grammars (grammars/analyses) on alignments
+#                simulated with xrate --simulate: the truth must be recovered
+#                (tests/tools/validate-analysis.pl --size small --check)
 #
 # Options:
 #   --xrate CMD   how to run xrate (default: bin/xrate). For the WebAssembly
@@ -56,7 +59,7 @@ my $large_output = 100_000;  # bytes; larger expected outputs are stored as fing
 my $grammar_expected_file = 'tests/grammars/expected.txt';
 my %grammar_expected;
 
-my @tests = (scheme_tests(), regression_tests(), grammar_tests(), xrange_tests(), simulation_tests());
+my @tests = (scheme_tests(), regression_tests(), grammar_tests(), xrange_tests(), simulation_tests(), analysis_tests());
 if (@ARGV) {
     my @patterns = @ARGV;
     @tests = grep { my $name = $_->{name}; grep { index ($name, $_) >= 0 } @patterns } @tests;
@@ -418,6 +421,31 @@ sub simulation_tests {
                 write_file ("$test->{dir}/check-recovery.log", $output);
                 my ($summary) = $output =~ /^(.*outside tolerance.*)$/m;
                 return ($? == 0, $summary // tail ("$test->{dir}/check-recovery.log", 10));
+            },
+        };
+    }
+    return @tests;
+}
+
+# ---------------------------------------------------------------------------
+# Suite: analyses
+#
+# For each analysis grammar, tests/tools/validate-analysis.pl simulates a
+# small alignment with known annotation, runs the analysis (training and
+# annotation) and checks that the truth is recovered well enough. It prints
+# "# N checks, M failed".
+
+sub analysis_tests {
+    my @tests;
+    for my $analysis (qw(conservation-acceleration dnds-m0 dnds-classes lineage-acceleration)) {
+        push @tests, {
+            name => "analyses/$analysis",
+            run => sub {
+                my ($test) = @_;
+                my $output = `perl tests/tools/validate-analysis.pl --xrate '$xrate' --out $test->{dir} --size small --check $analysis 2>&1`;
+                write_file ("$test->{dir}/validate.log", $output);
+                my ($summary) = $output =~ /^# (\d+ checks, \d+ failed)$/m;
+                return ($? == 0, $? == 0 ? '' : ($summary ? "$summary\n" : '') . tail ("$test->{dir}/validate.log", 10));
             },
         };
     }

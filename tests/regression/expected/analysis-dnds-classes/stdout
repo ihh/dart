@@ -1,0 +1,11 @@
+# STOCKHOLM 1.0
+#=GF DE                  15 codons, with synonymous and nonsynonymous differences, and no stop codons
+#=GF NH                  ((human:0.1000000000,chimp:0.1200000000)hc:0.0500000000,(mouse:0.3000000000,rat:0.2800000000)mr:0.0700000000)root;
+#=GF SC_max_DNDS_Classes -169.84 bits
+#=GF SC_sum_DNDS_Classes -169.661 bits
+human                    atggctaaactgcgtgaatacggcattccctggaccgatcagttt
+chimp                    atggctaaactgcgcgaatacggcattccctggaccgaccagttt
+mouse                    atggccaagctgcgtgagtatggcatcccatggactgatcaattc
+rat                      atggcaaagttacgtgagtatggtatcccatggactgaacaattc
+#=GC OMEGA               111111111111111111111111111111111111111111111
+//

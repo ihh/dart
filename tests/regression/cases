@@ -25,6 +25,14 @@ hybrid-chains            | -g tests/data/hybrid.eg tests/data/hybrid.stock
 # holding the tracks of two alignments
 wiggle-sum               | -g tests/regression/wiggle-sum.eg -wig $OUT/tracks.wig -x $OUT/expanded.eg tests/data/tree.stk tests/data/tree.stk
 
+# The analysis grammars (grammars/analyses); tests/tools/validate-analysis.pl
+# (the analyses suite) checks what they recover from simulated alignments
+analysis-neutral-train   | -g grammars/analyses/neutral-hky85.eg -t $OUT/trained.eg -noa tests/data/tree.stk
+analysis-conservation    | -g grammars/analyses/conservation-acceleration.eg -wig $OUT/tracks.wig tests/data/tree.stk
+analysis-lineage         | -g grammars/analyses/lineage-acceleration.eg -wig $OUT/tracks.wig tests/data/tree.stk
+analysis-dnds-m0         | -g grammars/analyses/dnds-m0.eg -t $OUT/trained.eg -s tests/data/codon.stk
+analysis-dnds-classes    | -g grammars/analyses/dnds-classes.eg -wig $OUT/tracks.wig tests/data/codon.stk
+
 # Training
 hky85-train              | -g grammars/hky85.eg -t $OUT/trained.eg tests/data/tree.stk
 # A grammar with an annotation row for each branch: the trained grammar must
