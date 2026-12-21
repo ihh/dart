@@ -33,9 +33,9 @@ Two kinds of block hold Scheme code:
 | `(&scheme-discard EXPR ...)` | Each `EXPR` is evaluated, and the block is removed. Use it for definitions and side effects. |
 
 Blocks can appear at the top level of a grammar file or anywhere inside a
-`grammar` or `alphabet` form. All blocks share one Scheme environment and
-are evaluated in the order they appear in the file, so a definition in one
-block can be used by later ones:
+`grammar` form, but not inside an `alphabet` form (see below). All blocks
+share one Scheme environment and are evaluated in the order they appear in
+the file, so a definition in one block can be used by later ones:
 
 ```scheme
 (&scheme-discard
@@ -57,7 +57,22 @@ Scheme blocks are evaluated after the other macros have been expanded (see
 
 - Macros *inside* Scheme code are expanded before Scheme sees it:
   `(&scheme '(&cat a b))` gives `ab`. (Strings are left alone:
-  `(&scheme (string-length "(&cat a b)"))` gives 10.)
+  `(&scheme (string-length "(&cat a b)"))` gives 10.) In particular,
+  names defined with `&define`, and the variables of `&foreach` loops, are
+  replaced by their values in Scheme code too. `grammars/autodiscgamma.eg`
+  relies on this:
+
+  ```scheme
+  (&define CLASSES 4)
+  (&define SHAPE 0.5)
+  (&scheme-discard (define RATES (discrete-gamma-medians SHAPE SHAPE CLASSES)))
+  ...
+  (&foreach-integer CLASS (1 CLASSES)
+    ... (rate ((&scheme (list-ref RATES (&- CLASS 1))) * (&. p DEST))) ...)
+  ```
+
+  The substitution is textual, so don't give a Scheme variable the same
+  name as a `&define`d constant or a loop variable.
 - What Scheme produces is *not* macro-expanded afterwards: a `&foreach` in
   Scheme's output stays as it is. Generate the expanded form in Scheme
   instead.
