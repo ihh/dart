@@ -11,22 +11,6 @@
 #define ECFGDP_REPORT_INTERVAL 100000  /* number of bifurcations between logfile messages during DP */
 #define ECFG_MIN_TRACEBACK_ERROR_TOLERANCE  1e-3  /* max permissible error for ECFG traceback */
 
-// heuristic guard against potential underflow errors in Fast_prune:
-// reject fast pruning if alignment has over 100 rows.
-//
-// this was first empirically set to 500, to handle 5S_rRNA, where I first ran into underflow problems
-// it was then updated to 100 to be more conservative after I had some problems with smaller alignments
-// it's almost certainly not general enough: underflow depends on alphabet size, rate matrix, branch lengths ...
-//
-// should probably do something a bit more careful
-//  -- like trying with fast pruning, then retrying if underflow occurs.
-//
-// IH, 2/8/2007 (in Melbourne)
-inline const bool alignment_safe_from_fast_prune_underflow (const Stockholm& stock)
-{
-  return stock.rows() < 100;  // prevent Fast_prune underflow
-}
-
 ECFG_matrix::ECFG_matrix (const ECFG_scores& ecfg, Stockholm& stock, const ECFG_envelope& env)
   : ecfg (ecfg),
     env (env),
@@ -358,7 +342,7 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
     ll_row (ecfg.states()),
     prob_row (ecfg.states()),
     use_fast_prune (use_fast_prune),
-    fast_prune (ecfg.states()),
+    fast_prune (ecfg.matrix_set.chain.size()),
     fill_up_flag (true)
 
 {
@@ -373,9 +357,10 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
   Column_matrix tmp_colmat;
   colmat = vector<Column_matrix> (ecfg.states(), tmp_colmat);
 
-  // allocate colmat, ll_row, prob_row
+  // allocate colmat, ll_row, prob_row; prepare one Fast_prune for each chain that is used
   if (CTAGGING(-1,ECFG_EM_MATRIX))
     asp.show (CL);
+  vector<bool> fast_prune_prepared (fast_prune.size(), false);
   for (int s = 0; s < ecfg.states(); ++s)
     if (ecfg.state_info[s].emit_size())
       {
@@ -384,8 +369,11 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
 	colmat[s].alloc (tree.nodes(),
 			 chain_states,
 			 false); // don't allocate class labels
-	if (use_fast_prune)
-	  fast_prune[s].prepare (tree, lineage_matrix[chain_idx], colmat[s]);
+	if (use_fast_prune && !fast_prune_prepared[chain_idx])
+	  {
+	    fast_prune[chain_idx].prepare (tree, lineage_matrix[chain_idx], colmat[s]);
+	    fast_prune_prepared[chain_idx] = true;
+	  }
 	ll_row[s] = vector<Loge> (chain_states);
 	prob_row[s] = vector<Prob> (chain_states);
       }
@@ -1188,8 +1176,8 @@ void ECFG_outside_matrix::fill()
     }
 }
 
-ECFG_inside_outside_matrix::ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts)
-  : inside (ecfg, stock, asp, env),
+ECFG_inside_outside_matrix::ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts, bool use_fast_prune)
+  : inside (ecfg, stock, asp, env, use_fast_prune),
     outside (inside, counts)
 { }
 
@@ -1468,8 +1456,8 @@ void ECFG_inside_outside_matrix::annotate_hidden_classes (Stockholm& stock, cons
 }
 
 ECFG_CYK_matrix::ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock,
-				  const Aligned_score_profile& asp, const ECFG_envelope& env, bool try_fast_prune)
-  : ECFG_EM_matrix (ecfg, stock, asp, env, try_fast_prune && alignment_safe_from_fast_prune_underflow (stock)),  // guard against underflow
+				  const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune)
+  : ECFG_EM_matrix (ecfg, stock, asp, env, use_fast_prune),  // Fast_prune rescales, so there is no need to guard against underflow on large alignments
     final_state (UndefinedState)
 { }
 
@@ -1657,7 +1645,7 @@ void ECFG_trainer::do_dp (bool do_outside)
 
       const Aligned_score_profile& asp = asp_vec[n];
       ECFG_auto_envelope env (*stock, ecfg, max_subseq_len);
-      ECFG_inside_matrix inside (ecfg, *stock, asp, env, false);  // don't ever use fast pruning during training (not even post-iteration; likelihoods could turn out differently)
+      ECFG_inside_matrix inside (ecfg, *stock, asp, env, use_fast_prune);  // the outside pass prunes again for fill_down, using the same method, so the likelihoods agree
       inside.fill();	// calls fill_up() for each allowed subsequence, state pair
 
       CTAG(4,ECFG_EM) << "Alignment #" << n+1 << " inside log-likelihood is "

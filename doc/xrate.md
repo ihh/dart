@@ -590,7 +590,8 @@ These apply both to training and to branch-length optimization.
 | `-hc`, `--hidden-classes` | Label each site of each sequence with its most likely hidden class (`#=GR` lines). |
 | `-gff` *file* | Write GFF annotations to *file* instead of `#=GF GFF` lines in the alignment. Only allowed if a grammar declares `gff` output. |
 | `-wig`, `--wiggle` *file* | Write wiggle tracks to *file* instead of `#=GF WIG` lines in the alignment. |
-| `-fp`, `--fast-prune` | Use the pruning algorithm in probability space, rather than log space, for CYK (faster, but can underflow). |
+| `-fp`, `--fast-prune` | Do Felsenstein pruning in probability space, rescaling by powers of two to avoid underflow. This is the default. |
+| `-lp`, `--log-prune` | Do Felsenstein pruning in log space, as earlier versions did by default. Slower, and less exact (log-space sums use a lookup table, with errors of up to about 0.001 nats each); use it to reproduce earlier results. Runs that need only the Inside algorithm prune in probability space regardless, as they always did. |
 
 `-bgl` (`--beagle`) is accepted, but this build of `xrate` does not include
 the Beagle library and only prints a warning.

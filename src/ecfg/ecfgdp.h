@@ -185,8 +185,8 @@ struct ECFG_EM_matrix : ECFG_matrix
     fill (ll_row[state_idx].begin(), ll_row[state_idx].end(), -InfinityLoge);
     fill (prob_row[state_idx].begin(), prob_row[state_idx].end(), 0.);
   }
-  bool use_fast_prune;  // set this to use fast pruning algorithm
-  vector<Fast_prune> fast_prune;  // faster implementation of the pruning algorithm; only used if use_fast_prune is TRUE
+  bool use_fast_prune;  // set this to do pruning in probability space (with rescaling), rather than in log space
+  vector<Fast_prune> fast_prune;  // probability-space pruning, indexed by chain (states that share a chain share one); only used if use_fast_prune is TRUE
   bool fill_up_flag;  // clear this flag if emit_loglike() is precomputed
   vector<Subseq::Bifurc_in> bif_in;  // scratch, used to store bifurcation list returned by envelope during DP
 
@@ -196,7 +196,7 @@ struct ECFG_EM_matrix : ECFG_matrix
   // EM methods
   inline bool calc_annot_emit_ll (int subseq_idx, int state_idx, Loge& annot_emit_ll);  // calculates likelihood due to probabilistic/deterministic annotation tracks, places in annot_emit_ll, returns true if annot_emit_ll > -InfinityLoge
   inline void fill_up (int subseq_idx, int state_idx);  // fills emit_loglike(subseq_idx,state_idx), unless it has been filled already
-  inline bool compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_ll, bool condition_on_context = true);  // does Felsenstein pruning, leaving colmat[state_idx] filled; returns TRUE if fill_up was called on Column_matrix (i.e. kosher emit state)
+  inline bool compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_ll, bool condition_on_context = true, bool fill_colmat = false);  // does Felsenstein pruning; returns TRUE if pruning was done (i.e. kosher emit state); if fill_colmat is TRUE, leaves colmat[state_idx] filled, ready for fill_down
   inline void fill_down (int subseq_idx, int state_idx, ECFG_counts* counts = 0, vector<vector<Update_statistics*> >* lineage_stats = 0, double weight = 1.);  // updates stats, returns log-likelihood
 
   // Beagle helper methods
@@ -240,6 +240,7 @@ struct ECFG_trainer
   Loge best_loglike;  // best log-likelihood during training
   int max_subseq_len;
   ostream* training_log;
+  bool use_fast_prune;  // do pruning in probability space (with rescaling), rather than log space
 
   // EM control
   double em_min_inc;
@@ -254,6 +255,7 @@ struct ECFG_trainer
   ECFG_trainer (ECFG_scores& ecfg, const vector<Stockholm*>& stock_db, const vector<Aligned_score_profile>& asp_vec,
 		int max_subseq_len, ostream* training_log = 0)
     : ecfg (ecfg), stock_db (stock_db), asp_vec (asp_vec), counts (ecfg), max_subseq_len (max_subseq_len), training_log (training_log),
+      use_fast_prune (false),
       em_min_inc (.001), em_max_iter (-1),
       pseud_init(0.), pseud_mutate(0.), pseud_wait(0.)
   { }
@@ -306,7 +308,7 @@ struct ECFG_inside_outside_matrix : Grammar_state_enum, ECFG_posterior_probabili
   ECFG_outside_matrix outside;
 
   // constructor
-  ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts = 0);
+  ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts = 0, bool use_fast_prune = false);
 
   // fill method
   void fill();
@@ -337,7 +339,7 @@ struct ECFG_CYK_matrix : ECFG_EM_matrix
   int final_state;  // state of final cell, for traceback
 
   // constructor
-  ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool try_fast_prune = true);
+  ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = true);
 
   // build method
   void fill();
@@ -398,7 +400,7 @@ void ECFG_EM_matrix::fill_up (int subseq_idx, int state_idx)
     compute_emit_ll (subseq_idx, state_idx, *emit_ll);
 }
 
-bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_ll, bool condition_on_context)
+bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_ll, bool condition_on_context, bool fill_colmat)
 {
   // make refs to key variables
   const ECFG_state_info& info = ecfg.state_info[state_idx];
@@ -428,7 +430,8 @@ bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_
 
   // initialise the Column_matrix and call fill_up to do Felsenstein pruning
   Column_matrix& cm = colmat[state_idx];
-  Fast_prune& fp = fast_prune[state_idx];
+  Fast_prune& fp = fast_prune[info.matrix];
+  fp.colmat = &cm;
 
   // stuff for unattached rows...
   const int chain_states = ecfg.matrix_set.total_states(info.matrix);
@@ -446,7 +449,7 @@ bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_
       if (info.initialise (ecfg.alphabet, chain.classes, asp, subseq, stock, tree, cm, use_fast_prune ? &fp : (Fast_prune*) 0, true))
 	{
 	  if (use_fast_prune)
-	    marginal_ll = Prob2Nats (fp.prune());
+	    marginal_ll = fp.prune_ll();
 	  else
 	    {
 	      cm.fill_up (lineage_matrix[info.matrix], tree);
@@ -479,7 +482,7 @@ bool ECFG_EM_matrix::compute_emit_ll (int subseq_idx, int state_idx, Loge& emit_
     {
       Loge joint_ll = 0;
       if (use_fast_prune)
-	joint_ll = Prob2Nats (fp.prune());
+	joint_ll = fp.prune_ll (fill_colmat ? &cm : (Column_matrix*) 0);
       else
 	{
 	  cm.fill_up (lineage_matrix[info.matrix], tree);
@@ -537,7 +540,7 @@ void ECFG_EM_matrix::fill_down (int subseq_idx, int state_idx, ECFG_counts* coun
     return;
   // do the pruning (even if the emission log-likelihood is known, since colmat[state_idx] must be filled)
   Loge emit_ll;
-  if (compute_emit_ll (subseq_idx, state_idx, emit_ll))   // only proceed if pruning succeeded
+  if (compute_emit_ll (subseq_idx, state_idx, emit_ll, true, true))   // only proceed if pruning succeeded
     {
       // print fill_down log message
       if (CTAGGING(0,FILL_DOWN))

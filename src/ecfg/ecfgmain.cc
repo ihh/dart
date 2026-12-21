@@ -172,9 +172,10 @@ void ECFG_main::init_opts (const char* desc)
   opts.add ("wig -wiggle", wiggle_filename, "save Wiggle annotations to file, rather than interleaving into Stockholm output", false);
 
   opts.newline();
-  opts.print_title ("Acceleration of annotation DP algorithms (experimental)");
+  opts.print_title ("Felsenstein pruning");
 
-  opts.add ("fp -fast-prune", use_fast_prune = false, "attempt pruning algorithm in probability-space, rather than log-space (caveat: prone to underflow)");
+  opts.add ("fp -fast-prune", use_fast_prune = true, "do Felsenstein pruning in probability space, rescaling to avoid underflow", true,
+	    "lp -log-prune", "do Felsenstein pruning in log space, as earlier versions did by default; slower and less exact, for reproducing earlier results (runs that need only the Inside algorithm prune in probability space regardless, as they always did)");
 #if defined(BEAGLE_INCLUDED) && BEAGLE_INCLUDED
   opts.add ("bgl -beagle", use_beagle = false, "use Beagle GPU library to do pruning");
 #else /* BEAGLE_INCLUDED */
@@ -508,6 +509,7 @@ void ECFG_main::train_grammars()
 
 	tr->em_min_inc = em_min_inc;
 	tr->em_max_iter = em_max_iter;
+	tr->use_fast_prune = use_fast_prune;
 
 	tr->iterate_quick_EM (em_forgive);
       }
@@ -649,7 +651,7 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 	  const bool want_outside = report_postprob || report_confidence || want_wiggle || want_hidden_classes || want_ancestral_reconstruction;
 	  const bool want_inside = report_sumscore || want_outside;
 	  const bool want_fill_down = want_hidden_classes || want_ancestral_reconstruction;
-	  const bool want_fast_prune = use_fast_prune && !want_fill_down;
+	  const bool want_fast_prune = use_fast_prune;
 
 	  // log what we're doing
 	  CTAG(6,XRATE) << "Desired annotations:"
@@ -703,7 +705,7 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 	      // if needed, do inside-outside as well as CYK
 	      if (want_outside && !zero_likelihood)
 		{
-		  inout_mx = new ECFG_inside_outside_matrix (ecfg, *stock, asp, env, (ECFG_counts*) 0);
+		  inout_mx = new ECFG_inside_outside_matrix (ecfg, *stock, asp, env, (ECFG_counts*) 0, want_fast_prune);
 		  inout_mx->inside.use_precomputed (cyk_emit_loglike);  // re-use emit log-likelihoods calculated by CYK
 		  cyk_emit_loglike_initialized = false;  // safeguard against trying to use_precomputed twice
 		  inout_mx->outside.want_substitution_counts = want_fill_down;  // only call fill_down if necessary
@@ -760,7 +762,7 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 		inside_mx = &inout_mx->inside;
 	      else
 		{
-		  inside_mx = new ECFG_inside_matrix (ecfg, *stock, asp, env, true);
+		  inside_mx = new ECFG_inside_matrix (ecfg, *stock, asp, env, true);  // this path has always pruned in probability space, so -lp leaves it alone
 		  delete_inside_mx = true;
 
 		  if (cyk_emit_loglike_initialized)  // can we re-use emit log-likelihoods calculated by CYK?
