@@ -1,0 +1,345 @@
+;; Grammar DLESS_Doppelganger
+;;
+(grammar
+ (name DLESS_Doppelganger)
+ (transient-meta
+  (training-info (unix-time 1797888670) (final-bits -142.151) (alignment-filename tests/data/tree.stk)))
+ (parametric)
+ (update-rates 1)
+ (update-rules 1)
+
+ ;; Nonterminal declarations and modifiers
+
+ (nonterm (name START))
+ (nonterm (name REGULAR))
+ (nonterm (name SCALE_hc))
+ (nonterm (name SCALE_human))
+ (nonterm (name SCALE_chimp))
+ (nonterm (name SCALE_mr))
+ (nonterm (name SCALE_mouse))
+ (nonterm (name SCALE_rat))
+
+ ;; Transformation rules for grammar symbols
+
+ ;; Nonterminal START
+ ;;
+ (transform (from (START)) (to ()) (prob 1))
+ (transform (from (START)) (to (REGULAR)) (prob 0.142857))
+ (transform (from (START)) (to (SCALE_hc)) (prob 0.142857))
+ (transform (from (START)) (to (SCALE_human)) (prob 0.142857))
+ (transform (from (START)) (to (SCALE_chimp)) (prob 0.142857))
+ (transform (from (START)) (to (SCALE_mr)) (prob 0.142857))
+ (transform (from (START)) (to (SCALE_mouse)) (prob 0.142857))
+ (transform (from (START)) (to (SCALE_rat)) (prob 0.142857))
+
+ ;; Nonterminal REGULAR
+ ;;
+ (transform (from (REGULAR)) (to (regular_chain REGULAR*)) (gaps-ok))
+ (transform (from (REGULAR*)) (to ()) (prob 1))
+ (transform (from (REGULAR*)) (to (REGULAR)) (prob stayProb))
+ (transform (from (REGULAR*)) (to (SCALE_hc)) (prob leaveProb / 6))
+ (transform (from (REGULAR*)) (to (SCALE_human)) (prob leaveProb / 6))
+ (transform (from (REGULAR*)) (to (SCALE_chimp)) (prob leaveProb / 6))
+ (transform (from (REGULAR*)) (to (SCALE_mr)) (prob leaveProb / 6))
+ (transform (from (REGULAR*)) (to (SCALE_mouse)) (prob leaveProb / 6))
+ (transform (from (REGULAR*)) (to (SCALE_rat)) (prob leaveProb / 6))
+
+ ;; Nonterminal SCALE_hc
+ ;;
+ (transform (from (SCALE_hc)) (to (hybrid_hc SCALE_hc*)) (gaps-ok)
+  (annotate (row hc_rescaled) (column hybrid_hc) (label 1)))
+ (transform (from (SCALE_hc*)) (to ()) (prob 1))
+ (transform (from (SCALE_hc*)) (to (REGULAR)) (prob leaveProb / 6))
+ (transform (from (SCALE_hc*)) (to (SCALE_hc)) (prob stayProb))
+ (transform (from (SCALE_hc*)) (to (SCALE_human)) (prob leaveProb / 6))
+ (transform (from (SCALE_hc*)) (to (SCALE_chimp)) (prob leaveProb / 6))
+ (transform (from (SCALE_hc*)) (to (SCALE_mr)) (prob leaveProb / 6))
+ (transform (from (SCALE_hc*)) (to (SCALE_mouse)) (prob leaveProb / 6))
+ (transform (from (SCALE_hc*)) (to (SCALE_rat)) (prob leaveProb / 6))
+
+ ;; Nonterminal SCALE_human
+ ;;
+ (transform (from (SCALE_human)) (to (hybrid_human SCALE_human*)) (gaps-ok)
+  (annotate (row human_rescaled) (column hybrid_human) (label 1)))
+ (transform (from (SCALE_human*)) (to ()) (prob 1))
+ (transform (from (SCALE_human*)) (to (REGULAR)) (prob leaveProb / 6))
+ (transform (from (SCALE_human*)) (to (SCALE_hc)) (prob leaveProb / 6))
+ (transform (from (SCALE_human*)) (to (SCALE_human)) (prob stayProb))
+ (transform (from (SCALE_human*)) (to (SCALE_chimp)) (prob leaveProb / 6))
+ (transform (from (SCALE_human*)) (to (SCALE_mr)) (prob leaveProb / 6))
+ (transform (from (SCALE_human*)) (to (SCALE_mouse)) (prob leaveProb / 6))
+ (transform (from (SCALE_human*)) (to (SCALE_rat)) (prob leaveProb / 6))
+
+ ;; Nonterminal SCALE_chimp
+ ;;
+ (transform (from (SCALE_chimp)) (to (hybrid_chimp SCALE_chimp*)) (gaps-ok)
+  (annotate (row chimp_rescaled) (column hybrid_chimp) (label 1)))
+ (transform (from (SCALE_chimp*)) (to ()) (prob 1))
+ (transform (from (SCALE_chimp*)) (to (REGULAR)) (prob leaveProb / 6))
+ (transform (from (SCALE_chimp*)) (to (SCALE_hc)) (prob leaveProb / 6))
+ (transform (from (SCALE_chimp*)) (to (SCALE_human)) (prob leaveProb / 6))
+ (transform (from (SCALE_chimp*)) (to (SCALE_chimp)) (prob stayProb))
+ (transform (from (SCALE_chimp*)) (to (SCALE_mr)) (prob leaveProb / 6))
+ (transform (from (SCALE_chimp*)) (to (SCALE_mouse)) (prob leaveProb / 6))
+ (transform (from (SCALE_chimp*)) (to (SCALE_rat)) (prob leaveProb / 6))
+
+ ;; Nonterminal SCALE_mr
+ ;;
+ (transform (from (SCALE_mr)) (to (hybrid_mr SCALE_mr*)) (gaps-ok)
+  (annotate (row mr_rescaled) (column hybrid_mr) (label 1)))
+ (transform (from (SCALE_mr*)) (to ()) (prob 1))
+ (transform (from (SCALE_mr*)) (to (REGULAR)) (prob leaveProb / 6))
+ (transform (from (SCALE_mr*)) (to (SCALE_hc)) (prob leaveProb / 6))
+ (transform (from (SCALE_mr*)) (to (SCALE_human)) (prob leaveProb / 6))
+ (transform (from (SCALE_mr*)) (to (SCALE_chimp)) (prob leaveProb / 6))
+ (transform (from (SCALE_mr*)) (to (SCALE_mr)) (prob stayProb))
+ (transform (from (SCALE_mr*)) (to (SCALE_mouse)) (prob leaveProb / 6))
+ (transform (from (SCALE_mr*)) (to (SCALE_rat)) (prob leaveProb / 6))
+
+ ;; Nonterminal SCALE_mouse
+ ;;
+ (transform (from (SCALE_mouse)) (to (hybrid_mouse SCALE_mouse*)) (gaps-ok)
+  (annotate (row mouse_rescaled) (column hybrid_mouse) (label 1)))
+ (transform (from (SCALE_mouse*)) (to ()) (prob 1))
+ (transform (from (SCALE_mouse*)) (to (REGULAR)) (prob leaveProb / 6))
+ (transform (from (SCALE_mouse*)) (to (SCALE_hc)) (prob leaveProb / 6))
+ (transform (from (SCALE_mouse*)) (to (SCALE_human)) (prob leaveProb / 6))
+ (transform (from (SCALE_mouse*)) (to (SCALE_chimp)) (prob leaveProb / 6))
+ (transform (from (SCALE_mouse*)) (to (SCALE_mr)) (prob leaveProb / 6))
+ (transform (from (SCALE_mouse*)) (to (SCALE_mouse)) (prob stayProb))
+ (transform (from (SCALE_mouse*)) (to (SCALE_rat)) (prob leaveProb / 6))
+
+ ;; Nonterminal SCALE_rat
+ ;;
+ (transform (from (SCALE_rat)) (to (hybrid_rat SCALE_rat*)) (gaps-ok)
+  (annotate (row rat_rescaled) (column hybrid_rat) (label 1)))
+ (transform (from (SCALE_rat*)) (to ()) (prob 1))
+ (transform (from (SCALE_rat*)) (to (REGULAR)) (prob leaveProb / 6))
+ (transform (from (SCALE_rat*)) (to (SCALE_hc)) (prob leaveProb / 6))
+ (transform (from (SCALE_rat*)) (to (SCALE_human)) (prob leaveProb / 6))
+ (transform (from (SCALE_rat*)) (to (SCALE_chimp)) (prob leaveProb / 6))
+ (transform (from (SCALE_rat*)) (to (SCALE_mr)) (prob leaveProb / 6))
+ (transform (from (SCALE_rat*)) (to (SCALE_mouse)) (prob leaveProb / 6))
+ (transform (from (SCALE_rat*)) (to (SCALE_rat)) (prob stayProb))
+
+ ;; Probability and rate parameters
+
+ (pgroup
+  ((pa 0.268687)
+   (pc 0.230846)
+   (pg 0.249481)
+   (pu 0.251216))
+  ((stayProb 0.944747)
+   (leaveProb 0.0554757))
+  )  ;; end pgroup
+
+ (rate
+  (regular_rate 0.24367)
+  (rescaled_rate 0.00121233)
+  )  ;; end rate
+
+ ;; Pseudocounts for probability and rate parameters
+
+ (pseudocounts
+  (pa 1e-09)
+  (pc 1e-09)
+  (pg 1e-09)
+  (pu 1e-09)
+  (stayProb 1e-09)
+  (leaveProb 1e-09)
+  (regular_rate 0 0.0001)
+  (rescaled_rate 0 0.0001)
+  )  ;; end pseudocounts
+
+ ;; Expected counts and wait times for probability and rate parameters
+
+ (expected-counts
+  (pa 14.0264)
+  (pc 12.0535)
+  (pg 13.0268)
+  (pu 13.1122)
+  (stayProb 42.493)
+  (leaveProb 2.49431)
+  (regular_rate 6.27518 25.7584)
+  (rescaled_rate 0.00713099 5.88272)
+  )  ;; end expected-counts
+
+ ;; Expected counts and wait time for Markov chain substitution models
+
+ (expected-chain-counts
+  ((term (regular_chain))
+   (initial (state (a)) (count 12.9889))
+   (initial (state (c)) (count 10.1646))
+   (initial (state (g)) (count 11.992))
+   (initial (state (u)) (count 10.7911))
+   (wait (state (a)) (time 9.72311))
+   (mutate (from (a)) (to (c)) (count 0.0325729))
+   (mutate (from (a)) (to (g)) (count 0.985807))
+   (mutate (from (a)) (to (u)) (count 0.0305755))
+   (wait (state (c)) (time 7.08893))
+   (mutate (from (c)) (to (a)) (count 0.990531))
+   (mutate (from (c)) (to (g)) (count 0.0281248))
+   (mutate (from (c)) (to (u)) (count 2.26765))
+   (wait (state (g)) (time 9.11202))
+   (mutate (from (g)) (to (a)) (count 0.0247352))
+   (mutate (from (g)) (to (c)) (count 0.0165735))
+   (mutate (from (g)) (to (u)) (count 0.0204472))
+   (wait (state (u)) (time 8.47859))
+   (mutate (from (u)) (to (a)) (count 0.0206906))
+   (mutate (from (u)) (to (c)) (count 1.83798))
+   (mutate (from (u)) (to (g)) (count 0.0194866))
+  )  ;; end chain regular_chain
+  ((term (rescaled_chain))
+   (initial (state (a)) (count 0))
+   (initial (state (c)) (count 0))
+   (initial (state (g)) (count 0))
+   (initial (state (u)) (count 0))
+   (wait (state (a)) (time 2.21953))
+   (mutate (from (a)) (to (c)) (count 3.95282e-05))
+   (mutate (from (a)) (to (g)) (count 0.0013351))
+   (mutate (from (a)) (to (u)) (count 1.17653e-05))
+   (wait (state (c)) (time 1.61519))
+   (mutate (from (c)) (to (a)) (count 0.00151009))
+   (mutate (from (c)) (to (g)) (count 1.46729e-06))
+   (mutate (from (c)) (to (u)) (count 0.00240777))
+   (wait (state (g)) (time 2.0547))
+   (mutate (from (g)) (to (a)) (count 3.46374e-05))
+   (mutate (from (g)) (to (c)) (count 9.0827e-06))
+   (mutate (from (g)) (to (u)) (count 1.07688e-05))
+   (wait (state (u)) (time 1.96764))
+   (mutate (from (u)) (to (a)) (count 1.71134e-06))
+   (mutate (from (u)) (to (c)) (count 0.00176806))
+   (mutate (from (u)) (to (g)) (count 1.01021e-06))
+  )  ;; end chain rescaled_chain
+ )  ;; end expected-chain-counts
+
+ ;; Markov chain substitution models
+
+ (chain
+  (update-policy parametric)
+  (term (regular_chain))
+
+  ;; initial probability distribution
+  (initial (state (a)) (prob pa))
+  (initial (state (c)) (prob pc))
+  (initial (state (g)) (prob pg))
+  (initial (state (u)) (prob pu))
+
+  ;; mutation rates
+  (mutate (from (a)) (to (c)) (rate regular_rate * pc))
+  (mutate (from (a)) (to (g)) (rate regular_rate * pg))
+  (mutate (from (a)) (to (u)) (rate regular_rate * pu))
+  (mutate (from (c)) (to (a)) (rate regular_rate * pa))
+  (mutate (from (c)) (to (g)) (rate regular_rate * pg))
+  (mutate (from (c)) (to (u)) (rate regular_rate * pu))
+  (mutate (from (g)) (to (a)) (rate regular_rate * pa))
+  (mutate (from (g)) (to (c)) (rate regular_rate * pc))
+  (mutate (from (g)) (to (u)) (rate regular_rate * pu))
+  (mutate (from (u)) (to (a)) (rate regular_rate * pa))
+  (mutate (from (u)) (to (c)) (rate regular_rate * pc))
+  (mutate (from (u)) (to (g)) (rate regular_rate * pg))
+ )  ;; end chain regular_chain
+
+ (chain
+  (update-policy parametric)
+  (term (rescaled_chain))
+
+  ;; initial probability distribution
+  (initial (state (a)) (prob pa))
+  (initial (state (c)) (prob pc))
+  (initial (state (g)) (prob pg))
+  (initial (state (u)) (prob pu))
+
+  ;; mutation rates
+  (mutate (from (a)) (to (c)) (rate rescaled_rate * pc))
+  (mutate (from (a)) (to (g)) (rate rescaled_rate * pg))
+  (mutate (from (a)) (to (u)) (rate rescaled_rate * pu))
+  (mutate (from (c)) (to (a)) (rate rescaled_rate * pa))
+  (mutate (from (c)) (to (g)) (rate rescaled_rate * pg))
+  (mutate (from (c)) (to (u)) (rate rescaled_rate * pu))
+  (mutate (from (g)) (to (a)) (rate rescaled_rate * pa))
+  (mutate (from (g)) (to (c)) (rate rescaled_rate * pc))
+  (mutate (from (g)) (to (u)) (rate rescaled_rate * pu))
+  (mutate (from (u)) (to (a)) (rate rescaled_rate * pa))
+  (mutate (from (u)) (to (c)) (rate rescaled_rate * pc))
+  (mutate (from (u)) (to (g)) (rate rescaled_rate * pg))
+ )  ;; end chain rescaled_chain
+
+ (hybrid-chain
+  (term (hybrid_hc))
+  (row =hc)
+  (components
+   ((label 0) (term (regular_chain)))
+   ((label 1) (term (rescaled_chain)))
+  )
+ )  ;; end hybrid chain hybrid_hc
+
+ (hybrid-chain
+  (term (hybrid_human))
+  (row =human)
+  (components
+   ((label 0) (term (regular_chain)))
+   ((label 1) (term (rescaled_chain)))
+  )
+ )  ;; end hybrid chain hybrid_human
+
+ (hybrid-chain
+  (term (hybrid_chimp))
+  (row =chimp)
+  (components
+   ((label 0) (term (regular_chain)))
+   ((label 1) (term (rescaled_chain)))
+  )
+ )  ;; end hybrid chain hybrid_chimp
+
+ (hybrid-chain
+  (term (hybrid_mr))
+  (row =mr)
+  (components
+   ((label 0) (term (regular_chain)))
+   ((label 1) (term (rescaled_chain)))
+  )
+ )  ;; end hybrid chain hybrid_mr
+
+ (hybrid-chain
+  (term (hybrid_mouse))
+  (row =mouse)
+  (components
+   ((label 0) (term (regular_chain)))
+   ((label 1) (term (rescaled_chain)))
+  )
+ )  ;; end hybrid chain hybrid_mouse
+
+ (hybrid-chain
+  (term (hybrid_rat))
+  (row =rat)
+  (components
+   ((label 0) (term (regular_chain)))
+   ((label 1) (term (rescaled_chain)))
+  )
+ )  ;; end hybrid chain hybrid_rat
+
+)  ;; end grammar DLESS_Doppelganger
+
+;; Alphabet RNA
+;;
+(alphabet
+ (name RNA)
+ (token (a c g u))
+ (complement (u g c a))
+ (extend (to n) (from a) (from c) (from g) (from u))
+ (extend (to x) (from a) (from c) (from g) (from u))
+ (extend (to t) (from u))
+ (extend (to r) (from a) (from g))
+ (extend (to y) (from c) (from u))
+ (extend (to m) (from a) (from c))
+ (extend (to k) (from g) (from u))
+ (extend (to s) (from c) (from g))
+ (extend (to w) (from a) (from u))
+ (extend (to h) (from a) (from c) (from u))
+ (extend (to b) (from c) (from g) (from u))
+ (extend (to v) (from a) (from c) (from g))
+ (extend (to d) (from a) (from g) (from u))
+ (wildcard *)
+)  ;; end alphabet RNA
+

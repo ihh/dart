@@ -27,6 +27,10 @@ wiggle-sum               | -g tests/regression/wiggle-sum.eg -wig $OUT/tracks.wi
 
 # Training
 hky85-train              | -g grammars/hky85.eg -t $OUT/trained.eg tests/data/tree.stk
+# A grammar with an annotation row for each branch: the trained grammar must
+# give each rule only the rows it annotates (it once gained an empty
+# "(annotate (row ROW))" for every other row, which could not be read back)
+rescaled-branch-train    | -g grammars/rescaled_branch_phylohmm.eg -t $OUT/trained.eg -noa tests/data/tree.stk
 nielsen-yang-train       | -g grammars/nielsen-yang.eg -t $OUT/trained.eg -noa tests/data/codon.stk
 # bug1 once crashed in training. Most of its trained rates are vanishingly
 # small (1e-70 and less), and which of them underflow to zero depends on the

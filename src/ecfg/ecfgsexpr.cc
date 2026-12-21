@@ -1615,6 +1615,8 @@ void ECFG_builder::ecfg2stream (ostream& out, const Alphabet& alph, const ECFG_s
 	      for_const_contents (ECFG_state_info::ECFG_state_annotation, info.annot, row_annot)
 		{
 		  const sstring& row = row_annot->first;
+		  if (row_annot->second.empty())
+		    continue;  // no labels for this row: (annotate (row ROW)) could not be read back
 		  if (row_annot->second.size() == 1 && row_annot->second.begin()->second.is_one()) {
 		    // deterministic
 		    const sstring& label = row_annot->second.begin()->first;

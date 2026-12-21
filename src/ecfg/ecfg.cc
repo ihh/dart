@@ -1596,13 +1596,18 @@ void ECFG_counts::inc_var_counts (PCounts&           var_counts,
       int n_feat = 0;
       for_const_contents (set<sstring>, gc_feat_set, f)
 	{
-	  const ECFG_state_info::String_prob_dist& sprob = ((ECFG_state_info&)info).annot[*f];  // cast away const
-	  const String_counts& scount = state_annot_count[s][n_feat];
-	  for_const_contents (String_counts, scount, sc) {
-	    ECFG_state_info::String_prob_dist::const_iterator sprob_iter = sprob.find (sc->first);
-	    if (sprob_iter != sprob.end())
-	      sprob_iter->second.inc_var_counts (var_counts, ecfg.pscores, weight * sc->second);
-	  }
+	  // (look the row up without adding it: a state that does not annotate a row must not acquire an empty annotation for it)
+	  const ECFG_state_info::ECFG_state_annotation::const_iterator annot_iter = info.annot.find (*f);
+	  if (annot_iter != info.annot.end())
+	    {
+	      const ECFG_state_info::String_prob_dist& sprob = annot_iter->second;
+	      const String_counts& scount = state_annot_count[s][n_feat];
+	      for_const_contents (String_counts, scount, sc) {
+		ECFG_state_info::String_prob_dist::const_iterator sprob_iter = sprob.find (sc->first);
+		if (sprob_iter != sprob.end())
+		  sprob_iter->second.inc_var_counts (var_counts, ecfg.pscores, weight * sc->second);
+	      }
+	    }
 	  ++n_feat;
 	}
     }
