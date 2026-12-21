@@ -499,7 +499,7 @@ void ECFG_EM_matrix::compute_phylo_likelihoods_with_beagle()
 					    tree.nodes(),	           /**< Number of rate matrix buffers (input) */
 					    1,                       /**< Number of rate categories (input) */
 					    0,                       /**< Number of scaling buffers */
-					    NULL,			   /**< List of potential resource on which this instance is allowed (input, NULL implies no restriction */
+					    nullptr,			   /**< List of potential resource on which this instance is allowed (input, NULL implies no restriction */
 					    0,			   /**< Length of resourceList list (input) */
 					    BEAGLE_FLAG_PROCESSOR_GPU,            	   /**< Bit-flags indicating preferred implementation charactertistics, see BeagleFlags (input) */
 					    0,                       /**< Bit-flags indicating required implementation characteristics, see BeagleFlags (input) */

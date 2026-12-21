@@ -287,7 +287,7 @@ public:
 	  const int offset = (((unsigned char*)p)[1] << 8) + ((unsigned char*)p)[2];
 	  
 		if (offset == 0)
-			return(NULL);
+			return(nullptr);
 		
 		return((OP(p) == BACK) ? p-offset : p+offset);
 	}
@@ -451,7 +451,7 @@ void CRegCompiler::regtail(char* p, char* val)
 	char* temp;
 
 	// Find last node. 
-	for (scan = p; (temp = regnext(scan)) != NULL; scan = temp)
+	for (scan = p; (temp = regnext(scan)) != nullptr; scan = temp)
 		continue;
 
 	int next_ptr = (OP(scan) == BACK) ? scan - val : val - scan;
@@ -578,7 +578,7 @@ bool regexp_internal::regcomp(const char* exp)
 	char* scan;
 	int flags;
 
-	if (exp == NULL)
+	if (exp == nullptr)
 	{
 		regerror( REGERR_NULL_TO_REGCOMP );
 		return 0;
@@ -587,7 +587,7 @@ bool regexp_internal::regcomp(const char* exp)
 	// First pass: determine size, legality.
 	CRegValidator tester( exp );
 
-	if (tester.reg(0, &flags) == NULL)
+	if (tester.reg(0, &flags) == nullptr)
 		return false;
 
 	// Small enough for pointer-storage convention? 
@@ -603,7 +603,7 @@ bool regexp_internal::regcomp(const char* exp)
 
 	CRegCompiler comp( exp, program );
 	// Second pass: emit code. 
-	if (comp.reg(0, &flags) == NULL)
+	if (comp.reg(0, &flags) == nullptr)
 		return false;
 
 	scan = program + 1;			// First BRANCH. 
@@ -626,10 +626,10 @@ bool regexp_internal::regcomp(const char* exp)
 		 
 		if (flags&SPSTART) 
 		{
-			char* longest = NULL;
+			char* longest = nullptr;
 			size_t len = 0;
 
-			for (; scan != NULL; scan = regnext(scan))
+			for (; scan != nullptr; scan = regnext(scan))
 				if (OP(scan) == EXACTLY && strlen(OPERAND(scan)) >= len)
 				{
 					longest = OPERAND(scan);
@@ -672,7 +672,7 @@ char* CRegCompilerBase::reg( int paren, int *flagp )
 		if (regnpar >= Regexp::NSUBEXP)
 		{
 			regerror(REGERR_TO_MANY_PAREN);
-			return NULL;
+			return nullptr;
 		}
 		parno = regnpar;
 		regnpar++;
@@ -681,8 +681,8 @@ char* CRegCompilerBase::reg( int paren, int *flagp )
 
 	// Pick up the branches, linking them together. 
 	br = regbranch(&flags);
-	if (br == NULL)
-		return(NULL);
+	if (br == nullptr)
+		return(nullptr);
 	if (paren)
 		regtail(ret, br);	// OPEN -> first. 
 	else
@@ -693,8 +693,8 @@ char* CRegCompilerBase::reg( int paren, int *flagp )
 	{
 		regparse++;
 		br = regbranch(&flags);
-		if (br == NULL)
-			return(NULL);
+		if (br == nullptr)
+			return(nullptr);
 		regtail(ret, br);	// BRANCH -> BRANCH. 
 		*flagp &= ~(~flags&HASWIDTH);
 		*flagp |= flags&SPSTART;
@@ -705,26 +705,26 @@ char* CRegCompilerBase::reg( int paren, int *flagp )
 	regtail(ret, ender);
 
 	// Hook the tails of the branches to the closing node. 
-	for (br = ret; br != NULL; br = regnext(br))
+	for (br = ret; br != nullptr; br = regnext(br))
 		regoptail(br, ender);
 
 	// Check for proper termination. 
 	if (paren && *regparse++ != ')')
 	{
 		regerror( REGERR_UNTERMINATED_PAREN );
-		return NULL;
+		return nullptr;
 	}
 	else if (!paren && *regparse != '\0')
 	{
 		if (*regparse == ')')
 		{
 			regerror( REGERR_UNMATCHED_PAREN );
-			return NULL;
+			return nullptr;
 		}
 		else
 		{
 			regerror( REGERR_INTERNAL_ERROR_JUNK );
-			return NULL;
+			return nullptr;
 		}
 		// NOTREACHED 
 	}
@@ -747,20 +747,20 @@ char* CRegCompilerBase::regbranch(int *flagp)
 	*flagp = WORST;				// Tentatively. 
 
 	ret = regnode(BRANCH);
-	chain = NULL;
+	chain = nullptr;
 	while ((c = *regparse) != '\0' && c != '|' && c != ')')
 	{
 		latest = regpiece(&flags);
-		if (latest == NULL)
-			return(NULL);
+		if (latest == nullptr)
+			return(nullptr);
 		*flagp |= flags&HASWIDTH;
-		if (chain == NULL)		// First piece. 
+		if (chain == nullptr)		// First piece. 
 			*flagp |= flags&SPSTART;
 		else
 			regtail(chain, latest);
 		chain = latest;
 	}
-	if (chain == NULL)			// Loop ran zero times. 
+	if (chain == nullptr)			// Loop ran zero times. 
 		(void) regnode(NOTHING);
 
 	return(ret);
@@ -782,8 +782,8 @@ char* CRegCompilerBase::regpiece(int *flagp)
 	int flags;
 
 	ret = regatom(&flags);
-	if (ret == NULL)
-		return(NULL);
+	if (ret == nullptr)
+		return(nullptr);
 
 	op = *regparse;
 	if (!ISREPN(op))
@@ -795,7 +795,7 @@ char* CRegCompilerBase::regpiece(int *flagp)
 	if (!(flags&HASWIDTH) && op != '?' )
 	{
 		regerror( REGERR_OP_COULD_BE_EMPTY );
-		return NULL;
+		return nullptr;
 	}
 	switch (op)
 	{
@@ -839,7 +839,7 @@ char* CRegCompilerBase::regpiece(int *flagp)
 	if (ISREPN(*regparse))
 	{
 		regerror( REGERR_NESTED_OP );
-		return NULL;
+		return nullptr;
 	}
 
 	return(ret);
@@ -903,7 +903,7 @@ char* CRegCompilerBase::regatom(int * flagp)
 					if (range > rangeend)
 					{
 						regerror( REGERR_INVALID_RANGE );
-						return NULL;
+						return nullptr;
 					}
 					for (range++; range <= rangeend; range++)
 						regc(range);
@@ -914,15 +914,15 @@ char* CRegCompilerBase::regatom(int * flagp)
 			if (c != ']')
 			{
 				regerror( REGERR_UNMATCHED_BRACE );
-				return NULL;
+				return nullptr;
 			}
 			*flagp |= HASWIDTH|SIMPLE;
 			break;
 		}
 		case '(':
 			ret = reg(1, &flags);
-			if (ret == NULL)
-				return(NULL);
+			if (ret == nullptr)
+				return(nullptr);
 			*flagp |= flags&(HASWIDTH|SPSTART);
 			break;
 		case '\0':
@@ -930,13 +930,13 @@ char* CRegCompilerBase::regatom(int * flagp)
 		case ')':
 			// supposed to be caught earlier 
 			regerror( REGERR_INTERNAL_UNEXPECTED_CHAR );
-			return NULL;
+			return nullptr;
 		case '?':
 		case '+':
 		case '*':
 			{
 				regerror( REGERR_OP_FOLLOWS_NOTHING );
-				return NULL;
+				return nullptr;
 			}
 		case '\\':
 			switch (*regparse++)
@@ -944,7 +944,7 @@ char* CRegCompilerBase::regatom(int * flagp)
 				case '\0':
 				{
 					regerror( REGERR_TRAILING_ESC );
-					return NULL;
+					return nullptr;
 				}
 				case '<':
 					ret = regnode(WORDA);
@@ -1081,7 +1081,7 @@ int regnarrate = 0;
 bool regexp_internal::regexec( char* str )
 {
 	// Be paranoid. 
-	if ( str == NULL )
+	if ( str == nullptr )
 	{
 		regerror( REGERR_NULLARG );
 		return false;
@@ -1095,7 +1095,7 @@ bool regexp_internal::regexec( char* str )
 	}
 
 	// If there is a "must appear" string, look for it. 
-	if ( regmust != NULL && strstr( str, regmust ) == NULL )
+	if ( regmust != nullptr && strstr( str, regmust ) == nullptr )
 		return false;
 
 	CRegExecutor executor( this, str );
@@ -1108,7 +1108,7 @@ bool regexp_internal::regexec( char* str )
 	if ( regstart != '\0' )
 	{
 		// We know what char it must start with. 
-		for ( char* s = str; s != NULL; s = strchr( s+1 , regstart ) )
+		for ( char* s = str; s != nullptr; s = strchr( s+1 , regstart ) )
 			if ( executor.regtry( s) )
 				return true;
 		return false;
@@ -1136,8 +1136,8 @@ bool CRegExecutor::regtry( char* str )
 	enp = prog->endp;
 	for (i = Regexp::NSUBEXP; i > 0; i--)
 	{
-		*stp++ = NULL;
-		*enp++ = NULL;
+		*stp++ = nullptr;
+		*enp++ = nullptr;
 	}
 	if ( regmatch( prog->program + 1 ) )
 	{
@@ -1164,10 +1164,10 @@ bool CRegExecutor::regmatch( char* prog )
 	char* next;		// Next node. 
 
 #ifdef _RE_DEBUG
-	if (prog != NULL && regnarrate)
+	if (prog != nullptr && regnarrate)
 		_ftprintf(stderr, "%s(\n", regprop(prog));
 #endif
-	for (scan = prog; scan != NULL; scan = next)
+	for (scan = prog; scan != nullptr; scan = next)
 	{
 #ifdef _RE_DEBUG
 		if (regnarrate)
@@ -1222,13 +1222,13 @@ bool CRegExecutor::regmatch( char* prog )
 			}
 			case ANYOF:
 				if (*reginput == '\0' ||
-						strchr(OPERAND(scan), *reginput) == NULL)
+						strchr(OPERAND(scan), *reginput) == nullptr)
 					return false;
 				reginput++;
 				break;
 			case ANYBUT:
 				if (*reginput == '\0' ||
-						strchr(OPERAND(scan), *reginput) != NULL)
+						strchr(OPERAND(scan), *reginput) != nullptr)
 					return false;
 				reginput++;
 				break;
@@ -1249,7 +1249,7 @@ bool CRegExecutor::regmatch( char* prog )
 					// invocation of the same parentheses
 					// already has.
 					 
-					if (regstartp[no] == NULL)
+					if (regstartp[no] == nullptr)
 						regstartp[no] = input;
 					return true;
 				}
@@ -1270,7 +1270,7 @@ bool CRegExecutor::regmatch( char* prog )
 					// invocation of the same parentheses
 					// already has.
 					 
-					if (regendp[no] == NULL)
+					if (regendp[no] == nullptr)
 						regendp[no] = input;
 					return true;
 				}
@@ -1383,7 +1383,7 @@ void regexp_internal::regdump()
 		op = OP(s);
 		_tprintf("%2d%s", s-program, regprop(s));	// Where, what. 
 		next = regnext(s);
-		if (next == NULL)		// Next ptr. 
+		if (next == nullptr)		// Next ptr. 
 			_tprintf("(0)");
 		else 
 			_tprintf("(%d)", (s-program)+(next-s));
@@ -1406,7 +1406,7 @@ void regexp_internal::regdump()
 		_tprintf("start `%c' ", regstart);
 	if (reganch)
 		_tprintf("anchored ");
-	if (regmust != NULL)
+	if (regmust != nullptr)
 		_tprintf("must have \"%s\"", regmust);
 	_tprintf("\n");
 }
@@ -1441,19 +1441,19 @@ char* CRegProgramAccessor::regprop( char* op )
 	case OPEN+4: case OPEN+5: case OPEN+6:
 	case OPEN+7: case OPEN+8: case OPEN+9:
 		_stprintf(buf+strlen(buf), "OPEN%d", OP(op)-OPEN);
-		p = NULL;
+		p = nullptr;
 		break;
 	case CLOSE+1: case CLOSE+2: case CLOSE+3:
 	case CLOSE+4: case CLOSE+5: case CLOSE+6:
 	case CLOSE+7: case CLOSE+8: case CLOSE+9:
 		_stprintf(buf+strlen(buf), "CLOSE%d", OP(op)-CLOSE);
-		p = NULL;
+		p = nullptr;
 		break;
 	default:
 		regerror( REGERR_CORRUPTED_OPCODE );
 		break;
 	}
-	if (p != NULL)
+	if (p != nullptr)
 		(void) strcat(buf, p);
 	return(buf);
 }
@@ -1652,7 +1652,7 @@ sstring regexp_internal::GetReplaceString( const char* sReplaceExp ) const
 	int no;
 	size_t len;
 
-	if( sReplaceExp == NULL )
+	if( sReplaceExp == nullptr )
 	{
 		regerror( REGERR_NULL_TO_REGSUB  );
 		return szEmpty;
@@ -1681,7 +1681,7 @@ sstring regexp_internal::GetReplaceString( const char* sReplaceExp ) const
 				c = *src++;
 			replacelen++;
 		} 
-		else if (startp[no] != NULL && endp[no] != NULL &&
+		else if (startp[no] != nullptr && endp[no] != nullptr &&
 					endp[no] > startp[no]) 
 		{
 			// Get tagged expression
@@ -1710,7 +1710,7 @@ sstring regexp_internal::GetReplaceString( const char* sReplaceExp ) const
 				c = *src++;
 			szReplace.push_back(c);
 		} 
-		else if (startp[no] != NULL && endp[no] != NULL &&
+		else if (startp[no] != nullptr && endp[no] != nullptr &&
 					endp[no] > startp[no]) 
 		{
 			// Get tagged expression

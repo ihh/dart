@@ -301,7 +301,7 @@ bool ECFG_matrix_set::all_chains_use_default_alphabet() const
 bool ECFG_matrix_set::has_hybrid_chains() const
 {
   for_const_contents (vector<ECFG_chain>, chain, c)
-    if (c->matrix == NULL)
+    if (c->matrix == nullptr)
       return true;
   return false;
 }
@@ -489,7 +489,7 @@ void ECFG_scores::set_infix_len (int max_subseq_len)
 const ECFG_chain* ECFG_scores::first_single_pseudoterminal_chain() const
 {
   for (int m = 0; m < (int) matrix_set.chain.size(); ++m)
-    if (matrix_set.chain[m].word_len == 1 && matrix_set.chain[m].matrix != NULL)
+    if (matrix_set.chain[m].word_len == 1 && matrix_set.chain[m].matrix != nullptr)
       return &matrix_set.chain[m];
   return (ECFG_chain*) 0;
 }

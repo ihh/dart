@@ -401,7 +401,7 @@ void Stockholm::discard_wild_sequences (const Alphabet& alphabet)
   Alignment::discard_wild_sequences (alphabet);
   for (int r = 0; r < rows(); ++r)
     if (old_prof[r] && !prof[r])
-      np[r] = NULL;
+      np[r] = nullptr;
 }
 
 int Stockholm::add_row()
@@ -828,7 +828,7 @@ Stockade::Stockade (const Stockholm& s)
     {
       np[i] = Named_profile (*s.np[i]);
       align.np[i] = &np[i];
-      align.prof[i] = s.prof[i] ? &np[i].prof_sc : NULL;
+      align.prof[i] = s.prof[i] ? &np[i].prof_sc : nullptr;
     }
 }
 
@@ -839,7 +839,7 @@ Stockade& Stockade::operator= (const Stockade& s)
   for (int i = 0; i < (int) np.size(); ++i)
     {
       align.np[i] = &np[i];
-      align.prof[i] = s.align.prof[i] ? &np[i].prof_sc : NULL;
+      align.prof[i] = s.align.prof[i] ? &np[i].prof_sc : nullptr;
     }
   return *this;
 }

@@ -84,7 +84,7 @@ class Log_streambuf : public streambuf, public Log_streambuf_vars
 
   inline void prepare_date_and_time()
   {
-    const time_t t = time(NULL);
+    const time_t t = time(nullptr);
     strftime (datebuf, TBUF_MAX_SZ, "%Y/%d/%m", localtime(&t));
     strftime (timebuf, TBUF_MAX_SZ, "%H:%M:%S", localtime(&t));
   }
@@ -225,7 +225,7 @@ class Log_stream : public ostream, public Log_stream_vars
   static inline const char* strip_path (const char* file_with_path)
     {
       const char* s;
-      while ((s = strchr (file_with_path, DIR_SEP_CHAR)) != NULL) file_with_path = s + 1;
+      while ((s = strchr (file_with_path, DIR_SEP_CHAR)) != nullptr) file_with_path = s + 1;
       return file_with_path;
     }
 

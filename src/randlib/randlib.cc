@@ -2101,7 +2101,7 @@ Prints msg to standard error and then exits
 void ftnstop(const char* msg)
 /* msg - error message */
 {
-  if (msg != NULL) fprintf(stderr,"%s\n",msg);
+  if (msg != nullptr) fprintf(stderr,"%s\n",msg);
   exit(0);
 }
 

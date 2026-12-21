@@ -47,7 +47,7 @@ struct Piper
   int read_fd (int i) const { return fd[i][0]; }  // pipe file descriptor for read
   int write_fd (int i) const { return fd[i][1]; }  // pipe file descriptor for write
   bool fork_child (int n) { return !(pid[n] = fork()); }
-  void wait_for_child (int n) const { waitpid (pid[n], NULL, 0); }
+  void wait_for_child (int n) const { waitpid (pid[n], nullptr, 0); }
 };
 
 // C++ stream wrappers for C file descriptors (e.g. for pipes)
