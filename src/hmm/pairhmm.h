@@ -130,9 +130,9 @@ struct Pair_HMM_mask : Pair_HMM<int>
   void clear_all_transitions();
   void set_all_emit();
   void clear_all_emit();
-  const char* element_descriptor() const { return "update flags"; }
-  int  element_width() const { return 10; }
-  void show_element (const double& element, ostream& o) const { o << element; }
+  const char* element_descriptor() const override { return "update flags"; }
+  int  element_width() const override { return 10; }
+  void show_element (const int& element, ostream& o) const override { o << element; }
 };
 
 // Pair_HMM_counts structure contains expected transition-usage counts
