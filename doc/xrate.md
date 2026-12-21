@@ -224,7 +224,7 @@ xrate -g grammars/conservation_phylohmm.eg tests/data/tree.stk
 #=GF SC_max_ConservationPhyloHMM -152.791 bits
 #=GF SC_sum_ConservationPhyloHMM -147.218 bits
 #=GF WIG                         track type=wiggle_0 name=Conservation
-#=GF WIG                         fixedStep chrom=Alignment1 start=0 step=1
+#=GF WIG                         fixedStep chrom=Alignment1 start=1 step=1
 #=GF WIG                         7.57177
 ...
 human                            acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
@@ -787,8 +787,6 @@ These are features of the current version that can surprise:
 - `-gff` fails with "GFF filename specified, but no GFF annotations in
   grammar" unless the grammar declares `gff` output, even when `-c` or `-pp`
   produce GFF lines.
-- With `-wig FILE` and several alignments, the file holds only the wiggle
-  tracks of the last alignment.
 - The `aa`–`aa4` presets give different likelihoods from the same grammars
   written out with `-x` and loaded with `-g`, and their training can be
   unstable. Writing the preset to a file with `-x` and loading it with `-g` is

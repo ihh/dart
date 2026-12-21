@@ -21,6 +21,9 @@ autodiscgamma            | -g grammars/autodiscgamma.eg -s -c tests/data/tree.st
 nielsen-yang-score       | -g grammars/nielsen-yang.eg -s tests/data/codon.stk
 ny-phylohmm-score        | -g grammars/ny_phylohmm.eg -s tests/data/codon.stk
 hybrid-chains            | -g tests/data/hybrid.eg tests/data/hybrid.stock
+# Wiggle tracks: components that add up, weighted sums, and a wiggle file
+# holding the tracks of two alignments
+wiggle-sum               | -g tests/regression/wiggle-sum.eg -wig $OUT/tracks.wig -x $OUT/expanded.eg tests/data/tree.stk tests/data/tree.stk
 
 # Training
 hky85-train              | -g grammars/hky85.eg -t $OUT/trained.eg tests/data/tree.stk

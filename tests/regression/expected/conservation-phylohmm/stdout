@@ -3,7 +3,7 @@
 #=GF SC_max_ConservationPhyloHMM -152.791 bits
 #=GF SC_sum_ConservationPhyloHMM -147.218 bits
 #=GF WIG                         track type=wiggle_0 name=Conservation
-#=GF WIG                         fixedStep chrom=Alignment1 start=0 step=1
+#=GF WIG                         fixedStep chrom=Alignment1 start=1 step=1
 #=GF WIG                         7.57177
 #=GF WIG                         7.70891
 #=GF WIG                         7.76661

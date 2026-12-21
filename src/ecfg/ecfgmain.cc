@@ -590,6 +590,9 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
       created_gff_stream = true;
     }
 
+  // wiggle file stream (opened when the first track is written, so that it holds the tracks of every alignment and grammar)
+  ofstream* wiggle_stream = 0;
+
   // annotation loop over alignments
   for (int n_align = 0; n_align < align_db.size(); n_align++)
     {
@@ -805,8 +808,13 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 	    {
 	      if (wiggle_filename.size())
 		{
-		  ofstream wiggle_file (wiggle_filename.c_str());
-		  ecfg.make_wiggle (wiggle_file, env, *inout_mx, align_id.c_str());
+		  if (!wiggle_stream)
+		    {
+		      wiggle_stream = new ofstream (wiggle_filename.c_str());
+		      if (!*wiggle_stream)
+			THROWEXPR ("Couldn't open wiggle file '" << wiggle_filename << "'");
+		    }
+		  ecfg.make_wiggle (*wiggle_stream, env, *inout_mx, align_id.c_str());
 		}
 	      else
 		{
@@ -843,10 +851,14 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 
     } // end of annotation loop over alignments
   
-  // close the GFF stream
+  // close the GFF and wiggle streams
   if (created_gff_stream) {
     delete gff_stream;
     gff_stream = 0;
+  }
+  if (wiggle_stream) {
+    delete wiggle_stream;
+    wiggle_stream = 0;
   }
 }
 

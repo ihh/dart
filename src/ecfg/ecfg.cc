@@ -898,7 +898,7 @@ void ECFG_scores::make_wiggle (ostream& wig_stream,
 	}
 
       wig_stream << "track type=wiggle_0 name=" << wig->name << '\n'
-		 << "fixedStep chrom=" << chrom << " start=0 step=1\n";
+		 << "fixedStep chrom=" << chrom << " start=1 step=1\n";  // wiggle coordinates are 1-based
       for (int col = 0; col < env.seqlen; ++col)
 	wig_stream << wig_score[col] << '\n';
     }
