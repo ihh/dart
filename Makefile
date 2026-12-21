@@ -52,14 +52,15 @@ VARIANT   = gcstress
 OPTFLAGS ?= -O1 -g
 CHIBI_OPTFLAGS ?= -O1 -g
 else ifeq ($(SANITIZE),1)
-# AddressSanitizer and UndefinedBehaviorSanitizer. Usually invoked as
+# AddressSanitizer and UndefinedBehaviorSanitizer, and the C++ library's
+# checks (such as of vector indices; libstdc++ only). Usually invoked as
 # 'make check-sanitize'. Memory leaks are not reported, since xrate does not
 # free everything before it exits. chibi-scheme is not checked for unaligned
 # accesses (its bytecode has unaligned operands) or signed overflow (its
 # number reader checks for overflow after multiplying).
 VARIANT   = sanitize
 SANITIZERS ?= -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
-OPTFLAGS ?= -O1 -g $(FASTMATH) $(SANITIZERS)
+OPTFLAGS ?= -O1 -g $(FASTMATH) $(SANITIZERS) -D_GLIBCXX_ASSERTIONS
 CHIBI_OPTFLAGS ?= -O1 -g $(SANITIZERS) -fno-sanitize=alignment,signed-integer-overflow
 export ASAN_OPTIONS ?= detect_leaks=0
 export UBSAN_OPTIONS ?= print_stacktrace=1
