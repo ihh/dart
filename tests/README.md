@@ -126,7 +126,8 @@ must still be fixed.
 | `hybrid.eg`, `hybrid.stock` | a grammar with hybrid chains, and an alignment for it |
 | `bug1.eg`, `bug1.stock` | an irreversible-substitution grammar that once crashed xrate during training |
 | `dummy.stock` | a one-column alignment |
-| `Short-Purine.mul`, `sane.stk`, `invrep.stk`, `dinuc.stk`, `bigtree.nh`, `tree.nh`, `newexample.eg` | further examples, not used by the tests |
+| `tree.nh`, `tree4.nh` | Newick trees (two leaves; the tree of `tree.stk`) for simulation (`-sim`) |
+| `Short-Purine.mul`, `sane.stk`, `invrep.stk`, `dinuc.stk`, `bigtree.nh`, `newexample.eg` | further examples, not used by the tests |
 
 `data/xrate/` (used by some regression tests) holds two larger example
 alignments, `Purine.stock` (an Rfam RNA family) and `Lysine.stock`.

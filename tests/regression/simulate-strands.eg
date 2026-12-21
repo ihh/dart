@@ -1,0 +1,38 @@
+;; A grammar for testing the simulator (--simulate): codons on the forward
+;; strand (C1 C2 C3) and on the reverse strand (~C3 ~C2 ~C1), from a chain
+;; whose only state is the codon acg, with no substitutions. Every forward
+;; codon must read acg, and every reverse codon cgt (the reverse complement),
+;; with the annotation rows in step.
+(grammar
+ (name SimulateStrands)
+ (transform (from (START)) (to (FWD)) (prob .5))
+ (transform (from (START)) (to (REV)) (prob .5))
+ (transform (from (FWD)) (to (C1 C2 C3 FWD*))
+  (annotate (row STRAND) (column C1) (label +))
+  (annotate (row STRAND) (column C2) (label +))
+  (annotate (row STRAND) (column C3) (label +))
+  (annotate (row POS) (column C1) (label 1))
+  (annotate (row POS) (column C2) (label 2))
+  (annotate (row POS) (column C3) (label 3)))
+ (transform (from (REV)) (to (~C3 ~C2 ~C1 REV*))
+  (annotate (row STRAND) (column C1) (label -))
+  (annotate (row STRAND) (column C2) (label -))
+  (annotate (row STRAND) (column C3) (label -))
+  (annotate (row POS) (column C1) (label 1))
+  (annotate (row POS) (column C2) (label 2))
+  (annotate (row POS) (column C3) (label 3)))
+ (transform (from (FWD*)) (to (START)) (prob .9))
+ (transform (from (FWD*)) (to ()) (prob .1))
+ (transform (from (REV*)) (to (START)) (prob .9))
+ (transform (from (REV*)) (to ()) (prob .1))
+ (update-rules 0)
+ (chain
+  (update-policy irrev)
+  (terminal (C1 C2 C3))
+  (initial (state (a c g)) (prob 1))))
+
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (wildcard *))

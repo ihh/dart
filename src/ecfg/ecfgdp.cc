@@ -97,64 +97,10 @@ ECFG_matrix::ECFG_matrix (const ECFG_scores& ecfg, Stockholm& stock, const ECFG_
   // initialize hybrid chain stuff
   for (int c = 0; c < (int) ecfg.matrix_set.chain.size(); ++c)
     {
-      const ECFG_chain& chain = ecfg.matrix_set.chain[c];
-      if (chain.matrix)
-	{
-	  lineage_chain_index[c] = vector<int> (tree.nodes(), (int) c);
-	  lineage_matrix[c] = vector<const EM_matrix_base*> (tree.nodes(), chain.matrix);
-	}
-      else
-	{
-	  const sstring& default_gs_val = chain.gs_values[0];
-	  const int default_chain_index = ((map<sstring,int>&) chain.gs_tag_value_chain_index)[default_gs_val];  // cast away const
-	  lineage_chain_index[c] = vector<int> (tree.nodes(), (int) default_chain_index);
-	  lineage_matrix[c] = vector<const EM_matrix_base*> (tree.nodes(), ecfg.matrix_set.chain[default_chain_index].matrix);
-	  for (int n = 0; n < tree.nodes(); ++n)
-	    if (tree.node_name[n].size())
-	      {
-		sstring gs_val;
-
-		// if the gs_tag is an implicit one, deduce gs_val automagically
-		if (chain.gs_tag == ECFG_IMPLICIT_GS_TAG_NODENAME)
-		  gs_val = tree.node_name[n];
-		else if (chain.gs_tag[0] == ECFG_IMPLICIT_GS_TAG_EQUALS || chain.gs_tag[0] == ECFG_IMPLICIT_GS_TAG_ANCESTOR)
-		  {
-		    const sstring gs_tag_node_name (chain.gs_tag.begin() + 1, chain.gs_tag.end());
-		    bool match;
-		    if (chain.gs_tag[0] == ECFG_IMPLICIT_GS_TAG_EQUALS)
-		      match = tree.node_name[n] == gs_tag_node_name;
-		    else  // ECFG_IMPLICIT_GS_TAG_ANCESTOR
-		      {
-			match = false;
-			for (int p = n; p >= 0 && !match; p = tree.parent[p])
-			  if (tree.node_name[p] == gs_tag_node_name)
-			    match = true;
-		      }
-		    gs_val = match ? ECFG_IMPLICIT_GS_VALUE_TRUE : ECFG_IMPLICIT_GS_VALUE_FALSE;
-		  }
-		else
-		  {
-		    Stockholm::Annotation gs_annot = stock.gs_annot[tree.node_name[n]];
-		    if (gs_annot.find (chain.gs_tag) != gs_annot.end())
-		      gs_val = gs_annot[chain.gs_tag];
-		  }
-
-		// select the appropriate chain using gs_val
-		if (chain.gs_tag_value_chain_index.find (gs_val) != chain.gs_tag_value_chain_index.end())
-		  {
-		    const int chain_index = ((map<sstring,int>&) chain.gs_tag_value_chain_index)[gs_val];  // cast away const
-		    lineage_chain_index[c][n] = chain_index;
-		    lineage_matrix[c][n] = ecfg.matrix_set.chain[chain_index].matrix;
-		  }
-		else
-		  CLOGERR << "Warning: no component chain with "
-			  << Stockholm_sequence_annotation
-			  << " label '" << gs_val
-			  << "' in hybrid chain (" << chain.state
-			  << "); using default label '" << default_gs_val << "'\n";
-
-	      }
-	}
+      lineage_chain_index[c] = ecfg.matrix_set.lineage_chain_index (c, tree, &stock, true);
+      lineage_matrix[c] = vector<const EM_matrix_base*> (tree.nodes(), (const EM_matrix_base*) 0);
+      for (int n = 0; n < tree.nodes(); ++n)
+	lineage_matrix[c][n] = ecfg.matrix_set.chain[lineage_chain_index[c][n]].matrix;
       if (CTAGGING(3,HYBRID_CHAIN))
 	CL << "lineage_chain_index[" << c << "] = (" << lineage_chain_index[c] << ")\n";
     }

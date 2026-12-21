@@ -41,6 +41,14 @@ scheme-no-alignment      | -g tests/regression/scheme-alignment.eg -x $OUT/expan
 scheme-error             | -g tests/regression/scheme-error.eg -noa tests/data/tree.stk | 1 | Scheme error while evaluating.*\n.*car: not a pair
 scheme-not-data          | -g tests/regression/scheme-not-data.eg -noa tests/data/tree.stk | 1 | not plain data
 
+# Simulation (--simulate)
+simulate-strands         | -g tests/regression/simulate-strands.eg -sim tests/data/tree.nh -rndseed 1 -simmin 30 -simmax 60
+simulate-lineage         | -g tests/regression/simulate-lineage.eg -sim tests/data/tree4.nh -rndseed 2 -simmin 40 -simmax 40 -simanc
+simulate-pfold           | -g grammars/pfold.eg -sim tests/data/tree4.nh -rndseed 5 -simmin 40 -simmax 80
+simulate-counts          | -g tests/simulation/sim1.eg -sim tests/data/tree4.nh -rndseed 3 -simn 2 -simmin 20 -simmax 30 -simcounts
+simulate-no-tree         | -g grammars/hky85.eg -sim tests/no-such-tree.nh | 1 | Couldn't open tree file
+simulate-too-strict      | -g tests/regression/simulate-strands.eg -sim tests/data/tree.nh -simmin 10 -simmax 11 | 1 | none of which had between 10 and 11 columns
+
 # Errors
 missing-grammar          | -g tests/no-such-grammar.eg tests/data/tree.stk | 1 | not found
 missing-alignment        | -p rev tests/no-such-alignment.stk | 1 | ERROR

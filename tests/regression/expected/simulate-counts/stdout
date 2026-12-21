@@ -1,0 +1,58 @@
+# STOCKHOLM 1.0
+#=GF NH                    ((human:0.1000000000,chimp:0.1200000000)hc:0.0500000000,(mouse:0.3000000000,rat:0.2800000000)mr:0.0700000000)root;
+#=GF expected-chain-counts   ((term (X))
+#=GF expected-chain-counts    (initial (state (a)) (count 5))
+#=GF expected-chain-counts    (initial (state (c)) (count 6))
+#=GF expected-chain-counts    (initial (state (g)) (count 5))
+#=GF expected-chain-counts    (initial (state (t)) (count 7))
+#=GF expected-chain-counts    (wait (state (a)) (time 4.71908))
+#=GF expected-chain-counts    (mutate (from (a)) (to (c)) (count 4))
+#=GF expected-chain-counts    (mutate (from (a)) (to (g)) (count 2))
+#=GF expected-chain-counts    (mutate (from (a)) (to (t)) (count 5))
+#=GF expected-chain-counts    (wait (state (c)) (time 6.09325))
+#=GF expected-chain-counts    (mutate (from (c)) (to (a)) (count 3))
+#=GF expected-chain-counts    (mutate (from (c)) (to (g)) (count 0))
+#=GF expected-chain-counts    (mutate (from (c)) (to (t)) (count 2))
+#=GF expected-chain-counts    (wait (state (g)) (time 4.0124))
+#=GF expected-chain-counts    (mutate (from (g)) (to (a)) (count 0))
+#=GF expected-chain-counts    (mutate (from (g)) (to (c)) (count 1))
+#=GF expected-chain-counts    (mutate (from (g)) (to (t)) (count 2))
+#=GF expected-chain-counts    (wait (state (t)) (time 6.33527))
+#=GF expected-chain-counts    (mutate (from (t)) (to (a)) (count 5))
+#=GF expected-chain-counts    (mutate (from (t)) (to (c)) (count 1))
+#=GF expected-chain-counts    (mutate (from (t)) (to (g)) (count 2))
+#=GF expected-chain-counts   )  ;; end chain X
+human                      ccacgtgggctcaatcatttttg
+chimp                      tcacgtgggcttaatccttttag
+mouse                      ccacatgggataataactacttc
+rat                        ccccttgggttgactccactggg
+//
+# STOCKHOLM 1.0
+#=GF NH                    ((human:0.1000000000,chimp:0.1200000000)hc:0.0500000000,(mouse:0.3000000000,rat:0.2800000000)mr:0.0700000000)root;
+#=GF expected-chain-counts   ((term (X))
+#=GF expected-chain-counts    (initial (state (a)) (count 8))
+#=GF expected-chain-counts    (initial (state (c)) (count 4))
+#=GF expected-chain-counts    (initial (state (g)) (count 3))
+#=GF expected-chain-counts    (initial (state (t)) (count 7))
+#=GF expected-chain-counts    (wait (state (a)) (time 6.69777))
+#=GF expected-chain-counts    (mutate (from (a)) (to (c)) (count 5))
+#=GF expected-chain-counts    (mutate (from (a)) (to (g)) (count 1))
+#=GF expected-chain-counts    (mutate (from (a)) (to (t)) (count 3))
+#=GF expected-chain-counts    (wait (state (c)) (time 4.42819))
+#=GF expected-chain-counts    (mutate (from (c)) (to (a)) (count 3))
+#=GF expected-chain-counts    (mutate (from (c)) (to (g)) (count 0))
+#=GF expected-chain-counts    (mutate (from (c)) (to (t)) (count 0))
+#=GF expected-chain-counts    (wait (state (g)) (time 2.7719))
+#=GF expected-chain-counts    (mutate (from (g)) (to (a)) (count 0))
+#=GF expected-chain-counts    (mutate (from (g)) (to (c)) (count 0))
+#=GF expected-chain-counts    (mutate (from (g)) (to (t)) (count 2))
+#=GF expected-chain-counts    (wait (state (t)) (time 6.34214))
+#=GF expected-chain-counts    (mutate (from (t)) (to (a)) (count 4))
+#=GF expected-chain-counts    (mutate (from (t)) (to (c)) (count 1))
+#=GF expected-chain-counts    (mutate (from (t)) (to (g)) (count 1))
+#=GF expected-chain-counts   )  ;; end chain X
+human                      gcaatctacccgttttctaaag
+chimp                      gcaaactaccctttttcgaaag
+mouse                      gaactctcagcgttatatcaag
+rat                        taaatctcaacgtttactatag
+//
