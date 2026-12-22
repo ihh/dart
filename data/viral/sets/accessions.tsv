@@ -1,0 +1,52 @@
+# Comparative sets for the five test cases. Accessions are pinned, not
+# searched, so the corpus is the same every time it is built: a live NCBI
+# query returns different records as RefSeq grows.
+#
+# Each set is chosen for divergence rather than size. Strains of one virus are
+# nearly identical, so they carry no substitutions to learn from; these sets
+# span a genus or a species group, which is the range over which the features
+# below are reported to be conserved.
+#
+# set	accession	label
+enterovirus	NC_002058	poliovirus-1
+enterovirus	NC_001612	enterovirus-A
+enterovirus	NC_001472	enterovirus-B
+enterovirus	NC_001430	enterovirus-D
+enterovirus	NC_038307	coxsackievirus-B3
+enterovirus	NC_038306	coxsackievirus-A2
+enterovirus	NC_038308	enterovirus-68
+enterovirus	NC_001617	rhinovirus-89
+enterovirus	NC_009996	rhinovirus-C
+enterovirus	NC_001859	bovine-enterovirus
+betacoronavirus	NC_045512	sars-cov-2
+betacoronavirus	NC_004718	sars-cov
+betacoronavirus	NC_014470	bat-cov-bm48-31
+betacoronavirus	NC_019843	mers-cov
+betacoronavirus	NC_006213	hcov-oc43
+betacoronavirus	NC_006577	hcov-hku1
+betacoronavirus	NC_001846	mhv-a59
+betacoronavirus	NC_003045	bovine-cov
+betacoronavirus	NC_009019	bat-cov-hku4
+betacoronavirus	NC_009020	bat-cov-hku5
+filovirus	NC_002549	ebolavirus-zaire
+filovirus	NC_006432	ebolavirus-sudan
+filovirus	NC_014373	ebolavirus-bundibugyo
+filovirus	NC_014372	ebolavirus-tai-forest
+filovirus	NC_004161	ebolavirus-reston
+filovirus	NC_039345	ebolavirus-bombali
+filovirus	NC_001608	marburgvirus-musoke
+filovirus	NC_024781	marburgvirus-ravn
+filovirus	NC_016144	cuevavirus-lloviu
+filovirus	NC_055510	dianlovirus-mengla
+lentivirus	NC_001802	hiv-1
+lentivirus	NC_001722	hiv-2
+lentivirus	NC_001549	siv
+lentivirus	NC_004455	siv-mnd-2
+dependoparvovirus	NC_001401	aav-2
+dependoparvovirus	NC_006152	aav-5
+dependoparvovirus	NC_006260	aav-7
+dependoparvovirus	NC_006261	aav-8
+dependoparvovirus	NC_040671	aav-mhh-05-2015
+dependoparvovirus	NC_014468	bat-aav-ynm
+dependoparvovirus	NC_005889	bovine-aav
+dependoparvovirus	NC_006263	avian-aav
