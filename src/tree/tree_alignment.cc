@@ -228,6 +228,28 @@ void Tree_alignment::update_alignment_row_names_from_maps()
   align_changed();
 }
 
+// Stockholm rows conventionally carry the subsequence coordinates, as in
+// "human/1-46", while the tree names the sequence alone. Return the name with
+// a trailing "/START-END" removed, or the name unchanged if it has none.
+static sstring strip_coord_suffix (const sstring& name)
+{
+  const size_t slash = name.rfind ('/');
+  if (slash == sstring::npos || slash + 1 >= name.size())
+    return name;
+  size_t i = slash + 1;
+  const size_t digits_start = i;
+  while (i < name.size() && isdigit ((unsigned char) name[i])) ++i;
+  if (i == digits_start || i >= name.size() || name[i] != '-')
+    return name;
+  const size_t second_start = ++i;
+  while (i < name.size() && isdigit ((unsigned char) name[i])) ++i;
+  if (i == second_start || i != name.size())
+    return name;
+  sstring bare;
+  bare.append (name.begin(), name.begin() + slash);
+  return bare;
+}
+
 void Tree_alignment::build_maps_from_names()
 {
   reset_maps();
@@ -241,7 +263,17 @@ void Tree_alignment::build_maps_from_names()
 	  seen.insert (this_row_name);
 	  Phylogeny::Node node = tree.find_node (this_row_name.c_str());
 	  if (node == -1)
-	    CTAG(3,TREE_ALIGN) << "Sequence name '" << this_row_name << "' is not a valid node specifier\n";
+	    {
+	      // the tree may name the sequence without its coordinates
+	      const sstring bare = strip_coord_suffix (this_row_name);
+	      if (bare != this_row_name)
+		node = tree.find_node (bare.c_str());
+	    }
+	  if (node == -1)
+	    CLOGERR << "Warning: alignment row '" << this_row_name
+		    << "' does not name a node of the tree, so it is not attached to it."
+		    << " Results will not reflect that row, and the tree node it was meant for"
+		    << " will have no sequence.\n";
 	  else
 	    {
 	      if (node2row[node] != -1)
