@@ -15,6 +15,9 @@ preset-dinuc-score       | -p dinuc -s tests/data/small.stk
 # and so is left out of the trained grammar, depends on the compiler. Three
 # rounds of EM leave every rate above 1e-8.
 preset-irrev-train       | -p irrev -mr 3 -t $OUT/trained.eg -noa tests/data/tree.stk
+# The reversible M-step: the only shipped training runs are parametric, whose
+# chain matrices are rebuilt from the parameters and so hide what quick_M did.
+preset-rev-train         | -p rev -mr 3 -t $OUT/trained.eg -noa tests/data/tree.stk
 
 # Annotation with grammars
 pfold                    | -g grammars/pfold.eg -c -s data/xrate/Purine.stock
