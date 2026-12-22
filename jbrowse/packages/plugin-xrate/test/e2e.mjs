@@ -422,6 +422,45 @@ async function test() {
     check('no errors in the dN/dS tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
     if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-dnds.png'), fullPage: true })
 
+    // Aligning in the browser: the view takes unaligned FASTA and runs the
+    // registered AlignmentSource over it, which loads the aligner's wasm. The
+    // query here is the reference with substitutions and a three-base
+    // deletion, so the result must be as long as the reference and hold one
+    // gap of three.
+    const reference = read('data/viral/hiv-1-hxb2.fa')
+      .split('\n')
+      .slice(1)
+      .join('')
+      .slice(0, 900)
+    const query = [...reference.slice(0, 300), ...reference.slice(303)]
+      .map((base, i) => (i % 97 === 50 ? { A: 'C', C: 'A', G: 'T', T: 'G' }[base] ?? base : base))
+      .join('')
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByText('xrate analyses').click()
+    // by test id, not by text: an earlier view of the same analysis is open
+    await page.getByTestId('cascading-menuitem-conserved_and_accelerated_regions').click()
+    const alignBox = page.locator('textarea[placeholder^="# STOCKHOLM 1.0 … (with"]').last()
+    await alignBox.waitFor({ timeout: 30000 })
+    await alignBox.fill(`>reference\n${reference}\n>query\n${query}\n`)
+    const alignButton = page.getByRole('button', { name: 'Align these sequences' }).last()
+    await alignButton.waitFor({ timeout: 30000 })
+    check('the view offers to align unaligned sequences', await alignButton.isVisible())
+    await alignButton.click()
+    await page.getByText(/Nextclade aligner/).last().waitFor({ timeout: 120000 })
+    const aligned = await alignBox.inputValue()
+    const alignedRows = aligned
+      .split('\n')
+      .filter((line) => line && !line.startsWith('#') && !line.startsWith('//'))
+      .map((line) => line.split(/\s+/)[1])
+    check('aligning in the browser returns Stockholm with both rows in reference coordinates',
+          alignedRows.length === 2 && alignedRows.every((row) => row.length === reference.length),
+          `${alignedRows.length} rows of ${alignedRows.map((r) => r?.length).join(', ')}, reference ${reference.length}`)
+    check('the query keeps its three-base deletion as a gap of three',
+          /^[^-]+---[^-]+$/.test(alignedRows[1] ?? ''),
+          (alignedRows[1] ?? '').replace(/[ACGTN]+/g, (m) => `(${m.length})`))
+    const provenance = await page.getByText(/Nextclade aligner/).last().textContent()
+    check('the alignment says where it came from', /min seed cover/.test(provenance), provenance)
+
     check('no uncaught errors in the page', errors.length === 0, errors.join(' | '))
   } catch (err) {
     check('end-to-end test ran', false, err.message.split('\n').slice(0, 12).join(' / '))

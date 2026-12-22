@@ -35,6 +35,11 @@ export function parseAlignment(text: string): Alignment {
 }
 
 export function parseFasta(text: string): Alignment {
+  return checked(rawFasta(text))
+}
+
+// The records as they are written, with no check that they line up.
+function rawFasta(text: string): Alignment {
   const names: string[] = []
   const rows: string[] = []
   for (const line of text.split(/\r?\n/)) {
@@ -45,13 +50,32 @@ export function parseFasta(text: string): Alignment {
       rows[rows.length - 1] += line.trim()
     }
   }
-  return checked({ names, rows })
+  return { names, rows }
 }
 
 function checked(alignment: Alignment) {
   const problems = alignmentProblems(alignment)
   if (problems.length) throw new Error(problems.join('; '))
   return alignment
+}
+
+// Unaligned sequences: FASTA whose records are not all the same length, so
+// they are not an alignment yet and an AlignmentSource has something to do.
+// The first record is the one the rest are aligned to. Undefined when the
+// text is not FASTA, holds fewer than two records, or already lines up.
+export function parseUnalignedFasta(text: string) {
+  if (!text.trimStart().startsWith('>')) return undefined
+  let parsed: Alignment
+  try {
+    parsed = parseFasta(text)
+    return undefined // it parsed as an alignment, so it is one
+  } catch {
+    parsed = rawFasta(text)
+  }
+  if (parsed.rows.length < 2) return undefined
+  const lengths = new Set(parsed.rows.map((row) => row.length))
+  if (lengths.size < 2) return undefined
+  return parsed.names.map((name, i) => ({ name, sequence: parsed.rows[i]!.replace(/[-.]/g, '') }))
 }
 
 export function alignmentProblems(alignment: Alignment): string[] {

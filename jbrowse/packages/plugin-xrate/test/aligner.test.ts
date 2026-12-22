@@ -16,6 +16,8 @@ import {
   toFasta,
 } from '../src/aligner/nextcladeSource'
 
+import { parseUnalignedFasta } from '../src/core/alignment'
+
 import type { AlignmentRequest, AlignmentSource } from '../src/core/alignmentSource'
 
 const request = (sequences: { name: string; sequence: string }[], reference = 'ACGTACGTAC'): AlignmentRequest => ({
@@ -108,5 +110,30 @@ describe('the Nextclade source', () => {
     )
     expect(result.rejected).toEqual([{ name: 'far', reason: 'seed alignment covers 0.5%' }])
     expect(result.warnings).toEqual([{ name: 'near', reason: 'band boundary reached' }])
+  })
+})
+
+describe('telling unaligned sequences from an alignment', () => {
+  it('reads FASTA whose records differ in length, which is something to align', () => {
+    const records = parseUnalignedFasta('>a\nACGTACGT\n>b\nACGT\n')
+    expect(records).toEqual([
+      { name: 'a', sequence: 'ACGTACGT' },
+      { name: 'b', sequence: 'ACGT' },
+    ])
+  })
+
+  it('leaves an aligned FASTA alone, since it is already an alignment', () => {
+    expect(parseUnalignedFasta('>a\nACGTACGT\n>b\nACGT--GT\n')).toBeUndefined()
+  })
+
+  it('strips gaps, so a realignment starts from the residues', () => {
+    const records = parseUnalignedFasta('>a\nAC-GTACGT\n>b\nAC.GT\n')
+    expect(records?.map((r) => r.sequence)).toEqual(['ACGTACGT', 'ACGT'])
+  })
+
+  it('declines Stockholm, a single record, and anything that is not FASTA', () => {
+    expect(parseUnalignedFasta('# STOCKHOLM 1.0\na ACGT\nb ACG\n//\n')).toBeUndefined()
+    expect(parseUnalignedFasta('>a\nACGTACGT\n')).toBeUndefined()
+    expect(parseUnalignedFasta('')).toBeUndefined()
   })
 })

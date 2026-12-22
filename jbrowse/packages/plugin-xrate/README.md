@@ -23,22 +23,26 @@ server.
 
 ## Building
 
-The plugin includes xrate's WebAssembly build, so build that first, from the
-repository root (see [doc/WebAssembly.md](../../../doc/WebAssembly.md)):
+The plugin includes xrate's WebAssembly build and the aligner's, so build
+those first, from the repository root (see
+[doc/WebAssembly.md](../../../doc/WebAssembly.md) and
+[nextclade-align/README.md](../../../nextclade-align/README.md)):
 
 ```sh
 make wasm                # bin/xrate-web.mjs and bin/xrate-web.wasm
+make aligner-wasm        # nextclade-align/pkg/ (needs a Rust toolchain)
 cd jbrowse               # the pnpm workspace that holds the plugins
 pnpm install
 pnpm build               # packages/plugin-xrate/dist/ (and the other plugins)
 ```
 
-(`make jbrowse` does all three.) Within `packages/plugin-xrate`,
+(`make jbrowse` does all of it.) Within `packages/plugin-xrate`,
 `pnpm build` builds this plugin only.
 
 `dist/` holds the plugin (`jbrowse-plugin-xrate.js`), the chunks it loads on
-demand (`chunks/`), and xrate itself (`xrate/`, about 1.6 MB, fetched only
-when xrate first runs). Serve the whole directory.
+demand (`chunks/`), xrate itself (`xrate/`, about 1.6 MB, fetched only when
+xrate first runs) and the aligner (`aligner/`, about 370 KB, fetched only
+when something is aligned). Serve the whole directory.
 
 ## Using it
 
@@ -101,7 +105,17 @@ runs of a character; a digit becomes the feature's score.
 Each opens a view: paste or open an alignment (Stockholm or aligned FASTA),
 say which row is the reference and where it is in the genome (read from a
 row name like `X83878.1/168-267` if there is one), set the parameters and
-press Run. If the alignment has no tree, xrate estimates one first
+press Run.
+
+Unaligned FASTA works too: the view offers to align it, and says what
+aligned it and what, if anything, it would not align. The first record is
+the reference and the rest are aligned to it, in its coordinates. The
+aligner is
+[Nextclade's](../../../nextclade-align/README.md), extracted and compiled to
+WebAssembly, which keeps indels in coding sequence in frame. Adding another
+aligner means registering an `AlignmentSource` (`src/core/alignmentSource.ts`):
+given a region, its reference and its annotations, a source returns a
+reference-anchored alignment and its provenance. If the alignment has no tree, xrate estimates one first
 (neighbor-joining, then branch-length optimization, under Jukes-Cantor).
 The view lists the equivalent `xrate` command lines and offers the input
 files for download, so every result can be reproduced with the native

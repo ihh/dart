@@ -23,7 +23,8 @@ import { getEnv } from '@jbrowse/mobx-state-tree'
 import { observer } from 'mobx-react'
 
 import { findAnalysis } from '../../analyses'
-import { type Alignment, parseAlignment } from '../../core/alignment'
+import { type Alignment, parseAlignment, parseUnalignedFasta, toStockholm } from '../../core/alignment'
+import { type AlignmentRequest, sourcesFor } from '../../core/alignmentSource'
 import { type Analysis, type ParamSpec, defaultParams, runAnalysis } from '../../core/analysis'
 import { parseRowName } from '../../core/annotations'
 import type { AnalysisResult } from '../../core/results'
@@ -66,6 +67,23 @@ function readAlignment(text: string): { alignment?: Alignment; error?: string } 
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) }
   }
+}
+
+// Unaligned sequences can be aligned here rather than elsewhere: the first
+// record is the reference and the rest are aligned to it. Returns Stockholm,
+// which is what the field holds and what xrate reads, and the provenance to
+// show for it.
+async function alignHere(text: string, region: GenomeRegion, annotations?: string) {
+  const records = parseUnalignedFasta(text)
+  if (!records) return undefined
+  const [reference, ...sequences] = records
+  const request: AlignmentRequest = { region, reference: reference!, sequences, annotations }
+  const source = sourcesFor(request)[0]
+  if (!source) return undefined
+
+  const { alignment, provenance, rejected } = await source.align(request)
+  const left = rejected?.length ? `; not aligned: ${rejected.map((r) => r.name).join(', ')}` : ''
+  return { text: toStockholm(alignment), note: `${provenance.description}${left}` }
 }
 
 // Results of earlier runs, kept in the browser between visits.
@@ -298,6 +316,26 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
   const { alignment, error } = useMemo(() => readAlignment(model.alignment), [model.alignment])
   const rows = alignment?.names ?? []
 
+  // Offered when the field holds unaligned sequences rather than an alignment.
+  const unaligned = useMemo(() => Boolean(parseUnalignedFasta(model.alignment)), [model.alignment])
+  const [aligning, setAligning] = useState(false)
+  const [alignNote, setAlignNote] = useState('')
+  const align = () => {
+    setAligning(true)
+    setAlignNote('')
+    alignHere(model.alignment, { refName: model.refName || 'reference', start: model.start - 1, end: model.start })
+      .then((result) => {
+        if (result) {
+          model.setAlignment(result.text)
+          setAlignNote(result.note)
+        } else {
+          setAlignNote('No alignment source would take these sequences')
+        }
+      })
+      .catch((e: unknown) => setAlignNote(e instanceof Error ? e.message : String(e)))
+      .finally(() => setAligning(false))
+  }
+
   const chooseRow = (row: string) => {
     const coordinates = parseRowName(row)
     model.setReference(coordinates ? { row, ...coordinates } : { row })
@@ -316,6 +354,11 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
         <Typography variant="subtitle2" sx={{ flex: 1 }}>
           Alignment (Stockholm or aligned FASTA)
         </Typography>
+        {unaligned && (
+          <Button size="small" variant="contained" disabled={aligning} onClick={align}>
+            {aligning ? 'Aligning…' : 'Align these sequences'}
+          </Button>
+        )}
         <Button size="small" variant="outlined" component="label">
           Open file…
           <input
@@ -329,13 +372,18 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
           />
         </Button>
       </Box>
+      {alignNote && (
+        <Typography variant="caption" color="text.secondary">
+          {alignNote}
+        </Typography>
+      )}
       <TextField
         multiline
         minRows={5}
         maxRows={12}
         value={model.alignment}
         onChange={(e) => model.setAlignment(e.target.value)}
-        placeholder="# STOCKHOLM 1.0 … (with a #=GF NH tree line, or one is estimated)"
+        placeholder="# STOCKHOLM 1.0 … (with a #=GF NH tree line, or one is estimated), or unaligned FASTA to align here"
         error={Boolean(error)}
         helperText={error || (alignment ? `${alignment.names.length} sequences, ${alignment.rows[0]!.length} columns${alignment.tree ? ', with a tree' : ', no tree (one will be estimated)'}` : undefined)}
         slotProps={{ input: { style: mono }, htmlInput: { spellCheck: false } }}
