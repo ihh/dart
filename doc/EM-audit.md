@@ -215,7 +215,7 @@ waiting time.
 | Chain rates and π, `rind` policy | ρ = (*U*<sub>•</sub>+*V*<sub>•</sub>)/*W*<sub>•</sub>, π ∝ *V'* | ρ = *U*<sub>•</sub>/Σ<sub>i</sub>*W<sub>i</sub>*(1−π<sub>i</sub>), π from (5) | **was wrong**: lowered the objective by 191 nats at the truth; converged to a rate 31% too high. **Fixed** |
 | Parametric rate parameter (one-member group) | count / waiting time | exact conditional maximizer given the other groups | **correct**, as a conditional maximization — see the row below |
 | Parametric probability group (several members) | proportional to counts | equations (5)–(7) | **correct under a condition**: exact if and only if the grammar supplies self-substitutions whose π-derivatives are *h<sub>i</sub>* − *S<sub>ia</sub>*. Without them it is the naive π ∝ *V'*, biased toward uniform (measured: 16% high on the rarest base) |
-| Several parameter groups at once | every group updated from the same counts, each from the other groups' **old** values | coordinate ascent, or a joint solve | **wrong in general**: a Jacobi iteration. For *k* trained rates that multiply the same rates, the correct factor is applied *k* times (measured exactly, *k* = 1…4) |
+| Several parameter groups at once | every group updated from the same counts, each from the other groups' **old** values | coordinate ascent, or a joint solve | **was wrong in general**: a Jacobi iteration. For *k* trained rates that multiply the same rates, the correct factor was applied *k* times (measured exactly, *k* = 1…4). **Fixed**: the updates are now sequential |
 | Rate parameter raised to a power *a* | fixed-point iteration | exact maximizer | **correct under a condition**: same fixed point, log-error multiplier 1−*a*; fine for *a* = 1, oscillates for *a* ≥ 2 |
 | Grammar rule probabilities (`update-rules`) | normalize transition counts per source nonterminal | same | **correct** |
 | Branch lengths (`-obl`) | per branch, maximize Σ *N<sub>ij</sub>* log *M<sub>ij</sub>*(*t*) | same; branches separate in the complete-data likelihood | **correct**, with the asterisk that the counts come from the single CYK parse, not a sum over parses |
@@ -767,6 +767,75 @@ the parameters after each group. That is ECM, every step of which is an exact
 conditional maximization, so the objective increases monotonically. It costs
 one `eval_funcs` per group per iteration.
 
+**Fixed**, and it turned out to cost no `eval_funcs` at all. `inc_var_counts`
+reads the parameter functions and `pscores` directly — it never looks at the
+numeric rate matrix `eval_funcs` builds — so re-deriving the counts between
+groups needs no eigendecomposition. `update_ecfg_params` now calls a new
+`fill_var_counts` before each group after the first, and `optimise_group` on
+that fresh copy; `var_counts` itself is still computed once, at the parameters
+the E-step ran at, because that is what the `expected-counts` block reports.
+Groups are visited in index order. The *k* = 1…4 table becomes
+
+```
+    k        P_old          U/D      P_exact      P_xrate  P_old*(U/D)^k
+    1          0.5      1.75877     0.879383     0.934975       0.879383
+    2         0.25      3.44149     0.860372       0.9151        2.96096
+    3        0.125      6.81876     0.852345     0.906264        39.6303
+    4       0.0625       13.579     0.848685     0.902501        2124.93
+```
+
+— the *P*<sub>old</sub>(*U*/*D*)<sup>*k*</sup> law is gone, and the product no
+longer depends on *k* except in the fourth digit. (`P_exact` is no longer the
+right comparison: the script computes the conditional maximizer given the
+*other* groups at their old values, and a sequential update maximizes given
+their new ones. The frequency group has the lower group index, so it is
+updated first and the rates see a π that has already moved.) The
+log-likelihood traces are the decisive measurement:
+
+```
+  k=1: -48927.5 -45921.3 -45855.1 -45851.8 -45852.9 -45851.8 -45853.2 ... -45853.2
+  k=2: -52259.8 -45931.2 -45856.6 -45853.4 -45852.9 -45852.3 -45853.2 ... -45851.2
+  k=3: -56692.7 -45937.6 -45855.8 -45852.4 -45852.9 -45852.3 -45853.2 ... -45851.2
+```
+
+All three now behave like *k* = 1 did: the *k* = 3 run that used to fall by
+49479 bits on its second iteration and then oscillate between −47000 and
+−54000 instead of converging now reaches −45855.8 on its third iteration and
+settles at −45851.2, the same place *k* = 1 and *k* = 2 reach. The residual
+±1.5-bit wobble at convergence is the subject of
+[Smaller things](#10-smaller-things): it is the millibit grid, not the Jacobi
+iteration.
+
+`xrate`'s own M-step diagnostic now covers this path too: with
+`-log RATE_EM_MSTEP`, `update_ecfg_params` prints the chain expected
+complete-data log-likelihood before and after the parameter updates, and says
+so if it went down. Both of those need the chains rebuilt from the parameters,
+which costs an eigendecomposition apiece, so the whole thing sits behind a
+`CTAGGING` test and does nothing by default.
+
+What moved. On `grammars/nielsen-yang.eg` and `tests/data/codon.stk` — a codon
+model with 61 trained frequencies, κ and ω — the old trajectory was
+
+```
+  -227.023  -130.177  -142.883  -144.684  -144.707     (bits, simultaneous)
+```
+
+which is the divergence of this section in miniature: one enormous overshoot,
+then a 12.7-bit fall, then EM gives up and the best-parameters net hands back
+iteration 1. The new one is
+
+```
+  -227.023  -140.556  -137.129  -135.865  -134.948 ... -131.467   (sequential)
+```
+
+16 iterations, every one an improvement, stopping on the `-mi` threshold while
+still climbing. The reported `final-bits` is 1.29 bits *lower* than before
+(−131.467 against −130.177) because the old number was that accidental
+overshoot and not a point EM had converged to; letting the new run go on to
+`-mi 1e-9` reaches −131.346 and then starts to fall again, for the reason in
+section 6 — `nielsen-yang.eg` has no self-substitutions, so its frequency
+update is the naive estimator and is not a conditional maximization at all.
+
 ### 8. Rule probabilities and branch lengths
 
 `update_ecfg_rules` normalizes the expected transition counts out of each
@@ -1067,7 +1136,8 @@ In order of how much they matter.
    (sorting groups so that rates precede frequencies would converge fastest).
    It changes trained parameter values in the third or fourth digit for
    grammars that currently converge, and changes them completely for ones
-   that currently do not.
+   that currently do not. **Done**, and it needed no recomputation of the
+   chain at all — see section 7.
 
 3. **Fix `update_pi` for `rev` chains** (section 3), as described above.
    About 20 lines. It changes every `rev` training run, but by very little

@@ -447,6 +447,13 @@ struct ECFG_counts : ECFG<Prob>
 		       const ECFG_scores& ecfg,
 		       const Prob         weight = 1.0);
 
+  // the same, from scratch: pseudocounts (if any) plus inc_var_counts, at the
+  // grammar's current parameter values
+  void fill_var_counts (PCounts& counts, const ECFG_scores& ecfg);
+
+  // the objective the M-step climbs, summed over chains (for -log RATE_EM_MSTEP)
+  Loge chain_expected_log_likelihood (const ECFG_scores& ecfg) const;
+
   // show method
   void show (const ECFG_scores& ecfg, ostream& out) const;
 

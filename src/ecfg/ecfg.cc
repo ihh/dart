@@ -1551,13 +1551,23 @@ void ECFG_counts::update_ecfg_rules (ECFG_scores& ecfg)
     }
 }
 
-void ECFG_counts::update_ecfg_params (ECFG_scores& ecfg)
+// Convert the expected sufficient statistics into counts for the grammar's
+// parameters, at the current parameter values.
+void ECFG_counts::fill_var_counts (PCounts& counts, const ECFG_scores& ecfg)
 {
   if (ecfg.pcounts.groups())
-    var_counts = ecfg.pcounts;
+    counts = ecfg.pcounts;
   else
-    var_counts.clear();
-  inc_var_counts (var_counts, ecfg);
+    counts.clear();
+  inc_var_counts (counts, ecfg);
+}
+
+void ECFG_counts::update_ecfg_params (ECFG_scores& ecfg)
+{
+  // var_counts holds the counts at the parameter values the E-step ran at;
+  // it is what gets reported as the expected-counts block, so it is computed
+  // once, here, and not touched again.
+  fill_var_counts (var_counts, ecfg);
 
   if (CTAGGING(3,ECFG_COUNTS))
     {
@@ -1570,8 +1580,71 @@ void ECFG_counts::update_ecfg_params (ECFG_scores& ecfg)
 	}
     }
 
+  // The objective the loop below is climbing, for the log. Both calls need
+  // the chains rebuilt from the parameters, because update_ecfg_rates has
+  // just overwritten the parametric chains' matrices with the rev estimate;
+  // that costs an eigendecomposition apiece, so it is done only when asked for.
+  const bool log_mstep = CTAGGING(5,RATE_EM_MSTEP);
+  Loge ell_before = 0.;
+  if (log_mstep)
+    {
+      ecfg.eval_funcs();
+      ell_before = chain_expected_log_likelihood (ecfg);
+      CTAG(5,RATE_EM RATE_EM_MSTEP) << "Expected log-likelihood before parametric M-step: " << ell_before << "\n";
+    }
+
+  // Update the groups in sequence, re-deriving the counts from the current
+  // parameters before each one, so that every group is maximized given the
+  // groups already updated. Updating them all from one set of counts, as this
+  // used to, is a Jacobi iteration rather than a maximization: when k trained
+  // rates multiply the same rates they each receive the same count and the
+  // same waiting time, so the correct factor is applied k times instead of
+  // once, which diverges for k >= 3. See section 7 of doc/EM-audit.md.
+  //
+  // Only the counts change between groups, not the statistics: the E-step is
+  // over, and inc_var_counts reads the parameter functions and pscores
+  // directly, so no eval_funcs() or eigendecomposition is needed in the loop.
+  // Groups are visited in index order, which is as good as any: every order is
+  // a conditional maximization, and they differ only in rate of convergence.
+  PCounts group_counts (ecfg.pscores);
+  bool first = true;
   for_const_contents (set<int>, ecfg.mutable_pgroups, g)
-    var_counts.optimise_group (*g, ecfg.pscores);
+    {
+      if (first)
+	{
+	  group_counts = var_counts;  // the first group sees the counts as they stand
+	  first = false;
+	}
+      else
+	fill_var_counts (group_counts, ecfg);
+      group_counts.optimise_group (*g, ecfg.pscores);
+    }
+
+  if (log_mstep)
+    {
+      ecfg.eval_funcs();
+      const Loge ell_after = chain_expected_log_likelihood (ecfg);
+      CTAG(5,RATE_EM RATE_EM_MSTEP) << "Expected log-likelihood after parametric M-step: " << ell_after << "\n";
+      if (ell_after < ell_before)
+	CTAG(5,RATE_EM RATE_EM_MSTEP)
+	  << "Warning: the parametric M-step lowered the expected complete-data log-likelihood by "
+	  << ell_before - ell_after << " nats; a conditional maximization cannot do that\n";
+    }
+}
+
+// The expected complete-data log-likelihood of the substitution process,
+// summed over the grammar's chains, at their current matrices. Call
+// ECFG_scores::eval_funcs() first if the parameters have moved.
+Loge ECFG_counts::chain_expected_log_likelihood (const ECFG_scores& ecfg) const
+{
+  Loge ell = 0.;
+  for (int c = 0; c < (int) stats.size(); ++c)
+    {
+      if (ecfg.matrix_set.chain[c].type == Hybrid || !filled_down[c])
+	continue;
+      NatsPMulAcc (ell, stats[c].expected_log_likelihood (*ecfg.matrix_set.chain[c].matrix));
+    }
+  return ell;
 }
 
 void ECFG_counts::show (const ECFG_scores& ecfg, ostream& out) const

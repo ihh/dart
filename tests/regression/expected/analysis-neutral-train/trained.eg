@@ -3,7 +3,7 @@
 (grammar
  (name NeutralHKY85)
  (transient-meta
-  (training-info (unix-time 1797894190) (final-bits -144.73) (alignment-filename tests/data/tree.stk)))
+  (training-info (unix-time 1797899817) (final-bits -144.57) (alignment-filename tests/data/tree.stk)))
  (parametric)
  (update-rates 1)
  (update-rules 1)
@@ -29,17 +29,17 @@
  ;; Probability and rate parameters
 
  (pgroup
-  ((piA 0.267016)
-   (piC 0.230526)
-   (piG 0.246217)
+  ((piA 0.266831)
+   (piC 0.230686)
+   (piG 0.246046)
    (piT 0.256672))
   ((pEnd 0.0212853)
    (pCont 0.978742))
   )  ;; end pgroup
 
  (rate
-  (kappa 6.17312)
-  (mu 0.080103)
+  (kappa 7.91177)
+  (mu 0.0625433)
   )  ;; end rate
 
  ;; Pseudocounts for probability and rate parameters
@@ -58,40 +58,40 @@
  ;; Expected counts and wait times for probability and rate parameters
 
  (expected-counts
-  (piA 18.6347)
-  (piC 16.0949)
-  (piG 17.1892)
-  (piT 17.9138)
+  (piA 18.5031)
+  (piC 16.0012)
+  (piG 17.0658)
+  (piT 17.8046)
   (pEnd 1)
   (pCont 46)
-  (kappa 5.54388 0.897759)
-  (mu 6.5624 81.9336)
+  (kappa 5.54271 0.700448)
+  (mu 6.55442 98.7906)
   )  ;; end expected-counts
 
  ;; Expected counts and wait time for Markov chain substitution models
 
  (expected-chain-counts
   ((term (X))
-   (initial (state (a)) (count 12.9944))
-   (initial (state (c)) (count 10.2221))
-   (initial (state (g)) (count 12.0076))
-   (initial (state (t)) (count 10.776))
-   (wait (state (a)) (time 11.9535))
-   (mutate (from (a)) (to (c)) (count 0.00577182))
-   (mutate (from (a)) (to (g)) (count 1.03309))
-   (mutate (from (a)) (to (t)) (count 0.00286974))
-   (wait (state (c)) (time 8.7523))
-   (mutate (from (c)) (to (a)) (count 0.966649))
-   (mutate (from (c)) (to (g)) (count 0.0181805))
-   (mutate (from (c)) (to (t)) (count 2.51976))
-   (wait (state (g)) (time 11.1875))
-   (mutate (from (g)) (to (a)) (count 0.0816136))
-   (mutate (from (g)) (to (c)) (count 0.00178823))
-   (mutate (from (g)) (to (t)) (count 0.00209975))
-   (wait (state (t)) (time 10.4267))
-   (mutate (from (t)) (to (a)) (count 0.0190009))
-   (mutate (from (t)) (to (c)) (count 1.90943))
-   (mutate (from (t)) (to (g)) (count 0.00215548))
+   (initial (state (a)) (count 12.994))
+   (initial (state (c)) (count 10.2223))
+   (initial (state (g)) (count 12.0074))
+   (initial (state (t)) (count 10.7764))
+   (wait (state (a)) (time 11.9533))
+   (mutate (from (a)) (to (c)) (count 0.00411899))
+   (mutate (from (a)) (to (g)) (count 1.03316))
+   (mutate (from (a)) (to (t)) (count 0.00175117))
+   (wait (state (c)) (time 8.75229))
+   (mutate (from (c)) (to (a)) (count 0.966387))
+   (mutate (from (c)) (to (g)) (count 0.0173568))
+   (mutate (from (c)) (to (t)) (count 2.51891))
+   (wait (state (g)) (time 11.1874))
+   (mutate (from (g)) (to (a)) (count 0.0811184))
+   (mutate (from (g)) (to (c)) (count 0.00111537))
+   (mutate (from (g)) (to (t)) (count 0.00127287))
+   (wait (state (t)) (time 10.427))
+   (mutate (from (t)) (to (a)) (count 0.0183192))
+   (mutate (from (t)) (to (c)) (count 1.90952))
+   (mutate (from (t)) (to (g)) (count 0.00138768))
   )  ;; end chain X
  )  ;; end expected-chain-counts
 
