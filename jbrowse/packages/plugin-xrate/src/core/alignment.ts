@@ -67,7 +67,33 @@ export function alignmentProblems(alignment: Alignment): string[] {
   }
   const bad = alignment.names.filter((name) => /[\s(),:;]/.test(name))
   if (bad.length) problems.push(`Row names cannot contain spaces, parentheses, commas, colons or semicolons (${bad.join(', ')})`)
+  // xrate matches rows to the tree by name, and it does not strip the
+  // /start-end suffix: a row the tree does not name is not quietly dropped,
+  // it changes the fit, so say so rather than return a wrong answer
+  if (alignment.tree) {
+    const leaves = treeLabels(alignment.tree)
+    const unnamed = alignment.names.filter((name) => !leaves.has(name))
+    if (unnamed.length) {
+      problems.push(
+        `The tree does not name ${unnamed.length === 1 ? 'the row' : 'the rows'} ${unnamed.slice(0, 4).join(', ')}${
+          unnamed.length > 4 ? ` and ${unnamed.length - 4} more` : ''
+        }. xrate matches rows to the tree by name, exactly as written, so a row the tree does not name changes the answer. ` +
+          'Give the #=GF NH tree the same names as the rows (the start-end suffix included), or leave the tree out and one will be estimated.',
+      )
+    }
+  }
   return problems
+}
+
+/** Every label in a Newick tree: leaves, named internal nodes and the root. */
+export function treeLabels(tree: string) {
+  return new Set(
+    tree
+      .replace(/:[-\d.eE+]+/g, '')
+      .split(/[(),;]/)
+      .map((label) => label.trim())
+      .filter(Boolean),
+  )
 }
 
 // The alignment in Stockholm format, with the tree (if any) and, optionally,

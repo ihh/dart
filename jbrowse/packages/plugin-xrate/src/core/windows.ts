@@ -8,6 +8,12 @@
 // alignment). A base pair is kept from the window whose core contains its
 // midpoint, so the overlap must be at least the longest base-pair span
 // allowed (xrate's -l), for pairs to be seen whole by that window.
+//
+// A codon grammar reads the alignment three columns at a time from the first
+// column of its window, so a window that starts out of frame is not an
+// approximation but simply wrong: every codon in it is misread. Windows of
+// such a grammar are cut in a stride of 3, which core/mixing.ts takes from
+// the grammar (the columns one of its productions emits).
 
 export interface Window {
   // columns [start, end) of the alignment
@@ -18,21 +24,29 @@ export interface Window {
   coreEnd: number
 }
 
-export function planWindows(length: number, size: number, overlap: number): Window[] {
+export function planWindows(length: number, size: number, overlap: number, stride = 1): Window[] {
   if (!(size > 0)) throw new Error('Window size must be positive')
   if (!(overlap >= 0 && overlap < size)) throw new Error('Window overlap must be at least 0 and less than the window size')
+  if (!(Number.isInteger(stride) && stride >= 1)) throw new Error('Window stride must be a whole number of columns, at least 1')
   if (length <= size) return [{ start: 0, end: length, coreStart: 0, coreEnd: length }]
-  const step = size - overlap
+  // every start, end and core boundary is a multiple of the stride, so that
+  // a codon grammar reads every window in frame
+  const down = (columns: number) => Math.floor(columns / stride) * stride
+  size = Math.max(stride, down(size))
+  const step = Math.max(stride, down(size - overlap))
   const starts: number[] = []
   for (let start = 0; start + size < length; start += step) starts.push(start)
-  // the last window ends at the end of the alignment, and is full size
-  starts.push(length - size)
-  const windows = starts.map((start) => ({ start, end: start + size, coreStart: 0, coreEnd: 0 }))
+  // the last window starts in stride and runs to the end of the alignment,
+  // so it is full size (and at most a stride longer, where the stride does
+  // not divide the length)
+  const last = down(length - size)
+  if (last > starts[starts.length - 1]!) starts.push(last)
+  const windows = starts.map((start, k) => ({ start, end: k + 1 === starts.length ? length : start + size, coreStart: 0, coreEnd: 0 }))
   windows.forEach((window, k) => {
     const next = windows[k + 1]
     window.coreStart = k === 0 ? 0 : windows[k - 1]!.coreEnd
     // the middle of the overlap with the next window
-    window.coreEnd = next ? Math.floor((next.start + window.end) / 2) : length
+    window.coreEnd = next ? down(Math.floor((next.start + window.end) / 2)) : length
   })
   return windows
 }

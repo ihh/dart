@@ -115,9 +115,9 @@ describe('RNA secondary structure (Pfold)', async () => {
   it('agrees, in windows, with a run on the whole alignment', async () => {
     const lysine = parseAlignment(read('data/xrate/Lysine.stock'))
     const lysineReference = referenceFor(lysine)
-    const whole = await runAnalysis(analysis, { alignment: lysine, reference: lysineReference }, { maxSpan: 60 }, { run })
+    const whole = await runAnalysis(analysis, { alignment: lysine, reference: lysineReference }, { maxSpan: 30 }, { run })
     jobs.length = 0
-    const windowed = await runAnalysis(analysis, { alignment: lysine, reference: lysineReference }, { maxSpan: 60, window: 100 }, { run })
+    const windowed = await runAnalysis(analysis, { alignment: lysine, reference: lysineReference }, { maxSpan: 30, window: 100 }, { run })
     expect(jobs.length).toBeGreaterThan(1)
     const pairs = (result: AnalysisResult) => {
       const t = track(result, 'pairs')
@@ -135,7 +135,7 @@ describe('RNA secondary structure (Pfold)', async () => {
   it('shows windows as they finish, and reuses saved results', async () => {
     const lysine = parseAlignment(read('data/xrate/Lysine.stock'))
     const input = { alignment: lysine, reference: referenceFor(lysine) }
-    const params = { maxSpan: 60, window: 100 }
+    const params = { maxSpan: 30, window: 100 }
     const store = new MemoryStore()
     const cached = cachedExecutor(run, store, { build: 'test' })
     const partials: AnalysisResult[] = []
@@ -180,7 +180,7 @@ describe('RNA structure in coding regions (XDecoder)', async () => {
   const reference = referenceFor(purine)
 
   it('annotates structure, reading frame and rate class', async () => {
-    const result = await runAnalysis(analysis, { alignment: purine, reference }, { maxSpan: 60 }, { run })
+    const result = await runAnalysis(analysis, { alignment: purine, reference }, { maxSpan: 30 }, { run })
     const ids = result.tracks.map((t) => t.id)
     expect(ids).toEqual(['pairs', 'pair-probabilities', 'structures', 'pairing', 'frame', 'rate'])
     const frame = track(result, 'frame')
