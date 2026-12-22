@@ -216,20 +216,36 @@ for the effort:
    BigMaf or TAF track through `MafGetSequences`, with the track's tree.
    Whole-genome alignments (UCSC's, Cactus) then work with every analysis,
    with no aligning in the browser.
-2. **JBrowse's own protein aligner, codons threaded back.** msaview aligns
-   in the browser already: each sequence is aligned pairwise to the query
-   with BLOSUM62 and the pairs are merged on the query. Translating each
-   CDS, aligning the proteins that way and threading the codons back (as
-   PAL2NAL does) gives a codon-correct nucleotide alignment with no new
-   toolchain, no new dependency and nothing to compile — the whole of it is
-   JavaScript already in the JBrowse ecosystem. It is the first source to
-   build for that reason, not because it is the best alignment: merging
-   pairwise alignments on one reference is not a true multiple alignment,
-   it gives no tree, and it says nothing about the non-coding parts, which
-   have to be aligned as nucleotides separately. For a set of viral genomes
-   that are close to the reference — which is the usual case, and the case
-   the windows are sized for — that is good enough to get every analysis
-   running end to end on real data.
+2. **A protein aligner of our own, codons threaded back.** There is no
+   aligner anywhere in the JBrowse ecosystem to repurpose: JBrowse reads and
+   draws alignments, and does not compute them. In `react-msaview` 13.5.0
+   (checked by unpacking it) `BLOSUM62` is imported by exactly two modules,
+   `similarityColors.ts`, which shades a residue by its average similarity
+   to the rest of its column, and `neighborJoining.ts`, which builds a tree
+   **from an alignment it is given**. There is no dynamic programming in the
+   package at all — no traceback, no gap-open or gap-extend penalty, no
+   alignment entry point.
+
+   What msaview does give is worth having, and it is the other half of what
+   xrate needs: `msa-parsers` reads Stockholm, which is xrate's own format,
+   so output can go straight back to the viewer; `neighborJoining.ts`
+   supplies the `#=GF NH` tree that every grammar needs, which is one of the
+   jobs the design otherwise wanted FastTree for; and the viewer draws an
+   alignment beside that tree, which is the natural display for all of
+   these analyses.
+
+   So the aligner itself has to come from somewhere. Writing a compact
+   progressive protein aligner — profile alignment with affine gaps over
+   BLOSUM62, the codons threaded back as PAL2NAL does — is a few hundred
+   lines, has no toolchain and no CDN behind it, and on viral proteins of a
+   few thousand residues runs in milliseconds. Against the measured
+   divergence of the test corpus (see `data/viral/sets/README.md`: a median
+   11-mer Jaccard near 0.01, about 65–70% nucleotide identity) protein-level
+   alignment is not a convenience but a requirement, because a nucleotide
+   aligner has too little signal at that range. It says nothing about the
+   non-coding parts, which still have to be aligned as nucleotides
+   separately, and that is where the structural features of three of the
+   five test cases live.
 3. **Nextclade's aligner, extracted.** A banded affine alignment to the
    reference whose gap-open penalty is lower at codon boundaries inside
    genes and higher out of frame, with gaps pushed outside genes, so coding
