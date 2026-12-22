@@ -209,8 +209,15 @@ the reference sequence and the gene annotations shown in the view, a
 source returns a reference-anchored alignment (Stockholm, or aligned
 FASTA), optionally a tree (Newick), and its provenance (for the cache key
 and the track metadata). Stockholm and Newick are the interchange formats,
-so any tool, in the browser or remote, can be a source. In order of value
-for the effort:
+so any tool, in the browser or remote, can be a source.
+
+The near-term path and the research path are separate, deliberately. The
+analyses are demonstrated on alignments precomputed with VIRULIGN (4), which
+is a published codon-correct aligner and therefore also the baseline any new
+aligner has to beat. The pair HMM of (2) is a research project on its own
+clock, and nothing that has to ship depends on it.
+
+In order of value for the effort:
 
 1. **Files** (as today), plus **mafviewer tracks**: a region of a MAF,
    BigMaf or TAF track through `MafGetSequences`, with the track's tree.
@@ -289,15 +296,28 @@ for the effort:
    Apache-2.0`) means xrate can be the Apache-2.0 side of that boundary.
    This ordering is also why it is third: the work is not the port, it is
    getting the packaging right.
+
+   The build is verified here: plain CMake, no patches, no missing
+   dependencies. So is its reach. Run against the shipped HXB2 *pol*
+   reference, VIRULIGN aligns **two of the four** sequences of
+   `data/viral/sets/lentivirus.fa`; HIV-2 (NC_001722) and SIV (NC_001549)
+   are rejected with `Frameshift error`, and the sequence is dropped from
+   the output rather than aligned imperfectly. Raising `--maxFrameShifts`
+   from its default of 3 to 10 or 30 changes nothing, so this is the
+   algorithm and not a setting. That is the measurement that justifies (2):
+   a reference-anchored codon aligner rejects what it cannot read in frame,
+   where a model that infers the frame treats a frameshift as something to
+   report.
 5. **Trees**: neighbor-joining by xrate (as today) is quick but crude;
    FastTree (biowasm ships 2.1.11 and 2.2.0, with SIMD builds; ViralWasm
    uses it) gives maximum-likelihood trees for thousands of sequences;
    xrate can then fit branch lengths under the analysis's own model.
-6. **Genes, by way of msaview**: send a gene's homologs, found and aligned
-   by msaview, to an xrate analysis (with the coding sequences fetched
-   for codon models, the protein alignment threading the codons), and show
-   per-column xrate results (rates, ω, conservation) as msaview
-   `columnTracks`.
+6. **Genes, by way of msaview**: msaview displays an alignment and builds a
+   neighbour-joining tree from it, and `msa-parsers` reads Stockholm, so it
+   both consumes xrate's output format and supplies the `#=GF NH` tree a
+   grammar needs. Send a gene's homologs, aligned by one of the sources
+   above, to an xrate analysis and show the per-column results (rates, ω,
+   conservation) as msaview `columnTracks`.
 
 #### biowasm and Aioli
 
