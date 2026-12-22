@@ -122,12 +122,12 @@ vocabulary of known commands covers base LaTeX and the packages
 list in the script alongside the `\usepackage` line.
 
 ```sh
-make check-doc-latex                              # or, directly:
+make doc-test                                     # or, directly:
 tests/tools/check-latex.py doc/EM-theory.tex
 tests/tools/check-latex.py --pedantic doc/EM-theory.tex   # also unused labels
 ```
 
-`make doc-pdf` builds the PDF, and reports what to install if `pdflatex` is
+`make doc` builds the PDF, and reports what to install if `pdflatex` is
 not on the path. Nothing else in the build needs LaTeX.
 
 ### xrange and simulation

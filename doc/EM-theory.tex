@@ -14,6 +14,14 @@
 \usepackage{amsthm}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 
+% This document is dense with long inline formulas, which TeX will not break
+% unless told it may. Lowering these two penalties lets it break at a relation
+% or a binary operator, and \emergencystretch lets it stretch interword space
+% as a last resort; without them the formulas run into the margin.
+\relpenalty=200
+\binoppenalty=400
+\emergencystretch=3em
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Notation. These macro names are those of the source documents, so that
 % the equations below can be compared with them line by line. See
@@ -597,13 +605,13 @@ I^{ab}_{ij}(\evoltime)
 \begin{proof}
 Both statements are the same computation. For the dwell time, Fubini and
 the Markov property give
-\[
+\begin{align*}
 \expect\bigl[W_i\,\mathbf{1}[X(\evoltime)=b] \,\big|\, X(0)=a\bigr]
- \;=\; \int_0^{\evoltime}
+ &\;=\; \int_0^{\evoltime}
    P\bigl(X(u) = i \mid X(0)=a\bigr)\,
-   P\bigl(X(\evoltime) = b \mid X(u)=i\bigr)\,du
- \;=\; \int_0^{\evoltime} M_{ai}(u) M_{ib}(\evoltime-u)\,du,
-\]
+   P\bigl(X(\evoltime) = b \mid X(u)=i\bigr)\,du \\
+ &\;=\; \int_0^{\evoltime} M_{ai}(u) M_{ib}(\evoltime-u)\,du,
+\end{align*}
 which is $I^{ab}_{ii}(\evoltime)$; dividing by
 $P(X(\evoltime)=b \mid X(0)=a) = M_{ab}(\evoltime)$ gives the conditional
 expectation. For the transition count, the expected number of $i \to j$
@@ -876,13 +884,14 @@ deleted inside $(0,\evoltime)$. The exact statistics then carry correction
 terms,
 \begin{equation}
 \label{eq:genealogical}
-\expect[W_i \mid x, y] \;=\;
+\begin{aligned}
+\expect[W_i \mid x, y] &\;=\;
   \sum_{a,b}\hat{e}^{\,\mathrm{match}}_{(a,b)}\,
-    \emcount^W_i(a,b,\evoltime) + \Delta^W_i(x,y),
-\qquad
-\expect[U_{ij} \mid x, y] \;=\;
+    \emcount^W_i(a,b,\evoltime) + \Delta^W_i(x,y), \\
+\expect[U_{ij} \mid x, y] &\;=\;
   \sum_{a,b}\hat{e}^{\,\mathrm{match}}_{(a,b)}\,
     \emcount^U_{ij}(a,b,\evoltime) + \Delta^U_{ij}(x,y),
+\end{aligned}
 \end{equation}
 whose evaluation would need the birth and death times of the latent
 birth--death history. [T] drops them, which amounts to ``optimizing the
@@ -1808,12 +1817,13 @@ by weighting \eqref{eq:accumulate} by \eqref{eq:mix-post}. Because each
 component is an independent chain, $\ell_2$ decomposes:
 \begin{equation}
 \label{eq:mix-loglik}
-\ell_2 \;=\; \sum_c \ell_2^{(c)},
-\qquad
-\ell_2^{(c)} \;=\; \sum_i V'^{(c)}_i\log\eqm^{(c)}_i
+\begin{aligned}
+\ell_2 &\;=\; \sum_c \ell_2^{(c)}, \\
+\ell_2^{(c)} &\;=\; \sum_i V'^{(c)}_i\log\eqm^{(c)}_i
   + \sum_{j>i}\bigl(U^{(c)}_{ij}+U^{(c)}_{ji}\bigr)\log\exch^{(c)}_{ij}
   - \sum_{j>i}\exch^{(c)}_{ij}\bigl(W^{(c)}_i\eqm^{(c)}_j
       + W^{(c)}_j\eqm^{(c)}_i\bigr).
+\end{aligned}
 \end{equation}
 There is no gauge to fix --- the rate scale of component $c$ lives inside
 $\exch^{(c)}$, and the $\{\exch^{(c)}\}$ are uncoupled --- so every
@@ -2557,7 +2567,7 @@ at the end list the collisions that forced a choice.
 
 \begin{center}
 \small
-\begin{tabular}{llll}
+\begin{tabular}{@{}lllp{0.30\textwidth}@{}}
 \hline
 Here & [P] & [M], [T] & Meaning \\
 \hline

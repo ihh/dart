@@ -108,6 +108,7 @@ uproot allowdisplaybreaks displaybreak numberwithin shoveleft shoveright
 hdotsfor xcancel cancel boxtimes boxplus boxminus boxdot circledast
 circledcirc circleddash leqslant geqslant eqcolon coloneq mathchoice
 raisebox makeatletter hbadness tolerance emergencystretch sloppy
+relpenalty binoppenalty
 mathsurround arraystretch tabcolsep arraycolsep abovedisplayskip
 belowdisplayskip baselineskip parskip parindent footnotemark footnotetext
 label ref pageref caption figure table centerline
