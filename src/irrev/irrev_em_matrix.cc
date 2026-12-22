@@ -186,6 +186,7 @@ Update_statistics Irrev_EM_matrix::single_quick_EM (bool intra, bool inter, bool
 
 void Irrev_EM_matrix::quick_M (const Update_statistics& stats, bool intra, bool inter)
 {
+  const Loge ell_before = log_expected_log_likelihood_before_M (stats);
   double pi_sum = 0;
   bool found_w_zero = false;
   // get X & Y
@@ -253,4 +254,5 @@ void Irrev_EM_matrix::quick_M (const Update_statistics& stats, bool intra, bool 
 
   // update eigenvalues & eigenvectors
   update();
+  log_expected_log_likelihood_after_M (stats, ell_before);
 }

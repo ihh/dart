@@ -8,6 +8,7 @@ RIND_EM_matrix::RIND_EM_matrix (int C, int A, int max_fork,
 void RIND_EM_matrix::quick_M (const Update_statistics& stats, bool intra, bool inter)	// previously quick_M_rind()
 {
   CTAG(5,RATE_EM RATE_EM_RIND) << "Calculating RIND matrix\n";
+  const Loge ell_before = log_expected_log_likelihood_before_M (stats);
   // inter-class substitutions
   if (inter && C > 1)
     {
@@ -94,6 +95,7 @@ void RIND_EM_matrix::quick_M (const Update_statistics& stats, bool intra, bool i
       }
   // let update_S() take care of symmetry hassles
   update();
+  log_expected_log_likelihood_after_M (stats, ell_before);
 }
 
 /* void EM_matrix::set_rind_params (const vector<Prob>& rind_probs, double subst_rate)

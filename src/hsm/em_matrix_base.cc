@@ -309,6 +309,15 @@ void EM_matrix_base::Update_statistics::clear_DJU()
   DJU_rev = array2d<Complex> (states, states, Complex(0.,0.));
 }
 
+// The expected complete-data log-likelihood of the substitution process:
+//
+//   sum_i V_i log pi_i  +  sum_{i != j} U_ij log Q_ij  +  sum_i W_i Q_ii
+//
+// with V = s[], W = w[] and U = u(). This is the objective every M-step in
+// this file is supposed to maximize, so it cannot decrease across one; see
+// doc/EM-audit.md. (The jump-chain factors log(-Q_ii) cancel between the
+// holding times and the jump probabilities, which is why there is no such
+// term here.)
 Loge EM_matrix_base::Update_statistics::expected_log_likelihood (const EM_matrix_base& hsm) const {
   Loge ell = 0;
   for (int i = 0; i < hsm.R.nrows(); ++i) {
@@ -316,9 +325,29 @@ Loge EM_matrix_base::Update_statistics::expected_log_likelihood (const EM_matrix
     ell += w[i] * hsm.R(i+1,i+1);
     for (int j = 0; j < hsm.R.ncols(); ++j)
       if (i != j && u(i,j))
-	ell += u(i,j) * Prob2Nats (hsm.R(i+1,j+1) / hsm.R(i+1,i+1));
+	ell += u(i,j) * Prob2Nats (hsm.R(i+1,j+1));
   }
   return ell;
+}
+
+// M-step diagnostics. quick_M() brackets itself with these: a genuine M-step
+// cannot lower the expected complete-data log-likelihood, so a drop is a bug
+// in the M-step rather than in the data.
+Loge EM_matrix_base::log_expected_log_likelihood_before_M (const Update_statistics& stats) const
+{
+  const Loge ell = stats.expected_log_likelihood (*this);
+  CTAG(5,RATE_EM RATE_EM_MSTEP) << "Expected log-likelihood before M-step: " << ell << "\n";
+  return ell;
+}
+
+void EM_matrix_base::log_expected_log_likelihood_after_M (const Update_statistics& stats, Loge before) const
+{
+  const Loge ell = stats.expected_log_likelihood (*this);
+  CTAG(5,RATE_EM RATE_EM_MSTEP) << "Expected log-likelihood after M-step: " << ell << "\n";
+  if (ell < before)
+    CTAG(5,RATE_EM RATE_EM_MSTEP)
+      << "Warning: the M-step lowered the expected complete-data log-likelihood by "
+      << before - ell << " nats; a maximizer cannot do that\n";
 }
 
 void EM_matrix_base::Update_statistics::check_waits_transitions (const EM_matrix_base& hsm)

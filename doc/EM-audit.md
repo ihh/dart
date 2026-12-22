@@ -226,7 +226,7 @@ waiting time.
 | `expected-counts` / `expected-chain-counts` output | the statistics above | — | **correct** |
 | Storage of any parametric parameter | quantized to integer millibits, truncating toward a score of zero | exact arithmetic | **correct under a condition**: moves below 0.035% are discarded and every parameter is pulled toward 1 by up to 0.069%; probability groups come out of the M-step summing to slightly over 1 |
 | A `rev` chain given a matrix not reversible w.r.t. its own π | scores the symmetrized *Q'*, stores and reports the input | — | **correct under a condition** (that the input is reversible), silent otherwise; measured 774 bits apart from `irrev` on the same matrix |
-| `Update_statistics::expected_log_likelihood` | not (1); takes a logarithm of a negative number | (1) | **wrong**; diagnostic only, but it is the one check that would have caught the rest |
+| `Update_statistics::expected_log_likelihood` | not (1); takes a logarithm of a negative number | (1) | **was wrong**; diagnostic only, but it is the one check that would have caught the rest. **Fixed** |
 | Parametric grammar with `(update-rates 0)` | no counts collected at all | — | **wrong**: trains to garbage. Latent — no shipped grammar does this |
 
 ## Findings
@@ -843,6 +843,24 @@ M-step, so it cannot detect anything at all. Correct expression:
 
     ell = sum_i V_i log pi_i + sum_{i != j} U_ij log Q_ij + sum_i W_i Q_ii
 
+**Fixed.** The offending term is now `u(i,j) * Prob2Nats (hsm.R(i+1,j+1))`,
+and the two lines that bracket an M-step have moved into
+`EM_matrix_base::log_expected_log_likelihood_before_M` and
+`..._after_M`, which all three `quick_M` implementations now call — the
+`irrev` and `rind` ones had no such diagnostic at all — and which say so when
+the objective goes down. On the same run as above the diagnostic now prints
+
+```
+  Expected log-likelihood before M-step: -15452.2
+  Expected log-likelihood after M-step: -15445
+  the true values, computed here: before -15452.2032, after -15445.0020
+```
+
+Still only logging, still at level 5 behind the `RATE_EM_MSTEP` tag, so no
+default output changed; but it is now the instrument the rest of this
+document is checked with, and the monotonicity quoted under each of the
+findings below was read off it.
+
 **A parametric grammar with `(update-rates 0)` trains to garbage.**
 `ECFG_trainer::do_dp` sets `outside.want_substitution_counts = ecfg.update_rates`
 (`src/ecfg/ecfgdp.cc:1494`), which suppresses `fill_down` entirely, and
@@ -1020,7 +1038,8 @@ In order of how much they matter.
    lines, no change to any output, and it is the regression test for
    everything else here: a test that trains a grammar and asserts the
    expected complete-data log-likelihood never decreases would have caught
-   items 1, 2 and 3.
+   items 1, 2 and 3. **Done**, and done first, so that it could be used to
+   check the others.
 
 5. **Make `xrate-chain` emit self-substitutions**, and add them to the
    shipped grammars that train frequencies (section 6). The rule is (11); for
