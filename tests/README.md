@@ -107,7 +107,28 @@ tests/tools/em-audit.py                  # all experiments, a couple of minutes
 tests/tools/em-audit.py rind             # or: irrev rev rind pi groups updaterates ell
 ```
 
-[../doc/EM-audit.md](../doc/EM-audit.md) records what it found.
+[../doc/EM-audit.md](../doc/EM-audit.md) records what it found, and
+[../doc/EM-theory.tex](../doc/EM-theory.tex) derives the mathematics it
+audits against.
+
+`tests/tools/check-latex.py` checks a LaTeX source for the errors a compiler
+would catch — unbalanced environments, braces and maths delimiters,
+references to undefined labels, citations of absent bibitems, and undefined
+control sequences — so that `doc/EM-theory.tex` can be edited where no LaTeX
+toolchain is installed. It needs only Python 3, so `make test` runs it; its
+vocabulary of known commands covers base LaTeX and the packages
+`doc/EM-theory.tex` loads (`amsmath`, `amssymb`, `amsthm`, `geometry`,
+`hyperref`), so a new package's commands have to be added to the `KNOWN`
+list in the script alongside the `\usepackage` line.
+
+```sh
+make check-doc-latex                              # or, directly:
+tests/tools/check-latex.py doc/EM-theory.tex
+tests/tools/check-latex.py --pedantic doc/EM-theory.tex   # also unused labels
+```
+
+`make doc-pdf` builds the PDF, and reports what to install if `pdflatex` is
+not on the path. Nothing else in the build needs LaTeX.
 
 ### xrange and simulation
 
