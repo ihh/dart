@@ -28,6 +28,11 @@ hybrid-chains            | -g tests/data/hybrid.eg tests/data/hybrid.stock
 # Wiggle tracks: components that add up, weighted sums, and a wiggle file
 # holding the tracks of two alignments
 wiggle-sum               | -g tests/regression/wiggle-sum.eg -wig $OUT/tracks.wig -x $OUT/expanded.eg tests/data/tree.stk tests/data/tree.stk
+# GFF features from gff clauses on nonterminals, interleaved with the GFF
+# records of -pp: both read posterior probabilities, so this also covers the
+# streaming Outside fill (see doc/memory.md)
+gff-annotations          | -g tests/regression/gff-annotations.eg -l 25 -c -pp -mpp 0.2 -gff $OUT/features.gff tests/data/tree.stk
+gff-annotations-whole    | -g tests/regression/gff-annotations.eg -l 25 -c -pp -mpp 0.2 --whole-outside -gff $OUT/features.gff tests/data/tree.stk
 
 # The analysis grammars (grammars/analyses); tests/tools/validate-analysis.pl
 # (the analyses suite) checks what they recover from simulated alignments

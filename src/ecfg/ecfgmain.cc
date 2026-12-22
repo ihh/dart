@@ -176,6 +176,12 @@ void ECFG_main::init_opts (const char* desc)
 
   opts.add ("fp -fast-prune", use_fast_prune = true, "do Felsenstein pruning in probability space, rescaling to avoid underflow", true,
 	    "lp -log-prune", "do Felsenstein pruning in log space, as earlier versions did by default; slower and less exact, for reproducing earlier results (runs that need only the Inside algorithm prune in probability space regardless, as they always did)");
+
+  opts.newline();
+  opts.print_title ("Memory");
+
+  opts.add ("so -stream-outside", stream_outside = true, "fill the Outside matrix one alignment column at a time, holding only the subsequences the rest of the fill still needs, and work out the posterior annotations as each column is finished", true,
+	    "wo -whole-outside", "hold the whole Outside matrix, as earlier versions did (the results are the same either way)");
 #if defined(BEAGLE_INCLUDED) && BEAGLE_INCLUDED
   opts.add ("bgl -beagle", use_beagle = false, "use Beagle GPU library to do pruning");
 #else /* BEAGLE_INCLUDED */
@@ -647,6 +653,9 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 	  // create null pointer to persistent inside-outside matrix
 	  ECFG_inside_outside_matrix* inout_mx = 0;
 
+	  // wiggle track scores, if a streaming Outside fill added them up
+	  ECFG_wiggle_accumulator* wiggler = 0;
+
 	  // create empty CYK traceback & emit_loglike array
 	  ECFG_cell_score_map cyk_trace;
 	  ECFG_EM_matrix::Emit_loglike_matrix cyk_emit_loglike;
@@ -718,11 +727,39 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 	      // if needed, do inside-outside as well as CYK
 	      if (want_outside && !zero_likelihood)
 		{
-		  inout_mx = new ECFG_inside_outside_matrix (ecfg, *stock, asp, env, (ECFG_counts*) 0, want_fast_prune);
+		  const bool stream = stream_outside && env.banded();
+		  inout_mx = new ECFG_inside_outside_matrix (ecfg, *stock, asp, env, (ECFG_counts*) 0, want_fast_prune, stream);
 		  inout_mx->inside.use_precomputed (cyk_emit_loglike);  // re-use emit log-likelihoods calculated by CYK
 		  cyk_emit_loglike_initialized = false;  // safeguard against trying to use_precomputed twice
 		  inout_mx->outside.want_substitution_counts = want_fill_down;  // only call fill_down if necessary
+
+		  // With a streaming fill the Outside matrix is gone by the time
+		  // the fill returns, so everything that reads posterior
+		  // probabilities has to read them while the fill is running:
+		  // each of these does, one subsequence at a time, what the code
+		  // after the fill does for the whole matrix.
+		  sstring trace_tag (CYK_STATE_LABEL);
+		  ECFG_posterior_consumer_list consumers;
+		  ECFG_traced_posteriors* traced = 0;
+		  ECFG_postprob_annotator* pp_annot = 0;
+		  if (stream)
+		    {
+		      if (report_confidence || want_GFF)
+			consumers.add (traced = new ECFG_traced_posteriors (*inout_mx, cyk_trace));
+		      if (want_wiggle)
+			consumers.add (wiggler = new ECFG_wiggle_accumulator (ecfg, env, *inout_mx));
+		      if (report_postprob)
+			consumers.add (pp_annot = new ECFG_postprob_annotator (*inout_mx, align_id, cyk_trace, trace_tag, min_postprob));
+		      inout_mx->outside.consumer = &consumers;
+		    }
+
 		  inout_mx->fill();
+		  inout_mx->outside.consumer = 0;
+
+		  // from here on, posterior probabilities come from what the
+		  // consumers remembered
+		  if (stream)
+		    inout_mx->post_state_ll_remembered = true;
 
 		  zero_likelihood = zero_likelihood || (inout_mx->inside.final_loglike <= -InfinityLoge);
 
@@ -735,8 +772,10 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 			  CTAG(6,XRATE) << "Annotating posterior probabilities for all subsequences/states\n";
 			  sstring pp_tag;
 			  pp_tag << LOGPOSTPROB_TAG_PREFIX << '_' << ecfg_name;
-			  sstring trace_tag (CYK_STATE_LABEL);
-			  inout_mx->annotate_all_post_state_ll (gff_list, align_id, cyk_trace, trace_tag, min_postprob);
+			  if (pp_annot)
+			    pp_annot->flush (gff_list);
+			  else
+			    inout_mx->annotate_all_post_state_ll (gff_list, align_id, cyk_trace, trace_tag, min_postprob);
 			}
 
 		      if (report_confidence)
@@ -759,6 +798,10 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 			  inout_mx->inside.reconstruct_MAP (*stock, cyk_trace, CYK_MAP_reconstruction_tag, ancrec_CYK_MAP, ancrec_postprob, min_ancrec_postprob);
 			}
 		    }
+
+		  // the wiggle accumulator is kept until its scores have been written
+		  if (traced) { delete traced; traced = 0; }
+		  if (pp_annot) { delete pp_annot; pp_annot = 0; }
 		}
 
 	      // since we have computed the CYK score, add it as annotation, regardless of whether it was requested
@@ -816,12 +859,18 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 		      if (!*wiggle_stream)
 			THROWEXPR ("Couldn't open wiggle file '" << wiggle_filename << "'");
 		    }
-		  ecfg.make_wiggle (*wiggle_stream, env, *inout_mx, align_id.c_str());
+		  if (wiggler)
+		    ecfg.write_wiggle (*wiggle_stream, env, wiggler->wig_score, align_id.c_str());
+		  else
+		    ecfg.make_wiggle (*wiggle_stream, env, *inout_mx, align_id.c_str());
 		}
 	      else
 		{
 		  sstring wiggle_string;
-		  ecfg.make_wiggle (wiggle_string, env, *inout_mx, align_id.c_str());
+		  if (wiggler)
+		    ecfg.write_wiggle (wiggle_string, env, wiggler->wig_score, align_id.c_str());
+		  else
+		    ecfg.make_wiggle (wiggle_string, env, *inout_mx, align_id.c_str());
 		  stock->add_multiline_gf_annot (sstring(Stockholm_WIG_tag), wiggle_string);
 		}
 	    }
@@ -839,6 +888,11 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 	  if (inout_mx) {
 	    delete inout_mx;
 	    inout_mx = 0;
+	  }
+
+	  if (wiggler) {
+	    delete wiggler;
+	    wiggler = 0;
 	  }
 
 	  if (delete_inside_mx) {

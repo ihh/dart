@@ -919,6 +919,16 @@ void ECFG_scores::make_wiggle (ostream& wig_stream,
 	}
     }
 
+  write_wiggle (wig_stream, env, wig_score, chrom);
+}
+
+// Writes the track scores, however they were worked out: by the loop above, or
+// by ECFG_wiggle_accumulator during a streaming Outside fill.
+void ECFG_scores::write_wiggle (ostream& wig_stream,
+				const ECFG_envelope& env,
+				const vector<vector<double> >& wig_score,
+				const char* chrom) const
+{
   int track = 0;
   for_const_contents (list<ECFG_wiggle_track>, wiggle, wig)
     {
