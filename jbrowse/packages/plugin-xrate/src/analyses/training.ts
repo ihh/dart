@@ -16,37 +16,91 @@ import { parameterChanges, trainingWithParameters } from '../core/training'
 import { grammarParameters } from '../core/xrateOutput'
 
 import type { Analysis, AnalysisInput, Params } from '../core/analysis'
+import type { Training } from '../core/training'
 import type { AnalysisResult, ResultTable, SummaryItem } from '../core/results'
 import type { AnalysisRun } from '../core/run'
 
 const TRAINED = 'trained.eg'
 const TRAINING_LOG = 'training-log.eg'
 
-// Above this many columns, a grammar with base-pairing rules is refused.
+// The default column limit for a grammar whose dynamic programming is not
+// linear in the alignment's length. It is a default, not a rule: the
+// `maxColumns` parameter overrides it, and 0 lifts it entirely.
+//
 // Annotation of a long alignment is rescued by running it in windows, with a
 // band: the error that introduces is bounded, and doc/Windowing.md bounds it.
 // Training is not, because every round's expected counts are summed over the
-// whole alignment, and a banded window's counts are not the alignment's.
-// Inside-outside is also cubic in the window length, so a long alignment is
-// slow as well as wrong.
-export const PAIRED_COLUMN_LIMIT = 500
+// whole alignment and a banded window's counts are not the alignment's. So
+// the only thing that makes a long alignment tractable here is a shorter
+// alignment.
+export const DEFAULT_COLUMN_LIMIT = 500
 
-export function pairedGrammarProblems(grammarText: string, columnCount: number): string[] {
+// Why a grammar's training cost is not linear in the alignment's length, or
+// undefined when it is.
+//
+// The dynamic programming is over subsequences rather than columns as soon as
+// a rule emits a terminal at each end (`S -> a S a*`), which is quadratic;
+// a rule that continues as two nonterminals adds a sum over the split point,
+// which is cubic. xrate skips the bifurcation loop when a grammar has none
+// (src/ecfg/ecfgdp.cc), so the two costs really are different.
+//
+// A context-dependent grammar (dinuc.eg and its kin) is not covered: it is not
+// windowable exactly, but its cost is still linear in the alignment's length.
+export function superlinearCost(grammarText: string): { why: string; cost: string } | undefined {
   let windowing
   try {
     windowing = grammarWindowing(grammarText)
   } catch {
-    return [] // an unreadable grammar is xrate's to complain about
+    return undefined // an unreadable grammar is xrate's to complain about
   }
-  if (!windowing.pairEmissions && !windowing.bifurcations) return []
-  if (columnCount <= PAIRED_COLUMN_LIMIT) return []
+  if (windowing.bifurcations) {
+    return {
+      why: 'a rule that continues as two nonterminals',
+      cost: 'cubic in the alignment’s length, and quadratic in memory',
+    }
+  }
+  if (windowing.pairEmissions) {
+    return {
+      why: 'a rule that emits a terminal at each end',
+      cost: 'quadratic in the alignment’s length, in time and in memory',
+    }
+  }
+  return undefined
+}
+
+export function columnLimitProblems(grammarText: string, columnCount: number, limit: number): string[] {
+  if (limit <= 0) return []
+  if (columnCount <= limit) return []
+  const superlinear = superlinearCost(grammarText)
+  if (!superlinear) return []
   return [
-    `This grammar has base-pairing rules, and the alignment has ${columnCount} columns. ` +
-      `Training a phylo-SCFG runs the inside-outside algorithm over the whole alignment every round, ` +
-      `which is cubic in its length, and it cannot be split into windows the way annotation can: ` +
-      `a window's expected counts are not the alignment's. Select a region of at most ` +
-      `${PAIRED_COLUMN_LIMIT} columns and train on that.`,
+    `This grammar has ${superlinear.why}, so training it is ${superlinear.cost}, and the alignment ` +
+      `has ${columnCount} columns. Every round's expected counts are summed over the whole alignment, ` +
+      `and a banded window's counts are not the alignment's, so this cannot be split into windows the ` +
+      `way annotation can. Train on a region of at most ${limit} columns, or raise "Most columns" ` +
+      `(0 removes the limit) if you mean to wait.`,
   ]
+}
+
+// What trained.eg holds, in the words of how this run ended.
+export function whatTrainedHolds(result: Training): string {
+  if (result.postIteration === undefined) {
+    return result.rounds.length
+      ? 'bits, for the best round. The run stopped at its round limit, so xrate did not score the parameters ' +
+          'the last round produced: the trained grammar holds those unscored parameters, not this round’s. ' +
+          'Allow more rounds to have them scored.'
+      : 'bits.'
+  }
+  if (result.best !== undefined && result.postIteration < result.best) {
+    return (
+      `bits. The parameters after the last round scored ${result.postIteration} bits, which is worse, so the ` +
+      'trained grammar holds the best round’s parameters instead.'
+    )
+  }
+  return (
+    'bits, which is what the trained grammar scores: the parameters the last round produced were scored after it ' +
+    'and kept, so they are one maximisation step beyond the last grammar in the training log.'
+  )
 }
 
 const training: Analysis = {
@@ -85,6 +139,17 @@ const training: Analysis = {
       help: 'xrate -mininc: the smallest fractional rise in log-likelihood that counts as progress.',
     },
     {
+      key: 'maxColumns',
+      kind: 'integer',
+      label: 'Most columns',
+      default: DEFAULT_COLUMN_LIMIT,
+      min: 0,
+      max: 1000000,
+      help:
+        'Refuse a grammar whose training is not linear in the alignment’s length above this many columns. ' +
+        '0 removes the limit; a grammar that is linear in length is never refused.',
+    },
+    {
       key: 'forgive',
       kind: 'integer',
       label: 'Rounds to forgive',
@@ -96,7 +161,7 @@ const training: Analysis = {
   ],
 
   validate(input: AnalysisInput, params: Params) {
-    return pairedGrammarProblems(String(params.grammar), columns(input.alignment))
+    return columnLimitProblems(String(params.grammar), columns(input.alignment), Number(params.maxColumns))
   },
 
   async run(run: AnalysisRun, input: AnalysisInput, params: Params): Promise<AnalysisResult> {
@@ -178,10 +243,12 @@ const training: Analysis = {
       {
         label: 'Log-likelihood',
         value: result.best ?? last?.logLikelihood ?? 'unknown',
-        detail:
-          result.postIteration !== undefined && result.best !== undefined && result.postIteration < result.best
-            ? `bits. The check after the last round gave ${result.postIteration} bits, which is worse, so the trained grammar holds the best round's parameters rather than the last round's.`
-            : 'bits, for the best round, which is what the trained grammar holds.',
+        // What the trained grammar holds depends on how the run ended. After
+        // the last round's maximisation step, xrate scores the parameters it
+        // produced; if they are worse than the best round's it puts that
+        // round's back, and if better it keeps them. Reaching -maxrounds skips
+        // that scoring run altogether.
+        detail: whatTrainedHolds(result),
       },
       { label: 'Columns', value: columns(alignment), detail: `${alignment.names.length} sequences` },
     ]

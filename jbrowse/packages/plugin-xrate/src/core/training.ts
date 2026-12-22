@@ -115,6 +115,26 @@ export function parseTrainingLog(stderr: string): Training {
   return training
 }
 
+// Each round, as the training log itself records it. xrate writes
+// (em-update-iteration N) and (em-bits X) into every grammar's meta block, so
+// the log-likelihood of each round is in the file and does not depend on how
+// much xrate was asked to log. The tag's value is the positive number of bits,
+// where the log reports it negated.
+//
+// (em-lowest-bits) carries the same value as (em-bits), not the best so far,
+// so it is not read.
+export function roundsFromGrammars(grammars: string[]) {
+  return grammars.map((grammar, i) => {
+    const iteration = /\(\s*em-update-iteration\s+(\d+)\s*\)/.exec(grammar)
+    const bits = /\(\s*em-bits\s+(-?[\d.]+(?:e[-+]?\d+)?)\s*\)/.exec(grammar)
+    return {
+      // xrate counts these from 0 and the log from 1
+      round: iteration ? Number(iteration[1]) + 1 : i + 1,
+      logLikelihood: bits ? -Number(bits[1]) : undefined,
+    }
+  })
+}
+
 // The grammars in a -tlog file, in order. xrate writes the alphabet once and
 // then one (grammar ...) block per round, the first being the grammar it
 // started from.
@@ -132,13 +152,25 @@ export function trainingWithParameters(stderr: string, trainingLog?: string): Tr
   const training = parseTrainingLog(stderr)
   if (!trainingLog) return training
   const grammars = splitTrainingGrammars(trainingLog)
-  training.rounds = training.rounds.map((round, i) => {
+  const logged = roundsFromGrammars(grammars)
+  // The log-likelihoods come from the training log where it has them, so a run
+  // whose log was quiet still gets its rounds; the warnings only exist in the
+  // log, so those stay with the rounds parsed from it.
+  const rounds = logged.length >= training.rounds.length ? logged : training.rounds
+  training.rounds = rounds.map((round, i) => {
+    const fromLog = training.rounds.find((r) => r.round === round.round)
+    const logLikelihood = round.logLikelihood ?? fromLog?.logLikelihood
+    const merged: TrainingRound = {
+      ...fromLog,
+      round: round.round,
+      logLikelihood: logLikelihood ?? Number.NaN,
+    }
     const grammar = grammars[i]
-    if (grammar === undefined) return round
+    if (grammar === undefined) return merged
     try {
-      return { ...round, parameters: grammarParameters(grammar) }
+      return { ...merged, parameters: grammarParameters(grammar) }
     } catch {
-      return round
+      return merged
     }
   })
   return training

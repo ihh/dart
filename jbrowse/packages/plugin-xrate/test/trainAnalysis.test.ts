@@ -7,6 +7,8 @@ import { findAnalysis } from '../src/analyses'
 import { runAnalysis } from '../src/core/analysis'
 import { parseAlignment } from '../src/core/alignment'
 import { grammarParameters } from '../src/core/xrateOutput'
+import { DEFAULT_COLUMN_LIMIT, columnLimitProblems, superlinearCost } from '../src/analyses/training'
+import { trainingWithParameters } from '../src/core/training'
 import { read, recordingExecutor, xrateRunner } from './simulate'
 
 import type { AnalysisResult, ResultTable } from '../src/core/results'
@@ -94,7 +96,26 @@ describe('training a grammar', () => {
     expect(table(result, 'rounds').rows.length).toBeGreaterThan(0)
   })
 
-  it('refuses a grammar with base pairs on an alignment too long to train', async () => {
+  it('trains a context-dependent grammar at any length: its cost is linear', async () => {
+    // dinuc.eg's consecutive emissions share a column, so it is not windowable
+    // exactly, but the DP is still over columns rather than subsequences
+    expect(superlinearCost(read('grammars/dinuc.eg'))).toBeUndefined()
+    expect(columnLimitProblems(read('grammars/dinuc.eg'), 10 ** 6, DEFAULT_COLUMN_LIMIT)).toEqual([])
+  })
+
+  it('reads the rounds from the training log, not only from what xrate logged', () => {
+    // the log carries (em-update-iteration N) and (em-bits X) in every
+    // grammar's meta block, so a quiet run still has its rounds
+    const log = result.files!['training-log.eg']!
+    const quiet = trainingWithParameters('', log)
+    const rounds = table(result, 'rounds')
+    expect(quiet.rounds.map((r) => r.round)).toEqual(rounds.rows.map((row) => row.round))
+    expect(quiet.rounds.map((r) => r.logLikelihood)).toEqual(rounds.rows.map((row) => row.logLikelihood))
+    // and the bits in the file are the negation of the ones in the log
+    expect(/\(em-bits\s+([\d.]+)\)/.exec(log)![1]).toBe(String(-Number(rounds.rows[0]!.logLikelihood)))
+  })
+
+  it('refuses a grammar whose training is not linear in length, past the limit', async () => {
     const pfold = await analysis.load()
     const long = { names: ['a', 'b'], rows: ['A'.repeat(600), 'A'.repeat(600)], tree: '(a:0.1,b:0.1);' }
     await expect(
@@ -104,6 +125,6 @@ describe('training a grammar', () => {
         { grammar: read('grammars/pfold.eg'), maxRounds: 1 },
         { run },
       ),
-    ).rejects.toThrow(/base-pairing rules/)
+    ).rejects.toThrow(/cubic in the alignment|quadratic in the alignment/)
   })
 })

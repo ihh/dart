@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { parseAlignment, regionColumns, restrictToRegion } from '../src/core/alignment'
-import { PAIRED_COLUMN_LIMIT, pairedGrammarProblems } from '../src/analyses/training'
+import { DEFAULT_COLUMN_LIMIT, columnLimitProblems, superlinearCost } from '../src/analyses/training'
 import { featureRegion, regionMenuItems, rubberBandRegion } from '../src/menus'
 
 // row c runs 10..17 along the genome with a gap at column 2; row a is the
@@ -79,31 +79,64 @@ describe('cutting the alignment down to a region', () => {
   })
 })
 
-describe('training a grammar with base-pairing rules', () => {
+describe('which grammars cost more than linear to train', () => {
+  // S -> a S~ a*: emits a terminal at each end, so the DP is over subsequences
   const paired = `(grammar (name p) (nonterminal (name S))
  (transform (from (S)) (to (a S~ a*)))
  (transform (from (S)) (to ()))
  (chain (update-policy parametric) (terminal (a)) (state (a)))
  (chain (update-policy parametric) (terminal (a a*)) (state (a a*))))`
-  const plain = `(grammar (name q) (nonterminal (name S))
+  // S -> S S: continues as two nonterminals, so the DP sums over a split point
+  const bifurcating = `(grammar (name b) (nonterminal (name S))
+ (transform (from (S)) (to (S S)))
+ (transform (from (S)) (to (a S)))
+ (transform (from (S)) (to ()))
+ (chain (update-policy parametric) (terminal (a)) (state (a))))`
+  // one terminal per rule, no bifurcation: linear, whatever its length
+  const regular = `(grammar (name q) (nonterminal (name S))
  (transform (from (S)) (to (a S)))
  (transform (from (S)) (to ()))
  (chain (update-policy parametric) (terminal (a)) (state (a))))`
 
-  it('refuses an alignment longer than the limit', () => {
-    const problems = pairedGrammarProblems(paired, PAIRED_COLUMN_LIMIT + 1)
-    expect(problems).toHaveLength(1)
-    expect(problems[0]).toMatch(/base-pairing rules/)
-    expect(problems[0]).toMatch(/cannot be split into windows/)
+  it('tells the quadratic cost from the cubic one, and names the rule shape', () => {
+    expect(superlinearCost(paired)).toEqual({
+      why: 'a rule that emits a terminal at each end',
+      cost: 'quadratic in the alignment’s length, in time and in memory',
+    })
+    expect(superlinearCost(bifurcating)).toEqual({
+      why: 'a rule that continues as two nonterminals',
+      cost: 'cubic in the alignment’s length, and quadratic in memory',
+    })
   })
 
-  it('accepts one at the limit, and any length without base pairs', () => {
-    expect(pairedGrammarProblems(paired, PAIRED_COLUMN_LIMIT)).toEqual([])
-    expect(pairedGrammarProblems(plain, 100000)).toEqual([])
+  it('leaves a grammar whose cost is linear in length alone', () => {
+    expect(superlinearCost(regular)).toBeUndefined()
+    expect(columnLimitProblems(regular, 1000000, DEFAULT_COLUMN_LIMIT)).toEqual([])
+  })
+
+  it('refuses a superlinear grammar past the limit, naming the limit', () => {
+    const problems = columnLimitProblems(paired, DEFAULT_COLUMN_LIMIT + 1, DEFAULT_COLUMN_LIMIT)
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toMatch(/quadratic in the alignment/)
+    expect(problems[0]).toMatch(new RegExp(`at most ${DEFAULT_COLUMN_LIMIT} columns`))
+    expect(problems[0]).toMatch(/cannot be split into windows/)
+    expect(columnLimitProblems(bifurcating, 501, 500)[0]).toMatch(/cubic in the alignment/)
+  })
+
+  it('accepts one at the limit, and honours a limit of its own', () => {
+    expect(columnLimitProblems(paired, DEFAULT_COLUMN_LIMIT, DEFAULT_COLUMN_LIMIT)).toEqual([])
+    expect(columnLimitProblems(paired, 5000, 10000)).toEqual([])
+    expect(columnLimitProblems(paired, 5000, 4999)).toHaveLength(1)
+  })
+
+  it('takes 0 as no limit at all', () => {
+    expect(columnLimitProblems(paired, 10 ** 9, 0)).toEqual([])
+    expect(columnLimitProblems(bifurcating, 10 ** 9, 0)).toEqual([])
   })
 
   it('leaves a grammar it cannot read to xrate', () => {
-    expect(pairedGrammarProblems('(this is not a grammar', 100000)).toEqual([])
+    expect(superlinearCost('(this is not a grammar')).toBeUndefined()
+    expect(columnLimitProblems('(this is not a grammar', 100000, 500)).toEqual([])
   })
 })
 
