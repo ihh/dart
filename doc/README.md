@@ -17,6 +17,8 @@
   a GPU from the WebAssembly build, with a [prototype](../webgpu/README.md)
 - [Windowing](Windowing.md): when running a long alignment in overlapping
   windows changes the answer, and by how much
+- [Memory](memory.md): what the SCFG dynamic programming spends its memory on,
+  and the streaming and checkpointed fills that cut it, with the measurements
 
 The repository's [README](../README.md) describes how to build xrate, and
 [tests/README.md](../tests/README.md) the tests.

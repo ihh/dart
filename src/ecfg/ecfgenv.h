@@ -31,7 +31,7 @@ struct ECFG_envelope
 
   // True if this is the default banded envelope (not a Pair_CFG Fold_envelope),
   // whose subsequences can be visited one end position at a time: see
-  // get_subseqs_ending_at() and doc/Memory.md.
+  // get_subseqs_ending_at() and doc/memory.md.
   inline bool banded() const { return !use_foldenv; }
 
   // Is this subsequence longer than max_subseq_len? Those are the prefixes

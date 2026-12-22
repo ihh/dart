@@ -416,7 +416,7 @@ private:
 // everything that reads posteriors must read them while the subsequence's row
 // is still there: ECFG_outside_matrix::fill() calls subseq_complete() for each
 // subsequence as soon as its row, and every row the posteriors of that
-// subsequence depend on, have been filled. See doc/Memory.md.
+// subsequence depend on, have been filled. See doc/memory.md.
 struct ECFG_posterior_consumer
 {
   virtual ~ECFG_posterior_consumer() { }
@@ -524,7 +524,7 @@ struct ECFG_inside_outside_matrix : Grammar_state_enum, ECFG_posterior_probabili
 // Outside matrix does after a non-streaming fill, and each is written to give
 // bit-for-bit the same answer: floating-point sums are accumulated in the
 // subsequence order the whole-matrix loop uses, and GFF records are numbered in
-// the order the whole-matrix loop creates them. See doc/Memory.md.
+// the order the whole-matrix loop creates them. See doc/memory.md.
 
 // Several consumers, called in the order they were added
 struct ECFG_posterior_consumer_list : ECFG_posterior_consumer
