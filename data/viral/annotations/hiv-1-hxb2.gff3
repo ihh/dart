@@ -1,0 +1,11 @@
+##gff-version 3
+K03455.1	GenBank	CDS	790	2292	.	+	0	ID=cds-1-CDS_1;Name=CDS_1
+K03455.1	GenBank	CDS	2358	5096	.	+	0	ID=cds-2-CDS_2;Name=CDS_2
+K03455.1	GenBank	CDS	5041	5619	.	+	0	ID=cds-3-CDS_3;Name=CDS_3
+K03455.1	GenBank	CDS	5559	5795	.	+	0	ID=cds-4-CDS_4;Name=CDS_4
+K03455.1	GenBank	CDS	5831	6045	.	+	0	ID=cds-5-CDS_5;Name=CDS_5
+K03455.1	GenBank	CDS	8379	8424	.	+	0	ID=cds-5-CDS_5;Name=CDS_5
+K03455.1	GenBank	CDS	5970	6045	.	+	0	ID=cds-6-CDS_6;Name=CDS_6
+K03455.1	GenBank	CDS	8379	8653	.	+	0	ID=cds-6-CDS_6;Name=CDS_6
+K03455.1	GenBank	CDS	6225	8795	.	+	0	ID=cds-7-CDS_7;Name=CDS_7
+K03455.1	GenBank	CDS	8797	9168	.	+	0	ID=cds-8-CDS_8;Name=CDS_8

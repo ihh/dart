@@ -188,7 +188,7 @@ SCHEME_EMBEDDED_SRC := src/util/scheme_embedded.cc
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries web jbrowse test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated doc doc-test clean
+.PHONY: all wasm wasm-binaries web jbrowse aligner aligner-wasm aligner-test test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated doc doc-test clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -227,6 +227,31 @@ WEB_SRC := $(wildcard web/*.html web/*.css web/*.js web/*.json)
 WEB_EXAMPLES := mammals.stk=tests/data/tree.stk codons.stk=tests/data/codon.stk \
   purine.stk=data/xrate/Purine.stock lysine.stk=data/xrate/Lysine.stock \
   sh2.stk=python/XGram/data/pf00017_withtree.stk
+
+# Nextclade's aligner (nextclade-align/), which supplies alignments to the
+# JBrowse plugin and precomputes them off line. Separate from the xrate build:
+# it needs a Rust toolchain, and nothing in xrate depends on it.
+ALIGNER_DIR  := nextclade-align
+ALIGNER_WASM := $(ALIGNER_DIR)/target/wasm32-unknown-unknown/release/nextclade_align.wasm
+
+aligner:
+	@command -v cargo >/dev/null || { echo "cargo not found: install Rust (https://rustup.rs)" >&2; exit 1; }
+	cd $(ALIGNER_DIR) && cargo build --release
+
+aligner-test:
+	@command -v cargo >/dev/null || { echo "cargo not found: install Rust (https://rustup.rs)" >&2; exit 1; }
+	cd $(ALIGNER_DIR) && cargo test --release
+
+# The WebAssembly build and its JavaScript bindings, in nextclade-align/pkg/,
+# which 'pnpm copy-xrate' copies into the plugin. wasm-bindgen's version has
+# to match the wasm-bindgen crate's, so install it with
+#   cargo install wasm-bindgen-cli --version 0.2.106 --locked
+aligner-wasm:
+	@command -v cargo >/dev/null || { echo "cargo not found: install Rust (https://rustup.rs)" >&2; exit 1; }
+	@command -v wasm-bindgen >/dev/null || { echo "wasm-bindgen not found: cargo install wasm-bindgen-cli --version 0.2.106 --locked" >&2; exit 1; }
+	cd $(ALIGNER_DIR) && cargo build --release --features wasm --target wasm32-unknown-unknown --lib
+	cd $(ALIGNER_DIR) && wasm-bindgen --target web --out-dir pkg --out-name nextclade-align \
+	  target/wasm32-unknown-unknown/release/nextclade_align.wasm
 
 web: wasm
 	rm -rf $(WEBDIR)

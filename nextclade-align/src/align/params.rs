@@ -321,9 +321,7 @@ Refer to user documentation for more details."#
 mod tests {
   use super::*;
   use crate::assert_error;
-  use pretty_assertions::assert_eq;
   use rstest::rstest;
-  use std::iter::once;
 
   #[rstest]
   #[rustfmt::skip]
@@ -369,8 +367,4 @@ mod tests {
 
     params.validate()
   }
-
-  const PATHOGEN_JSON: &str = r#"{ "schemaVersion": "3.0.0" }"#;
-  const PATHOGEN_JSON_RATIO_10: &str =
-    r#"{ "schemaVersion": "3.0.0", "alignmentParams": { "maxSeedChainDeletionRatio": 10 } }"#;
 }

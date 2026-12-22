@@ -11,7 +11,12 @@
 //! `README.md` for what was left out and why.
 
 pub mod align;
+pub mod fasta;
 pub mod alphabet;
 pub mod gene;
+pub mod pipeline;
 pub mod translate;
 pub mod utils;
+
+#[cfg(feature = "wasm")]
+pub mod wasm;

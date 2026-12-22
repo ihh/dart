@@ -6,7 +6,12 @@ description = "Nextclade's banded codon-aware pairwise aligner, extracted as a s
 license = "MIT"
 publish = false
 
+[lib]
+crate-type = ["cdylib", "rlib"]
+
 [features]
+# The WebAssembly binding the JBrowse plugin calls.
+wasm = ["dep:wasm-bindgen"]
 # Prints the seed chain and the band it produced. Nextclade declares the same
 # feature; seed_alignment.rs is gated on it.
 debug-seed-alignment = []
@@ -34,9 +39,15 @@ serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = { version = "=1.0.148", features = ["preserve_order", "indexmap", "unbounded_depth"] }
 strum = "=0.27.2"
 strum_macros = "=0.27.2"
+wasm-bindgen = { version = "=0.2.106", optional = true }
 
 [dev-dependencies]
 assert2 = "=0.3.16"
 pretty_assertions = "=1.4.1"
 proptest = "=1.11.0"
 rstest = "=0.26.1"
+
+# On wasm, getrandom (reached through ordered-float's rand feature) needs to be
+# told to use the host's crypto.getRandomValues.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2.17", features = ["js"] }

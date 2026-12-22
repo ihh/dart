@@ -61,6 +61,18 @@ make jbrowse    # the JBrowse plugins, in jbrowse/packages/*/dist (needs pnpm)
 
 See [doc/WebAssembly.md](doc/WebAssembly.md).
 
+The alignments the JBrowse analyses run on come from a separate aligner, in
+`nextclade-align/`, which needs a [Rust](https://rustup.rs) toolchain and is
+not part of the xrate build:
+
+```sh
+make aligner        # nextclade-align/target/release/align
+make aligner-test   # its tests
+make aligner-wasm   # the WebAssembly build the JBrowse plugin loads
+```
+
+See [nextclade-align/README.md](nextclade-align/README.md).
+
 ## Documentation
 
 | Page | Contents |
@@ -76,6 +88,7 @@ See [doc/WebAssembly.md](doc/WebAssembly.md).
 | [doc/WebAssembly.md](doc/WebAssembly.md) | the WebAssembly build |
 | [web/README.md](web/README.md) | the web page, bubble plots of rate matrices, and running xrate from JavaScript |
 | [jbrowse/README.md](jbrowse/README.md) | the JBrowse 2 plugins |
+| [nextclade-align/README.md](nextclade-align/README.md) | the aligner that makes the alignments, and how it was extracted |
 | [tests/README.md](tests/README.md) | the tests |
 
 ## Repository layout

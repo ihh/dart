@@ -160,17 +160,23 @@ impl GeneMap {
   ///
   /// Rows whose type is `CDS` are taken; everything else, including comments
   /// and directives, is skipped. GFF3 coordinates are 1-based and inclusive
-  /// and are converted to the 0-based half-open ranges the aligner uses. Rows
-  /// that share a `Name`, or failing that an `ID` or `Parent`, become segments
-  /// of one CDS, in the order they appear, which is how a spliced CDS or a
-  /// ribosomal slippage is written.
+  /// and are converted to the 0-based half-open ranges the aligner uses.
+  ///
+  /// Rows that share an `ID` become segments of one CDS, in the order they
+  /// appear, which is how GFF3 writes a feature with several locations: a
+  /// spliced CDS, or a ribosomal slippage. `Parent`, then `Name`, stand in
+  /// where there is no `ID`. `Name` comes last because GFF3 does not require
+  /// it to be unique, and two CDSes of one gene -- the products of RNA
+  /// editing, or an ORF1a inside an ORF1ab -- share it. Grouping those
+  /// together would run one CDS's reading frame on into the next.
   ///
   /// This reads what the gap-penalty code needs. Nextclade's own reader builds
   /// a feature graph and carries phase, frame, mature proteins and
   /// circular-genome wrapping; none of that reaches the aligner.
   pub fn from_gff3_str(text: &str) -> Result<Self, Report> {
+    // Keyed by the grouping key, which is not the display name: see below.
     let mut order: Vec<String> = Vec::new();
-    let mut by_name: std::collections::HashMap<String, Vec<CdsSegment>> = std::collections::HashMap::new();
+    let mut by_key: std::collections::HashMap<String, (String, Vec<CdsSegment>)> = std::collections::HashMap::new();
 
     for (lineno, line) in text.lines().enumerate() {
       let line = line.trim_end();
@@ -205,22 +211,27 @@ impl GeneMap {
       };
 
       let attrs = cols[8];
-      let name = ["Name", "ID", "Parent"]
-        .iter()
-        .find_map(|key| {
-          attrs.split(';').find_map(|kv| {
-            let (k, v) = kv.split_once('=')?;
-            (k.trim() == *key).then(|| v.trim().to_owned())
-          })
+      let attribute = |wanted: &str| {
+        attrs.split(';').find_map(|kv| {
+          let (k, v) = kv.split_once('=')?;
+          (k.trim() == wanted).then(|| v.trim().to_owned())
         })
+      };
+      let key = ["ID", "Parent", "Name"]
+        .iter()
+        .find_map(|k| attribute(k))
         .unwrap_or_else(|| format!("CDS_{}", lineno + 1));
+      // The CDS is named for display and for the aligner's messages; it is
+      // grouped by `key`, which is not the same thing.
+      let name = attribute("Name").unwrap_or_else(|| key.clone());
 
-      if !by_name.contains_key(&name) {
-        order.push(name.clone());
+      if !by_key.contains_key(&key) {
+        order.push(key.clone());
       }
-      by_name
-        .entry(name)
-        .or_default()
+      by_key
+        .entry(key)
+        .or_insert_with(|| (name, Vec::new()))
+        .1
         // GFF3 is 1-based inclusive; the aligner wants 0-based half-open.
         .push(CdsSegment::new(start - 1, end, strand));
     }
@@ -228,9 +239,9 @@ impl GeneMap {
     Ok(Self::from_cdses(
       order
         .into_iter()
-        .map(|name| {
-          let segments = by_name.remove(&name).unwrap_or_default();
-          Cds::new(name, segments)
+        .filter_map(|key| {
+          let (name, segments) = by_key.remove(&key)?;
+          Some(Cds::new(name, segments))
         })
         .collect(),
     ))
@@ -241,5 +252,108 @@ impl FromStr for GeneMap {
   type Err = Report;
   fn from_str(text: &str) -> Result<Self, Self::Err> {
     Self::from_gff3_str(text)
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn spans(cds: &Cds) -> Vec<(usize, usize, GeneStrand)> {
+    cds
+      .segments
+      .iter()
+      .map(|s| (s.range.begin, s.range.end, s.strand))
+      .collect()
+  }
+
+  #[test]
+  fn reads_cds_rows_and_converts_to_zero_based_half_open() {
+    let map = GeneMap::from_gff3_str(
+      "##gff-version 3\n\
+       chr\tsrc\tgene\t1\t99\t.\t+\t0\tID=gene-1\n\
+       chr\tsrc\tCDS\t10\t21\t.\t+\t0\tID=cds-1;Name=A\n",
+    )
+    .unwrap();
+    assert_eq!(map.len(), 1);
+    let cds = map.iter_cdses().next().unwrap();
+    assert_eq!(cds.name, "A");
+    assert_eq!(spans(cds), vec![(9, 21, GeneStrand::Forward)]);
+  }
+
+  #[test]
+  fn rows_sharing_an_id_become_segments_of_one_cds() {
+    let map = GeneMap::from_gff3_str(
+      "chr\tsrc\tCDS\t1\t9\t.\t+\t0\tID=cds-1;Name=ORF1ab\n\
+       chr\tsrc\tCDS\t9\t18\t.\t+\t0\tID=cds-1;Name=ORF1ab\n",
+    )
+    .unwrap();
+    assert_eq!(map.len(), 1);
+    assert_eq!(
+      spans(map.iter_cdses().next().unwrap()),
+      vec![(0, 9, GeneStrand::Forward), (8, 18, GeneStrand::Forward)]
+    );
+  }
+
+  #[test]
+  fn a_shared_name_does_not_merge_cdses_that_have_their_own_ids() {
+    // Ebolavirus writes GP, sGP and ssGP under one gene name; SARS-CoV-2
+    // writes ORF1a inside ORF1ab. Merging them would carry one CDS's reading
+    // frame on into the next.
+    let map = GeneMap::from_gff3_str(
+      "chr\tsrc\tCDS\t1\t9\t.\t+\t0\tID=cds-1;Name=GP\n\
+       chr\tsrc\tCDS\t1\t21\t.\t+\t0\tID=cds-2;Name=GP\n",
+    )
+    .unwrap();
+    assert_eq!(map.len(), 2);
+    let names: Vec<&str> = map.iter_cdses().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, vec!["GP", "GP"]);
+  }
+
+  #[test]
+  fn parent_then_name_stand_in_where_there_is_no_id() {
+    let map = GeneMap::from_gff3_str(
+      "chr\tsrc\tCDS\t1\t9\t.\t+\t0\tParent=gene-1;Name=A\n\
+       chr\tsrc\tCDS\t12\t18\t.\t+\t0\tParent=gene-1;Name=A\n\
+       chr\tsrc\tCDS\t21\t27\t.\t+\t0\tName=B\n",
+    )
+    .unwrap();
+    assert_eq!(map.len(), 2);
+    assert_eq!(map.iter_cdses().next().unwrap().segments.len(), 2);
+  }
+
+  #[test]
+  fn reads_the_strand_and_rejects_one_it_does_not_know() {
+    let map = GeneMap::from_gff3_str("chr\tsrc\tCDS\t1\t9\t.\t-\t0\tID=cds-1\n").unwrap();
+    assert_eq!(
+      spans(map.iter_cdses().next().unwrap()),
+      vec![(0, 9, GeneStrand::Reverse)]
+    );
+    assert!(GeneMap::from_gff3_str("chr\tsrc\tCDS\t1\t9\t.\t?\t0\tID=cds-1\n").is_err());
+  }
+
+  #[test]
+  fn rejects_coordinates_that_cannot_be_right() {
+    assert!(GeneMap::from_gff3_str("chr\tsrc\tCDS\t0\t9\t.\t+\t0\tID=c\n").is_err());
+    assert!(GeneMap::from_gff3_str("chr\tsrc\tCDS\t9\t1\t.\t+\t0\tID=c\n").is_err());
+    assert!(GeneMap::from_gff3_str("chr\tsrc\tCDS\tx\t9\t.\t+\t0\tID=c\n").is_err());
+  }
+
+  #[test]
+  fn an_annotation_with_no_cds_rows_is_an_empty_map_rather_than_an_error() {
+    let map = GeneMap::from_gff3_str("##gff-version 3\nchr\tsrc\tgene\t1\t9\t.\t+\t0\tID=g\n").unwrap();
+    assert!(map.is_empty());
+  }
+
+  #[test]
+  fn keeps_the_order_the_rows_appear_in() {
+    let map = GeneMap::from_gff3_str(
+      "chr\tsrc\tCDS\t30\t39\t.\t+\t0\tID=c3;Name=C\n\
+       chr\tsrc\tCDS\t1\t9\t.\t+\t0\tID=c1;Name=A\n\
+       chr\tsrc\tCDS\t12\t18\t.\t+\t0\tID=c2;Name=B\n",
+    )
+    .unwrap();
+    let names: Vec<&str> = map.iter_cdses().map(|c| c.name.as_str()).collect();
+    assert_eq!(names, vec!["C", "A", "B"]);
   }
 }

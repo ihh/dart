@@ -29,7 +29,7 @@ twenty-one are. The four that differ, and the whole of the difference:
 | `align/insertions_strip.rs` | `get_aa_insertions` and its `Translation` import removed |
 | `align/align.rs` | `use std::str::FromStr;` added to the test module |
 | `align/gap_open.rs` | test helper `create_test_genome_annotation` rebuilt on this crate's `Cds`; it took `(begin, end, strand)` tuples before and after |
-| `align/params.rs` | the dataset-and-CLI merging test removed, with its two imports |
+| `align/params.rs` | the dataset-and-CLI merging test removed, with its two imports and the two `pathogen.json` constants it used |
 
 Only the first touches code that runs; the rest are test-module changes.
 
@@ -52,9 +52,18 @@ mature proteins, circular-genome landmarks, splice wrapping, phase, frame and
 GFF attributes, built through a feature graph.
 `get_gap_open_close_scores_codon_aware` reads none of it: it walks
 `iter_cdses()` and takes each segment's range and strand. `src/gene/mod.rs`
-provides that in 144 lines, with submodules re-exporting the types at the
-paths the copied files import them from, plus a GFF3 reader that takes `CDS`
-rows and groups them into segments by `Name`, `ID` or `Parent`.
+provides that, with submodules re-exporting the types at the paths the copied
+files import them from, plus a GFF3 reader that takes `CDS` rows and groups
+them into segments.
+
+Rows that share an `ID` are segments of one CDS, which is how GFF3 writes a
+feature with several locations: a spliced CDS, or a ribosomal slippage.
+`Parent`, then `Name`, stand in where there is no `ID`. `Name` comes last
+because GFF3 does not require it to be unique, and two CDSes of one gene --
+ebolavirus writes GP, sGP and ssGP under one gene name and one locus tag, and
+SARS-CoV-2 writes ORF1a inside ORF1ab -- share it. The penalty code carries a
+running codon offset across a CDS's segments, so grouping those together
+would run one CDS's reading frame on into the next.
 
 Two things upstream has are deliberately absent. `get_aa_insertions` is
 post-alignment reporting and was the only caller of the translation
@@ -63,29 +72,65 @@ exercises how a dataset's `pathogen.json` and the CLI are merged into
 `NextcladeInputParams` tests orchestration this crate does not carry; the
 tests of the aligner's own parameter validation are kept.
 
-## Verification
+## The command line
 
-`src/bin/align.rs` is a thin driver that reads a reference FASTA and a query
-FASTA and writes the queries aligned to the reference, which is what
-`nextclade run --input-ref ... --output-fasta ...` writes.
-
-Against Nextclade 3.30.0 itself, over the five comparative sets in
-`../data/viral/sets/` -- 42 sequences, one reference per clade -- at
-`--min-seed-cover` 0.33, 0.01 and 0.001, all fifteen runs agree on which
-sequences align and on every aligned base.
+`src/bin/align.rs` aligns a query FASTA to a reference FASTA and writes the
+result as aligned FASTA or as Stockholm, with the reference as the first row,
+so the output is a multiple alignment anchored on it and ready for xrate.
 
 ```sh
-cargo test --release     # 155 tests, Nextclade's own
-cargo build --release
-./target/release/align ../data/viral/hiv-1-hxb2.fa ../data/viral/sets/lentivirus.fa 0.01
+make aligner            # or: cargo build --release
+./target/release/align REFERENCE.fa QUERIES.fa \
+  --gff ANNOTATION.gff3 --min-seed-cover 0.001 \
+  --format stockholm --out OUT.stock
 ```
+
+A sequence the aligner will not align is named on standard error with the
+reason and left out, rather than losing the rest of the set.
+`tests/tools/align-viral-sets.sh` in the repository root drives this over the
+comparative sets and writes `../data/viral/alignments/`.
 
 `--min-seed-cover` matters more than its name suggests. Its default of 0.33
 is set for variation within a lineage; across a genus seeds cover 0.5-3% of
 the query, so the default rejects most of it. Lowering the threshold admits
 those sequences without degrading the alignments it then produces.
 
-## Using it
+## WebAssembly
+
+`make aligner-wasm` builds the `wasm` feature for `wasm32-unknown-unknown` and
+runs `wasm-bindgen` over it, writing `pkg/`: a 360 KB `.wasm` and its
+JavaScript bindings. `pnpm copy-xrate` in `jbrowse/packages/plugin-xrate`
+copies those into the plugin, which loads them from a URL at run time as it
+loads xrate's own wasm, and registers them as an `AlignmentSource`.
+
+`src/wasm.rs` exposes one entry point, which takes the two FASTAs and a JSON
+options object and returns the alignment as JSON:
+
+```js
+import init, { align_fasta } from './nextclade-align.js'
+await init('./nextclade-align_bg.wasm')
+const { names, rows, rejected, warnings } =
+  JSON.parse(align_fasta(refFasta, queryFasta, JSON.stringify({ minSeedCover: 0.001, gff3 })))
+```
+
+## Verification
+
+```sh
+cargo test --release     # 163 tests: Nextclade's own, and this crate's GFF3 reader
+```
+
+Against Nextclade 3.30.0 itself, over the five comparative sets in
+`../data/viral/sets/` -- 42 sequences, one reference per clade -- at
+`--min-seed-cover` 0.33, 0.01 and 0.001, all fifteen runs agree on which
+sequences align and on every aligned base. The WebAssembly build agrees with
+the native one on the same fifteen.
+
+## Using it from Rust
+
+`pipeline::align_set` is the whole of what the command line and the
+WebAssembly binding do: it aligns a set of records to one reference and
+returns them in reference coordinates, with a rejected sequence recorded
+rather than aborting the run. Below it, the aligner's own API:
 
 ```rust
 use nextclade_align::align::align::align_nuc;

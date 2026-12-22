@@ -211,3 +211,31 @@ must still be fixed.
 
 `data/xrate/` (used by some regression tests) holds two larger example
 alignments, `Purine.stock` (an Rfam RNA family) and `Lysine.stock`.
+
+## The viral corpus
+
+`data/viral/` holds the genomes the JBrowse analyses run on, and three tools
+under `tests/tools/` build it. None is part of a test suite; each writes into
+`data/viral/` and is run when the corpus needs rebuilding. Each is
+deterministic: accessions are pinned, and re-running gives the same bytes.
+
+| tool | writes | what it does |
+|---|---|---|
+| `fetch-viral.sh` | `data/viral/*.{fa,gbk}` | the reference genomes, from NCBI `eutils` |
+| `fetch-viral-sets.sh` | `data/viral/sets/*.fa` | the comparative sets, from the accessions pinned in `sets/accessions.tsv` |
+| `gbk-to-gff3.py` | `data/viral/annotations/*.gff3` | the CDS features of each reference, which make the aligner's gap penalties frame-aware |
+| `align-viral-sets.sh` | `data/viral/alignments/*.stock` | each set aligned to its reference, with `nextclade-align` (`make aligner`) |
+
+NCBI asks automated clients for a tool name, which the fetch scripts give; no
+contact details are sent.
+
+```sh
+tests/tools/fetch-viral.sh
+tests/tools/fetch-viral-sets.sh
+python3 tests/tools/gbk-to-gff3.py --out-dir data/viral/annotations data/viral/*.gbk
+make aligner && tests/tools/align-viral-sets.sh
+```
+
+`MIN_SEED_COVER` sets how much of a query seed matches must cover before it is
+aligned; the default, 0.001, is explained in
+`data/viral/alignments/README.md`.

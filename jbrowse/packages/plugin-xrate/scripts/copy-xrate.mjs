@@ -3,6 +3,8 @@
 //   dist/xrate/  the files loaded at run time: the worker script, the
 //                runner it imports, and xrate-web.mjs/.wasm (built by
 //                'make wasm' in the repository root), and the licenses
+//   dist/aligner/ Nextclade's aligner as WebAssembly and its JavaScript
+//                bindings (built by 'make aligner-wasm'), and its license
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -22,11 +24,17 @@ const copies = [
   ['LICENSE-GPL-2.0', 'dist/xrate/LICENSE-GPL-2.0'],
   ['LICENSE-APACHE-2.0', 'dist/xrate/LICENSE-APACHE-2.0'],
   ['third_party/chibi-scheme/COPYING', 'dist/xrate/LICENSE-chibi-scheme'],
+  // Nextclade's aligner, built by 'make aligner-wasm' in the repository root
+  ['nextclade-align/pkg/nextclade-align.js', 'dist/aligner/nextclade-align.js'],
+  ['nextclade-align/pkg/nextclade-align_bg.wasm', 'dist/aligner/nextclade-align_bg.wasm'],
+  ['nextclade-align/pkg/nextclade-align.d.ts', 'dist/aligner/nextclade-align.d.ts'],
+  ['nextclade-align/LICENSE', 'dist/aligner/LICENSE-nextclade'],
 ]
 for (const [from, to] of copies) {
   const source = path.join(repo, from)
   if (!fs.existsSync(source)) {
-    console.error(`${from} not found: run 'make wasm' in ${repo} first`)
+    const how = from.startsWith('nextclade-align/') ? 'make aligner-wasm' : 'make wasm'
+    console.error(`${from} not found: run '${how}' in ${repo} first`)
     process.exit(1)
   }
   fs.mkdirSync(path.dirname(path.join(plugin, to)), { recursive: true })
@@ -40,4 +48,4 @@ fs.writeFileSync(
   path.join(plugin, 'src/xrate/build.js'),
   `// Written by scripts/copy-xrate.mjs: a hash of xrate's WebAssembly build\nexport const xrateBuild = '${hash.digest('hex').slice(0, 16)}'\n`,
 )
-console.log('Copied xrate into src/xrate and dist/xrate')
+console.log('Copied xrate into src/xrate and dist/xrate, and the aligner into dist/aligner')

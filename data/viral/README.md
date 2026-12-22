@@ -16,8 +16,9 @@ AAV2 is the control: it is a DNA virus with no RNA structure to find in the
 coding regions, so an analysis that reports structure there is reporting
 noise.
 
-These are the references only. The alignments the analyses run on need
-related strains as well; those are fetched per-virus by the alignment
-pipeline rather than committed here.
-
 Fetched from NCBI with `eutils`, by `tests/tools/fetch-viral.sh`.
+
+These are the references only. The related genomes the analyses are run
+against are in `sets/`, the alignments of each set to its reference in
+`alignments/`, and the CDS features of each reference, as GFF3 for the
+aligner, in `annotations/`.

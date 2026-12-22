@@ -1,12 +1,15 @@
 import Plugin from '@jbrowse/core/Plugin'
 import { isAbstractMenuManager } from '@jbrowse/core/util'
 
+import { nextcladeAlignmentSource } from './aligner/nextcladeSource'
 import { ANALYSES } from './analyses'
+import { registerAlignmentSource } from './core/alignmentSource'
 import XrateAdapterF from './XrateAdapter'
 import XrateAnalysisViewF from './XrateAnalysisView'
 import XrateValuesAdapterF from './XrateValuesAdapter'
 import XrateViewF from './XrateView'
 import { version } from './version'
+import './alignerBase'
 import './xrateBase'
 
 import type PluginManager from '@jbrowse/core/PluginManager'
@@ -24,6 +27,7 @@ export default class XratePlugin extends Plugin {
   version = version
 
   install(pluginManager: PluginManager) {
+    registerAlignmentSource(nextcladeAlignmentSource())
     XrateAdapterF(pluginManager)
     XrateValuesAdapterF(pluginManager)
     XrateViewF(pluginManager)

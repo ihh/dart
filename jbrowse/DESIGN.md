@@ -202,22 +202,22 @@ elsewhere. Neither builds a nucleotide alignment, and a protein alignment
 is the wrong thing for a viral genome or for dN/dS, which need nucleotide
 alignments whose gaps fall in whole codons inside genes.
 
-#### Sources to add
+#### Sources
 
-An `AlignmentSource` extension point in the xrate plugin: given the region,
-the reference sequence and the gene annotations shown in the view, a
-source returns a reference-anchored alignment (Stockholm, or aligned
-FASTA), optionally a tree (Newick), and its provenance (for the cache key
-and the track metadata). Stockholm and Newick are the interchange formats,
-so any tool, in the browser or remote, can be a source.
+`core/alignmentSource.ts` is the extension point. Given the region, the
+reference sequence and the gene annotations the view holds, a source returns a
+reference-anchored alignment, optionally a tree, and its provenance, which is
+the cache key and the track description. A source may decline a request it
+cannot answer, so one that needs an annotation or knows only one organism is
+simply not offered. Stockholm and Newick are the interchange formats, so any
+tool, in the browser or remote, can be a source.
 
 The near-term path and the research path are separate, deliberately. The
-analyses are demonstrated on alignments precomputed with Nextclade (3),
-which aligns 41 of the 42 sequences of `data/viral/sets/` against one
-reference per clade at 66-83% nucleotide identity, needs only a reference
-FASTA, and is MIT. VIRULIGN (4) is the published codon-correct comparator
-any new aligner has to beat. The pair HMM of (2) is a research project on
-its own clock, and nothing that has to ship depends on it.
+analyses run on Nextclade's aligner (3), which is extracted as
+`nextclade-align/`, registered as a source, and used to precompute
+`data/viral/alignments/`. VIRULIGN (4) is the published codon-correct
+comparator any new aligner has to beat. The pair HMM of (2) is a research
+project on its own clock, and nothing that has to ship depends on it.
 
 In order of value for the effort:
 
@@ -255,33 +255,32 @@ In order of value for the effort:
    non-coding parts, which still have to be aligned as nucleotides
    separately, and that is where the structural features of three of the
    five test cases live.
-3. **Nextclade's aligner, extracted.** A banded affine alignment to the
-   reference whose gap-open penalty is lower at codon boundaries inside
-   genes and higher out of frame, with gaps pushed outside genes, so coding
-   regions keep their frame; insertions are left out and reported, so the
-   result is reference-anchored. This is the right algorithm for viral
-   genomes and the one to use once it is available. Nextclade is **MIT**,
-   so nothing about the licence constrains us. Two routes:
-   - **The CLI, already compiled.** biowasm ships `nextclade` 3.30.0 as a
-     WebAssembly command-line tool. This needs no Rust toolchain at all,
-     and is the way to find out, cheaply, whether the aligner can be driven
-     from a reference FASTA and a GFF3 alone — Nextclade 3 reads GFF3, but
-     whether it will align without a curated dataset is **unverified**, and
-     is the first thing to test.
-   - **The crate, built here.** The wasm module Nextclade Web uses is built
-     by `packages/nextclade-web` (crate `nextclade-web`, `crate-type =
-     ["cdylib", "rlib"]`, `wasm-bindgen`, built with `wasm-pack build
-     --target=bundler`, `wasm-opt` with bulk memory and SIMD). It is not
-     published as a standalone npm package: it is built in-tree for the
-     app. Building it ourselves gives a called API rather than a command
-     line, at the cost of adding Rust and `wasm-pack` to the build. Worth
-     it only if the CLI route proves too coarse.
+3. **Nextclade's aligner, extracted.** *This is what the analyses use.* A
+   banded affine alignment to the reference whose gap-open penalty is lower
+   at codon boundaries inside genes and higher out of frame, with gaps pushed
+   outside genes, so coding regions keep their frame; insertions are left out
+   and reported, so the result is reference-anchored. Nextclade is **MIT**,
+   so nothing about the licence constrains us.
 
-   Where a Nextclade dataset exists for the virus, its reference tree also
-   gives a placement for each sequence.
+   It lives in `nextclade-align/`, a standalone crate: `src/align/` and
+   `src/alphabet/` taken from Nextclade 3.30.0 and kept byte-identical so a
+   later release can be diffed against them, with a 260-line `src/gene/`
+   written here in place of upstream's feature graph, since the penalty code
+   reads only each CDS segment's range and strand. `make aligner-wasm` builds
+   it for the browser, where the plugin loads it as it loads xrate's own
+   wasm; `make aligner` builds the command line that precomputes
+   `data/viral/alignments/`. Both agree with the Nextclade binary on every
+   aligned base. `nextclade-align/README.md` has the provenance and the
+   verification.
 
-   Measured here, on the five comparative sets, one reference per clade and
-   no dataset — only `--input-ref`:
+   A curated dataset is not needed: a reference FASTA alone aligns, and a
+   GFF3 annotation on top of it makes the penalties frame-aware. The
+   annotation is not a small correction — supplying it changes every
+   non-reference row of every set. Where a Nextclade dataset does exist for
+   the virus, its reference tree also gives a placement for each sequence.
+
+   Measured on the five comparative sets, one reference per clade and no
+   dataset — only `--input-ref`, so no annotation:
 
    | set | aligned | identity | gap fraction |
    |---|---|---|---|
@@ -291,22 +290,26 @@ In order of value for the effort:
    | `filovirus` | 10 of 10 | 68.4-73.8% | 0.0-19.2% |
    | `lentivirus` | 4 of 4 | 70.4-71.1% | 5.5-13.4% |
 
+   The committed alignments, which do carry the annotation, are tabulated in
+   `data/viral/alignments/README.md`.
+
    **`--min-seed-cover` has to be lowered.** Its default of 0.33 is set for
    variation within a lineage; across a genus the seeds cover 0.5-3% of the
    query, so the default rejects almost everything. At 0.01 the sets align
    36 of 42, and at 0.001 all but `rhinovirus-C`, whose seeds cover 0.56% of
    poliovirus. Identity does not fall as the threshold does — `hcov-oc43`
    aligns at 69.2% once admitted — so the threshold gates whether a sequence
-   is attempted, not whether the result is sound.
+   is attempted, not whether the result is sound. The plugin's source
+   defaults to 0.01 and the precompute runs at 0.001.
 
-   The aligner is also the part worth extracting rather than shipping whole.
-   `packages/nextclade/src/align/` is about 4 200 lines, and its only
-   non-test dependencies inside the crate are the data-model modules
-   `alphabet`, `gene`, `coord`, `translate` and `utils`, about 11 200 lines
-   together, of 38 000 in the crate; the two imports reaching the
-   orchestration layer are inside `#[cfg(test)]`. The CLI reads its
-   dataset-server URL at compile time through `dotenvy_macro::dotenv!`, so
-   it needs a `.env` (the repository ships `.env.example`) to build at all
+   Extracting the aligner rather than shipping the crate is what keeps this
+   small. `packages/nextclade/src/align/` is about 4 200 lines, and the
+   naive transitive closure of its imports is 122 files and 24 000 lines,
+   reaching the feature graph, the tree, the QC rules and the dataset
+   machinery; the items it actually uses are seven. The extracted crate
+   builds to a 360 KB wasm module against the CLI's 15 MB. The CLI also reads
+   its dataset-server URL at compile time through `dotenvy_macro::dotenv!`,
+   so it needs a `.env` (the repository ships `.env.example`) to build at all
    — a packaging detail of the CLI that the aligner module does not share.
 4. **VIRULIGN, compiled.** [VIRULIGN](https://doi.org/10.1093/bioinformatics/btz128)
    is a C++ codon-correct aligner written for viruses, and it is the
