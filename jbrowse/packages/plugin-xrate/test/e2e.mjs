@@ -377,6 +377,25 @@ async function test() {
     check('no errors in the conservation tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
     if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-conservation.png'), fullPage: true })
 
+    await runAnalysis('Lineage-specific acceleration', 'tests/data/tree.stk', {
+      'Reference sequence': 'chrT',
+      'Start (1-based)': '1001',
+    })
+    const branches = await summaryValue('Accelerated branches')
+    check('the lineage analysis says which branches it called, by name', /Accelerated branches/.test(branches), branches)
+    check('the lineage analysis fits three rates in order', /conserved [\d.]+, neutral [\d.]+, accelerated [\d.]+/.test(await summaryValue('Rates')),
+          await summaryValue('Rates'))
+    await goTo('chrT:981-1066')
+    for (const [trackId, display] of [['branch', 'LinearBasicDisplay'], ['class', 'LinearBasicDisplay'], ['accelerated', 'LinearWiggleDisplay']]) {
+      check(`the lineage analysis shows its "${trackId}" track (${display})`, await displayShown('lineage', trackId, display))
+    }
+    // the per-branch wiggles: at most one for each branch it called, not one
+    // for every branch of the tree
+    const branchWiggles = await page.locator('[data-testid^="display-xrate-lineage-"][data-testid*="-acc-"]').count()
+    check('the lineage analysis shows a wiggle only for the branches it called', branchWiggles < 6, `${branchWiggles} per-branch tracks`)
+    check('no errors in the lineage tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-lineage.png'), fullPage: true })
+
     check('no uncaught errors in the page', errors.length === 0, errors.join(' | '))
   } catch (err) {
     check('end-to-end test ran', false, err.message.split('\n').slice(0, 12).join(' / '))

@@ -67,9 +67,9 @@ checks in [Validation](#validation).
   to a linear genome view, mapping alignment columns to genome coordinates
   through a reference row. It targets JBrowse 4.3 and is tested end to end in
   JBrowse Web.
-- **Analyses**: RNA structure (Pfold), XDecoder, and conserved and
-  accelerated regions, each with a test that recovers a known answer from an
-  alignment simulated from its own grammar.
+- **Analyses**: RNA structure (Pfold), XDecoder, conserved and accelerated
+  regions, and lineage-specific acceleration, each with a test that recovers
+  a known answer from an alignment simulated from its own grammar.
 - **Grammars** for the analyses below, in `grammars/analyses/` (templates
   whose `&define`s an analysis fills in), validated by simulating
   alignments from them and scoring what they recover
@@ -623,6 +623,18 @@ the neutral rate?*
   On simulated data the state is right for 88% of columns, and 78% of the
   accelerated columns are called on the right branch; acceleration on the
   shortest branches (length 0.02 to 0.03) is missed.
+- **Implemented** as `analyses/lineage.ts`. Which branch accelerated is the
+  point, so the headline track is one row of segments named and colored by
+  the node, built by collapsing the grammar's *B* separate `ACC_` rows; the
+  per-branch wiggles are shown only for the branches something was called on
+  (a choice: those, all, or none), because 22 anonymous tracks, almost all
+  empty, answer nothing. The summary ranks the branches by the columns they
+  explain, and warns if the fitted accelerated rate did not come out above
+  the conserved one, in which case the state names mean nothing. Its test
+  simulates 1,000 columns of 12 sequences and recovers the state of 93% of
+  columns, finds 98% of the accelerated columns and puts 95% of them on the
+  branch they were simulated on (an AUC of 0.995 for `Accelerated`), showing
+  4 per-branch wiggles rather than 22.
 
 ### dN/dS
 
