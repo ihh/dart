@@ -564,9 +564,12 @@ the genome: with its own "Restrict to the visible region" button, from the
 rubber-band menu, or from a feature's context menu, using the feature's
 extent. The menus come from `src/menus.ts`, which wraps the genome view's
 `rubberBandMenuItems` and each linear display's `contextMenuItems` through
-`Core-extendPluggableElement`, JBrowse offering no extension point for
-either. A region either opens a view already restricted to it or is sent to
-a view that is open.
+`Core-extendPluggableElement`, the way JBrowse's own
+`WithInlinePlugins` story extends the rubber-band menu. The selection itself
+is read with the view's `getSelectedRegions`, which turns the two offsets into
+regions and splits a selection that spans more than one displayed region. A
+region either opens a view already restricted to it or is sent to a view that
+is open.
 
 A restriction is applied before the analysis runs, by cutting the alignment
 down to the columns the region covers and moving the reference's start to

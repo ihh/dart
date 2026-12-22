@@ -141,7 +141,42 @@ describe('which grammars cost more than linear to train', () => {
 })
 
 describe('choosing a region from the genome view', () => {
-  it('reads a rubber-band selection as a 0-based region', () => {
+  it('reads the selection with the view’s own getSelectedRegions when it has one', () => {
+    const asked: unknown[] = []
+    const self = {
+      leftOffset: { refName: 'chr', coord: 100 },
+      rightOffset: { refName: 'chr', coord: 200 },
+      getSelectedRegions: (left?: unknown, right?: unknown) => {
+        asked.push(left, right)
+        return [{ refName: 'chr', start: 99, end: 200 }]
+      },
+      rubberBandMenuItems: () => [],
+    }
+    expect(rubberBandRegion(self)).toEqual({ refName: 'chr', start: 99, end: 200 })
+    expect(asked).toEqual([self.leftOffset, self.rightOffset])
+  })
+
+  it('takes the first region of a selection that spans several', () => {
+    // an analysis runs on one stretch of one sequence
+    const self = {
+      leftOffset: { refName: 'chr', coord: 100 },
+      rightOffset: { refName: 'chr2', coord: 50 },
+      getSelectedRegions: () => [
+        { refName: 'chr', start: 99, end: 400 },
+        { refName: 'chr2', start: 0, end: 50 },
+      ],
+      rubberBandMenuItems: () => [],
+    }
+    expect(rubberBandRegion(self)).toEqual({ refName: 'chr', start: 99, end: 400 })
+  })
+
+  it('gives nothing when the view reports no region, or only empty ones', () => {
+    const base = { leftOffset: { refName: 'chr', coord: 1 }, rightOffset: { refName: 'chr', coord: 9 }, rubberBandMenuItems: () => [] }
+    expect(rubberBandRegion({ ...base, getSelectedRegions: () => [] })).toBeUndefined()
+    expect(rubberBandRegion({ ...base, getSelectedRegions: () => [{ refName: 'chr', start: 5, end: 5 }] })).toBeUndefined()
+  })
+
+  it('falls back to the offsets on a view without getSelectedRegions', () => {
     const self = {
       leftOffset: { refName: 'chr', coord: 100 },
       rightOffset: { refName: 'chr', coord: 200 },

@@ -3,11 +3,15 @@
 // opens an analysis view already restricted to that stretch, or restricts one
 // that is open.
 //
-// JBrowse offers no extension point for either menu, so this reaches them
-// through Core-extendPluggableElement, which hands over the pluggable element
-// before its state model is used: the model's own rubberBandMenuItems and
-// contextMenuItems are wrapped, and the plugin's items are appended to
-// whatever they return.
+// Both menus are reached through Core-extendPluggableElement, which hands over
+// the pluggable element so that the model's own rubberBandMenuItems and
+// contextMenuItems can be wrapped and the plugin's items appended to whatever
+// they return. That is the way JBrowse itself demonstrates for the rubber-band
+// menu (products/jbrowse-react-linear-genome-view's WithInlinePlugins story).
+//
+// The selection is read with the view's own getSelectedRegions, which turns
+// the two offsets into regions and splits a selection that spans more than one
+// displayed region.
 
 import { getSession } from '@jbrowse/core/util'
 
@@ -89,18 +93,34 @@ export function regionMenuItems(session: AbstractSessionModel, region: () => Reg
 }
 
 type Offset = { refName: string; coord: number } | undefined
-type WithRubberBand = { leftOffset?: Offset; rightOffset?: Offset; rubberBandMenuItems: () => MenuItem[] }
+type WithRubberBand = {
+  leftOffset?: Offset
+  rightOffset?: Offset
+  getSelectedRegions?: (left?: Offset, right?: Offset) => { refName: string; start: number; end: number }[]
+  rubberBandMenuItems: () => MenuItem[]
+}
 type Feature = { get: (field: string) => unknown }
 type WithContextMenu = { contextMenuFeature?: Feature; contextMenuItems: () => MenuItem[] }
 
 // The stretch a rubber-band selection covers, as a 0-based region.
+//
+// getSelectedRegions is the view's own conversion from the two offsets, and it
+// returns one region per displayed region the selection crosses; an analysis
+// runs on one stretch of one sequence, so the first is taken. Where the view
+// does not have it, the offsets are read directly: they are 1-based positions
+// of the bases under the handles.
 export function rubberBandRegion(self: WithRubberBand): Region | undefined {
   const left = self.leftOffset
   const right = self.rightOffset
-  if (!left || !right || left.refName !== right.refName) return undefined
+  if (!left || !right) return undefined
+  if (self.getSelectedRegions) {
+    const regions = self.getSelectedRegions(left, right)
+    const first = regions.find((region) => region.end > region.start)
+    return first ? { refName: first.refName, start: first.start, end: first.end } : undefined
+  }
+  if (left.refName !== right.refName) return undefined
   const start = Math.min(left.coord, right.coord)
   const end = Math.max(left.coord, right.coord)
-  // the offsets are 1-based positions of the bases under the handles
   return end > start ? { refName: left.refName, start: start - 1, end } : undefined
 }
 
