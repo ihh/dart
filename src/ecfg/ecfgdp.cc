@@ -1094,6 +1094,8 @@ void ECFG_inside_matrix::fill()
 // whole fill.
 void ECFG_EM_matrix::checkpoint_save (int b, int end)
 {
+  if (pinned (end))
+    return;  // a pinned end position keeps its rows for the whole fill
   const int slot = end - (block_start (b) - reach);
   Loge* to = &checkpoint[(((size_t) b * reach + slot) * win_group_rows) * ecfg.states()];
   for (int row = 0; row < win_group_rows; ++row)
@@ -1103,6 +1105,8 @@ void ECFG_EM_matrix::checkpoint_save (int b, int end)
 
 void ECFG_EM_matrix::checkpoint_load (int b, int end)
 {
+  if (pinned (end))
+    return;
   const int slot = end - (block_start (b) - reach);
   const Loge* from = &checkpoint[(((size_t) b * reach + slot) * win_group_rows) * ecfg.states()];
   for (int row = 0; row < win_group_rows; ++row)
