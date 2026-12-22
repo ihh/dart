@@ -538,7 +538,10 @@ export function windowSafety(
     basis === 'exact' ? 0
     : basis === 'band' ? toleranceOfBandSpans(spans ?? 0)
     : overlap >= wanted ? tolerance
-    : rate !== undefined ? toleranceOfContext(rate, overlap / 2)
+    // the window was too small to hold the overlap the tolerance asked for,
+    // so say what this overlap is actually worth, to two figures: the bound
+    // is not tight enough for more to mean anything
+    : rate !== undefined ? Number(toleranceOfContext(rate, overlap / 2).toPrecision(2))
     : 1
   const step = Math.max(stride, size - overlap)
   return {

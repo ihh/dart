@@ -222,8 +222,9 @@ describe('choosing the overlap', () => {
     // 9206 columns of overlap asked for, 500 available
     const safety = windowSafety(regular(0.999), { length: 100000, window: 1000, tolerance: 0.01 })
     expect(safety.plan.overlap).toBe(500)
-    // 250 columns of context each side at 0.999 is 0.999^250 = 0.78
-    expect(safety.tolerance).toBeCloseTo(0.999 ** 250, 6)
+    // 250 columns of context each side at 0.999 is 0.999^250 = 0.78, which
+    // is reported to two figures: the bound is not tight enough for more
+    expect(safety.tolerance).toBe(0.78)
     expect(windowSummary(safety, regular(0.999), 200)[1]!.detail).toMatch(/mixing rate 0\.999/)
   })
 
