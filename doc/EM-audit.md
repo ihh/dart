@@ -41,6 +41,7 @@ the "before" ones. See [Status](#status).
 
 | finding | what was wrong | commit |
 |---|---|---|
+| 2 | `irrev` is exact, but on a small alignment the counts it is handed are partly clamped, and then it is not a maximizer of anything — pre-existing, now visible | diagnosed, not fixed |
 | 3 | `rev` maximized the objective with its root term deleted, from symmetrized counts that are not the expected counts | `b59f859` |
 | 4 | `rind` was neither the F81 maximizer nor a maximizer of anything | `1f9e917` |
 | 6 | parametric frequency groups had no self-substitutions, so their M-step was the naive π ∝ *V'* | `d485eb4` |
@@ -52,7 +53,9 @@ the "before" ones. See [Status](#status).
 
 `1f8a9de` adds `preset-rev-train`, the suite's first test of a trained `rev`
 chain — there was none, which is why findings 3 and 4 could sit in the code
-without a regression failing. Findings 1, 2, 5, 8 and 9 needed no change.
+without a regression failing. Findings 1, 5, 8 and 9 needed no change. The
+one thing this audit found and did not fix is the entry above for finding 2,
+which the promoted diagnostics turned up afterwards.
 
 ## Contents
 
@@ -329,6 +332,24 @@ recomputed as a left null eigenvector after each M-step (an ECM scheme).
 model with its own likelihood, and fits it exactly. The π an `irrev` chain
 reports is therefore the fitted root distribution, not an equilibrium, and
 should not be read as one.
+
+**One asterisk, found after the fixes and not an effect of them.** The update
+is exact *given the counts it is handed*, and on a small alignment those
+counts are not always the expected counts. Training the preset `irrev` chain
+on `tests/data/tree.stk`, four taxa, the observed-data log-likelihood climbs
+to −129.188 bits over six iterations and then falls 6.1 bits in one step, to
+−135.286; the best-parameters net catches it and reports iteration 6. The
+two diagnostics promoted in [Smaller things](#10-smaller-things) identify the
+cause between them, and they fire on the same iteration: the E-step at
+iteration 6 produced three negative counts out of sixteen, they were clamped,
+and the M-step built from the clamped counts *lowered* the expected
+complete-data log-likelihood by 6.50 nats, which is the 6.1 bits. A
+maximizer cannot do that from a given set of counts, so the counts are the
+problem, and the clamping is where they stop being expectations. Both the
+binary before these fixes and the one after give this trajectory digit for
+digit, so nothing here is new behaviour — only newly visible. Fixing it means
+addressing the cancellation in the back-transform rather than clamping its
+output, which is a larger piece of work than anything in this audit.
 
 ### 3. `rev` maximizes the objective without its root term
 
@@ -1186,6 +1207,22 @@ the objective goes down. On the same run as above the diagnostic now prints
   Expected log-likelihood after M-step: -15445
   the true values, computed here: before -15452.2032, after -15445.0020
 ```
+
+One more thing had to be dealt with before the diagnostic could be trusted.
+An irreversible chain on a small alignment drives the rates it does not need
+geometrically towards zero and their expected counts with them, so a
+*U<sub>ij</sub>* of 10<sup>−7</sup> sits against a *Q<sub>ij</sub>* of
+10<sup>−18</sup> — the same substitution not happening, counted twice. In
+exact arithmetic *U* log *Q* goes to zero with them, but *Q* eventually
+underflows, and `Prob2Nats` of anything at or below `ZeroProb` = 10<sup>−300</sup>
+returns `-InfinityLoge` = −9.88 × 10<sup>99</sup>, so one such term came out
+near −10<sup>93</sup> and swamped an objective whose other terms are of order
+100. On `-p rev` that produced three warnings of 10<sup>80</sup> to
+10<sup>83</sup> nats over twelve iterations, all of them spurious — the
+trajectory was flat at −132.786 bits throughout. Terms whose count is below
+10<sup>−6</sup> of the total are now dropped, which is what their limit
+contributes, and a substantial count on a zero rate is still left to show as
+the −∞ it is. `-p rev` now runs twelve iterations with no warning at all.
 
 Still only logging, still at level 5 behind the `RATE_EM_MSTEP` tag, so no
 default output changed; but it is now the instrument the rest of this

@@ -8,6 +8,18 @@
 #define Default_alphabet_name "HSM_alphabet"
 
 #define HSM_MINIMUM_WAIT_TIME    .0001 /* negative wait times are set to this value */
+/* An irreversible chain on a small alignment drives the rates it does not need
+   geometrically towards zero, and their expected counts with them: a U_ij of
+   1e-7 against a Q_ij of 1e-18 is the same substitution not happening, counted
+   twice. In exact arithmetic U log Q goes to zero along with them, but Q
+   eventually underflows, and Prob2Nats of anything at or below 1e-300 is a
+   sentinel of -9.88e99, so one such term comes out near -1e93 and swamps an
+   objective whose other terms are of order 100. Terms whose count is this
+   fraction of the total are dropped from the diagnostic, which is what their
+   limit contributes. A substantial count on a zero rate is a real -infinity
+   and is left to show as one. */
+#define HSM_NEGLIGIBLE_COUNT_FRACTION 1e-6
+
 #define HSM_CLAMP_WARNING_SHARE  .1 /* the share of a chain's statistics that may be clamped before it is reported without asking for a log tag */
 #define HSM_CLAMP_WARNING_COUNT   3 /* ... and the number, so that one bad entry in a four-state chain stays quiet */
 #define HSM_MINIMUM_NONZERO_RATE TINY  /* rates smaller than this value are treated as zero */
@@ -321,12 +333,18 @@ void EM_matrix_base::Update_statistics::clear_DJU()
 // holding times and the jump probabilities, which is why there is no such
 // term here.)
 Loge EM_matrix_base::Update_statistics::expected_log_likelihood (const EM_matrix_base& hsm) const {
+  double u_total = 0;
+  for (int i = 0; i < hsm.R.nrows(); ++i)
+    for (int j = 0; j < hsm.R.ncols(); ++j)
+      if (i != j && u(i,j) > 0)
+	u_total += u(i,j);
+  const double u_min = HSM_NEGLIGIBLE_COUNT_FRACTION * u_total;
   Loge ell = 0;
   for (int i = 0; i < hsm.R.nrows(); ++i) {
     ell += s[i] * hsm.log_pi[i];
     ell += w[i] * hsm.R(i+1,i+1);
     for (int j = 0; j < hsm.R.ncols(); ++j)
-      if (i != j && u(i,j))
+      if (i != j && u(i,j) > u_min)
 	ell += u(i,j) * Prob2Nats (hsm.R(i+1,j+1));
   }
   return ell;
