@@ -285,8 +285,15 @@ what these sources need: FastTree (2.1.11, 2.2.0), Kalign (3.3.1, 4.0.0),
 MAFFT (7.520), minimap2 (2.22, 2.31), MUSCLE (3.8.1551, 5.1.0), trimAl,
 tn93, HyPhy (2.5.57), Nextclade (3.30.0), and `cawlign` (0.1.0), which is
 itself a codon-aware aligner to a reference and so is worth trying beside
-Nextclade. IQ-TREE is not among them. HyPhy matters for a second reason:
-it gives an independent dN/dS implementation to check xrate's ω against.
+Nextclade. IQ-TREE is not among them. HyPhy is useful for a second reason: it gives an
+independent dN/dS implementation to compare xrate's ω against — though the
+established comparator is **PAML**, not HyPhy. Heger, Ponting and Holmes
+([2009](https://doi.org/10.1093/molbev/msp080)) implemented a Goldman–Yang
+codon model in xrate (it is `grammars/nielsen-yang.eg`, through the Scheme
+library's `xrate-NY-grammar`) and reported that xrate's parameter estimates
+agree with PAML's. So a published baseline already exists for the codon
+models, and reproducing it matters more than adding a new comparison; HyPhy
+is a second opinion rather than the reference.
 
 Aioli is the loader. One web worker hosts every module; a PROXYFS virtual
 file system is shared across them, so one tool's output is the next tool's
