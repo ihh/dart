@@ -1492,6 +1492,9 @@ void ECFG_counts::update_ecfg (ECFG_scores& ecfg)
     }
 
   // update the various bits
+  if (ecfg.update_rates || update_params)
+    transform_ecfg_stats (ecfg);
+
   if (ecfg.update_rates)
     update_ecfg_rates (ecfg);
 
@@ -1500,6 +1503,30 @@ void ECFG_counts::update_ecfg (ECFG_scores& ecfg)
 
   if (update_params)
     update_ecfg_params (ecfg);
+}
+
+// Back-transform the eigenvector-basis counts into wait times and transition
+// usages. This is a separate step from the chain M-step below because a
+// parametric grammar needs the statistics whether or not its chain matrices
+// are updated directly: inc_var_counts reads them to get the counts of the
+// parameters the matrices are functions of. It must happen exactly once per
+// set of counts, since transform accumulates into stats[i].w and stats[i].u.
+void ECFG_counts::transform_ecfg_stats (const ECFG_scores& ecfg)
+{
+  for (int i = 0; i < (int) stats.size(); ++i)
+    {
+      // skip if this is a lineage-dependent model
+      if (ecfg.matrix_set.chain[i].type == Hybrid)
+	continue;
+
+      // skip if fill_down() not called
+      if (!filled_down[i])
+	continue;
+
+      stats[i].transform (*ecfg.matrix_set.chain[i].matrix, true);
+      if (CTAGGING(2,ECFG_STATS))
+	CL << "Update statistics for matrix #" << i << ":\n" << stats[i];
+    }
 }
 
 void ECFG_counts::update_ecfg_rates (ECFG_scores& ecfg)
@@ -1515,12 +1542,7 @@ void ECFG_counts::update_ecfg_rates (ECFG_scores& ecfg)
       if (!filled_down[i])
 	continue;
 
-      // update EM_matrix_base
-      EM_matrix_base& em_matrix (*ecfg.matrix_set.chain[i].matrix);
-      stats[i].transform (em_matrix, true);
-      if (CTAGGING(2,ECFG_STATS))
-	CL << "Update statistics for matrix #" << i << ":\n" << stats[i];
-      em_matrix.quick_M (stats[i], true, true);
+      ecfg.matrix_set.chain[i].matrix->quick_M (stats[i], true, true);
     }
 }
 

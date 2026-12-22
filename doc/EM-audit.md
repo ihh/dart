@@ -228,7 +228,7 @@ waiting time.
 | Storage of any parametric parameter | quantized to integer millibits, truncating toward a score of zero | exact arithmetic | **correct under a condition**: moves below 0.035% are discarded and every parameter is pulled toward 1 by up to 0.069%; probability groups come out of the M-step summing to slightly over 1 |
 | A `rev` chain given a matrix not reversible w.r.t. its own π | scores the symmetrized *Q'*, stores and reports the input | — | **correct under a condition** (that the input is reversible), silent otherwise; measured 774 bits apart from `irrev` on the same matrix |
 | `Update_statistics::expected_log_likelihood` | not (1); takes a logarithm of a negative number | (1) | **was wrong**; diagnostic only, but it is the one check that would have caught the rest. **Fixed** |
-| Parametric grammar with `(update-rates 0)` | no counts collected at all | — | **wrong**: trains to garbage. Latent — no shipped grammar does this |
+| Parametric grammar with `(update-rates 0)` | no counts collected at all | — | **was wrong**: trained to garbage. Latent — no shipped grammar does this. **Fixed** |
 
 ## Findings
 
@@ -1168,6 +1168,35 @@ probabilities fail silently. No shipped grammar combines `parametric` with `(upd
 so this is latent, but the flag reads as if it ought to mean "do not update
 the non-parametric chains", and a user would reasonably write it.
 
+**Fixed**, by making it mean that. Two conditions had to change: `fill_down`
+is now called when either the chain matrices or the parameters they are
+functions of are being updated, and back-transforming the counts out of the
+eigenvector basis is now a separate step from applying the chain M-step —
+`ECFG_counts::transform_ecfg_stats`, which runs whenever the statistics are
+wanted, against `update_ecfg_rates`, which applies `quick_M` and still runs
+only when `update-rates` is on. The trained grammar also reports its
+`expected-counts` and `expected-chain-counts` blocks in this case, the counts
+now being real. The same measurement:
+
+```
+  parameter counts after training:
+    R        count       6113.3   wait      6097.56
+    piA      count      1284.83
+    piC      count      2708.37
+    piG      count      4228.82
+    piT      count      5550.79
+  trained: R=1.00208 piA=0.0932986 piC=0.196691 piG=0.307147 piT=0.403041
+  log-likelihood (bits): -45860.8 -45852.1 -45852.9 -45852.8
+```
+
+against a truth of π = (0.1, 0.2, 0.3, 0.4) and *R* = 1, and digit for digit
+the same as the same grammar with `update-rates` left on — which is the point:
+for a wholly parametric grammar the flag should make no difference, since
+`eval_funcs` rebuilds the matrix from the parameters at the next DP whatever
+`quick_M` wrote. The new regression case `parametric-no-update-rates` is
+`grammars/hky85.eg` with the flag added, and its trained grammar is identical
+to `hky85-train`'s but for the name and the flag itself.
+
 **Parameters live on a log-score grid.** `PCounts::optimise_group` stores its
 result through `Prob2Score`, and `Score` is "a log-probability in base
 2<sup>0.001</sup>" — integer millibits (`src/util/score.h:18`). So the grid
@@ -1412,6 +1441,9 @@ In order of how much they matter.
    `want_substitution_counts` from `update_rates || has_parametric_functions()`
    and to call `transform` outside the `update_rates` guard; the one-line
    alternative is to reject the combination when the grammar is read.
+
+   **Done**, the first way. It made the flag mean what it reads as, and the
+   combination now trains to the same place as the same grammar without it.
 
 7. **Consider whether `rev`'s discarded root counts are a modelling choice
    worth keeping.** If the answer is that a reversible chain should be

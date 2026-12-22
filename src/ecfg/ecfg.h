@@ -438,6 +438,7 @@ struct ECFG_counts : ECFG<Prob>
 
   // methods for doing M-step of EM
   void update_ecfg (ECFG_scores& ecfg);
+  void transform_ecfg_stats (const ECFG_scores& ecfg);
   void update_ecfg_rates (ECFG_scores& ecfg);
   void update_ecfg_rules (ECFG_scores& ecfg);
   void update_ecfg_params (ECFG_scores& ecfg);

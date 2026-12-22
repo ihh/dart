@@ -214,7 +214,7 @@ The name must be a single atom. It is used in the output, for example in the `#=
 
 Without `(parametric)`, every `prob` in a production rule must be a non-negative number. Chains have their own [update policy](#update-policies); a chain with policy `parametric` may use parameters regardless of the grammar-level flag.
 
-In a parametric grammar, use `const-rate` and `const-pgroup` (below) to keep individual parameters fixed during training. Do not set `(update-rates 0)` in a grammar whose chains use parameters: it also stops `xrate` from collecting the substitution counts that those parameters are estimated from.
+In a parametric grammar, use `const-rate` and `const-pgroup` (below) to keep individual parameters fixed during training. `(update-rates 0)` means "do not update the chain matrices directly", which for a wholly parametric grammar makes no difference to the result: the matrix is rebuilt from the parameters before the next dynamic programming either way. (Before the fix recorded in [EM-audit.md](EM-audit.md) section 10 it also stopped `xrate` from collecting the substitution counts the parameters are estimated from, so the combination trained to garbage.)
 
 ## Parameters
 

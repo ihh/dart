@@ -641,7 +641,7 @@ def exp_groups(r, data):
 
 
 def exp_update_rates(r, data):
-    """(update-rates 0) on a parametric grammar collects no counts at all."""
+    """(update-rates 0) on a parametric grammar: it used to collect no counts."""
     head("(update-rates 0) with a parametric grammar")
     pi, _ = f81_truth()
     g = r.path('nur.eg')
@@ -651,10 +651,18 @@ def exp_update_rates(r, data):
     rec = r.train(g, data, r.path('nur-out.eg'), 6)
     print("  parameter counts after training:")
     for name, cw in sorted(rec['expected_counts'].items()):
-        print("    %-8s count %12.6g   wait %12.6g" % (name, cw[0], cw[1]))
+        print("    %-8s count %12.6g%s"
+              % (name, cw[0], "   wait %12.6g" % cw[1] if len(cw) > 1 else ""))
     print("  trained:", ' '.join("%s=%.6g" % (k, v) for k, v in sorted(rec['params'].items())))
     print("  log-likelihood (bits): %s"
           % ' '.join('%g' % x for x in r.trace(g, data, 4)))
+    g2 = r.path('ur.eg')
+    g_f81(g2, pi, 1.0, True, "UpdateRates")
+    rec2 = r.train(g2, data, r.path('ur-out.eg'), 6)
+    print("  the same grammar with update-rates left on, for comparison:")
+    print("  trained:", ' '.join("%s=%.6g" % (k, v) for k, v in sorted(rec2['params'].items())))
+    print("  log-likelihood (bits): %s"
+          % ' '.join('%g' % x for x in r.trace(g2, data, 4)))
 
 
 def exp_ell(r, data):
