@@ -225,7 +225,7 @@ waiting time.
 | Hidden classes (`C` > 1) | same formulae over the enlarged state space | same | inherits the policy's verdict; the `rev` characterization is unchanged |
 | Pseudocounts | added to counts and waiting times before the ratio | MAP wants *U* + α − 1, *W* + β | **correct under a convention**: `xrate`'s α is the appendix's α − 1 |
 | `expected-counts` / `expected-chain-counts` output | the statistics above | — | **correct**, except that a `rev` chain's transition counts were reported symmetrized rather than directed, which is **fixed** with section 3 |
-| Storage of any parametric parameter | quantized to integer millibits, truncating toward a score of zero | exact arithmetic | **correct under a condition**: moves below 0.035% are discarded and every parameter is pulled toward 1 by up to 0.069%; probability groups come out of the M-step summing to slightly over 1 |
+| Storage of any parametric parameter | quantized to integer millibits, truncating toward a score of zero | exact arithmetic | **correct under a condition**: moves below 0.035% are discarded and every parameter is pulled toward 1 by up to 0.069%; probability groups come out of the M-step summing to slightly over 1. **Fixed**: stored unquantized |
 | A `rev` chain given a matrix not reversible w.r.t. its own π | scores the symmetrized *Q'*, stores and reports the input | — | **correct under a condition** (that the input is reversible), silent otherwise; measured 774 bits apart from `irrev` on the same matrix |
 | `Update_statistics::expected_log_likelihood` | not (1); takes a logarithm of a negative number | (1) | **was wrong**; diagnostic only, but it is the one check that would have caught the rest. **Fixed** |
 | Parametric grammar with `(update-rates 0)` | no counts collected at all | — | **was wrong**: trained to garbage. Latent — no shipped grammar does this. **Fixed** |
@@ -828,20 +828,29 @@ grammar with and without the self-substitutions, **starting both at the true
 values**:
 
 ```
-  without self-subs   kappa 3.3729  omega 5.1053  dN/dS 0.1959  pi error 0.1193  -30627.2 bits
-  with self-subs      kappa 3.7581  omega 5.1658  dN/dS 0.1936  pi error 0.0531  -30600.7 bits
-  truth               kappa 4       omega 5       dN/dS 0.2     pi error 0
+            pi error          kappa            dN/dS            bits
+          out      in      out     in       out      in       out       in
+  rep 1  0.1193  0.0531   3.3729  3.7581   0.1959  0.1936   -30627.2  -30600.7
+  rep 2  0.1150  0.0608   3.7947  4.2369   0.2115  0.2085   -27780.8  -27757.2
+  rep 3  0.1157  0.0634   3.4343  3.7880   0.2035  0.1986   -28511.2  -28480.8
+  truth       0               4               0.2
 ```
 
-where the π error is total variation from the truth, in which measure the
-uniform distribution is 0.3297 away. The codon frequencies come out better by
-a factor of two: without the self-substitutions the estimate drifts 36% of
-the way from the truth towards uniform, with them 16%. κ recovers 61% of its
-error, because its counts come from substitutions whose rates the frequencies
-multiply. dN/dS is essentially unmoved — 0.196 against 0.194, either side of
-the truth of 0.2. And since the self-substitutions change no likelihood, the
-26.5 bits are a straight comparison on the same model: the new answer is a
-better fit to the same data.
+("out" and "in" are without and with the self-substitutions; the replicates
+differ only in the simulation seed, and are 2034, 1827 and 1901 codons.) The
+π error is total variation from the truth, in which measure the uniform
+distribution is 0.3297 away.
+
+The codon frequencies come out better by a factor of two, in every replicate:
+the mean error falls from 0.1167 to 0.0591, which is to say that without the
+self-substitutions the estimate drifts 36% of the way from the truth towards
+uniform and with them 18%. κ recovers 65% of its mean error (3.534 → 3.928
+against a truth of 4), because its counts come from substitutions whose rates
+the frequencies multiply. dN/dS moves by 1–2% of itself and in no consistent
+direction relative to the truth: worse in one replicate, better in two, with
+the mean going 0.2036 → 0.2002. And since the self-substitutions change no
+likelihood, the 24–30 bits are a straight comparison on the same model — the
+new answer is a better fit to the same data, every time.
 
 ### 7. All groups move at once
 
@@ -1223,6 +1232,40 @@ enough to affect a published rate, but it sets a floor on `-mi` that is
 worth knowing: asking for a convergence tolerance below about 10<sup>−3</sup>
 bits per parameter cannot be met.
 
+**Fixed**, the second way, which turned out to be the whole of it. `PScores`
+*already* holds an `FScore`; `Prob2Score`'s integer cast was the only thing
+quantizing an M-step result, and `Prob2FScore` is the same conversion without
+it. So `optimise_group` now stores the M-step result to double precision, a
+probability group sums to 1 by construction, and there is nothing left to
+round to nearest or renormalize. The quantization of *function values* in
+`PFunc::eval_sc` is untouched; what this stops is the parameters themselves
+drifting by a grid step every iteration.
+
+Trained `grammars/hky85.eg` on `tests/data/tree.stk`, the frequency group:
+
+```
+  before   0.265724  0.231968  0.246217  0.256495   sum 1.000404
+  after    0.265682  0.231834  0.246073  0.256411   sum 1.000000
+```
+
+The reported `final-bits` *falls* in three of the regression cases, which
+wants explaining: an unnormalized emission distribution inflates the
+likelihood, so the old numbers were too high by about the excess. Scoring
+both answers through `-s`, where `PScores::normalise` puts them on an equal
+footing, `hky85-train` goes −137.551 (old) against −137.527 (new) and
+`rescaled-branch-train` −142.171 against −142.159 — the new answers fit
+better. `analysis-neutral-train` goes the other way by 0.012 bits, but both
+of its answers converge to −144.515 when run on past the default `-mi`, so
+that one is where EM stopped and not a worse estimator.
+
+The residual non-monotonicity that section 7 left in the parametric M-step
+was mostly this. Training `hky85.eg` to `-mi 1e-11` with
+`-log RATE_EM_MSTEP`, the two M-steps that lower the expected complete-data
+log-likelihood now do so by 0.0030 and 0.0070 nats, against 0.30 and 0.68
+before — a hundredfold. What is left is the function-value quantization and
+the fact that a probability group's update is one step of the fixed-point
+iteration (7) rather than its solution.
+
 **Pseudocount convention.** `optimise_group` computes
 (count + pseudocount)/(wait + pseudo-wait). The appendix's MAP update is
 (*U* + α − 1)/(*W* + β), so `xrate`'s pseudocount α corresponds to the
@@ -1305,10 +1348,12 @@ audit finds nothing wrong with, and the frequency bias reaches it only
 second-hand.
 
 The simulation in section 6 bears that out on the model the fixes do change.
-With the self-substitutions, the codon frequencies and κ improve markedly
-and dN/dS moves by about 1% of itself, from 0.1959 to 0.1936 against a truth
-of 0.2 — within the scatter of a single replicate, and in neither direction
-large enough to disturb a comparison reported as agreement. The regression
+With the self-substitutions the codon frequencies and κ improve markedly,
+while dN/dS moves by 1–2% of itself and in no consistent direction: over
+three replicates it goes 0.1959 → 0.1936, 0.2115 → 0.2085 and
+0.2035 → 0.1986 against a truth of 0.2, which is worse once and better
+twice. Nothing there is large enough to disturb a comparison reported as
+agreement. The regression
 case `nielsen-yang-train` moves much more than that (κ 9.13 → 3.24,
 ω 15.31 → 48.23), but it is four taxa and fifteen codons against 61
 frequencies and two rates; the fit improves by 3.8 bits, which is all that
@@ -1460,9 +1505,15 @@ In order of how much they matter.
    rather than `Score` would remove the grid altogether, but that is a wider
    change.
 
+   **Done**, and it was the one-line version of the wider change: `PScores`
+   already holds an `FScore`, so `Prob2FScore` in place of `Prob2Score` in
+   `optimise_group` removes the grid for stored parameters outright, with
+   nothing left to round or renormalize.
+
 9. **Promote the clamping message** in `check_waits_transitions` from log
    level 4 to a warning when more than a handful of entries are clamped
    (section 10). Two lines.
+
 
 ## Reproducing the measurements
 
