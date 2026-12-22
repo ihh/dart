@@ -11,7 +11,7 @@
 #define ECFGDP_REPORT_INTERVAL 100000  /* number of bifurcations between logfile messages during DP */
 #define ECFG_MIN_TRACEBACK_ERROR_TOLERANCE  1e-3  /* max permissible error for ECFG traceback */
 
-ECFG_matrix::ECFG_matrix (const ECFG_scores& ecfg, Stockholm& stock, const ECFG_envelope& env, int rows)
+ECFG_matrix::ECFG_matrix (const ECFG_scores& ecfg, Stockholm& stock, const ECFG_envelope& env, int groups, int pinned, bool spine)
   : ecfg (ecfg),
     env (env),
     stock (stock),
@@ -20,6 +20,13 @@ ECFG_matrix::ECFG_matrix (const ECFG_scores& ecfg, Stockholm& stock, const ECFG_
     bifs_done (0),
     last_bifs_done (0),
     total_bifs (env.n_bif()),
+    win_groups (groups),
+    win_group_rows (groups > 0 ? env.max_band_subseqs_per_end() : 0),
+    win_long_rows (groups > 0 ? env.long_subseqs() : 0),
+    win_pinned (groups > 0 ? pinned : 0),
+    win_lo (0),
+    win_hi (-1),
+    spine_states (0),
     lineage_chain_index (ecfg.matrix_set.chain.size()),
     lineage_matrix (ecfg.matrix_set.chain.size())
 {
@@ -30,13 +37,35 @@ ECFG_matrix::ECFG_matrix (const ECFG_scores& ecfg, Stockholm& stock, const ECFG_
       ecfg.show (CL);
     }
 
-  // allocate DP matrix (rows < 0 means one row per subsequence; a smaller
-  // number of rows is a window, and the caller fills in subseq_row)
-  const int cell_rows = rows < 0 ? env.subseqs() : rows;
+  // allocate DP matrix: one row per subsequence, or, for a window, the rows of
+  // the prefixes and the suffixes plus a rotating block for each of `groups`
+  // end positions
+  const int cell_rows = groups > 0
+    ? win_long_rows + (win_pinned + groups) * win_group_rows
+    : env.subseqs();
   if (CTAGGING(3,ALLOC))
     CL << "Allocating " << sizeof(Loge)*(size_t)cell_rows*ecfg.states() << " bytes for DP matrix ("
-       << cell_rows << (rows < 0 ? " subseqs * " : " window rows * ") << ecfg.states() << " states)\n";
+       << cell_rows << (groups > 0 ? " window rows * " : " subseqs * ") << ecfg.states() << " states)\n";
   cell.resize (cell_rows, ecfg.states(), -InfinityLoge);  // default cell score is -infinity
+
+  // allocate the spine
+  if (groups > 0 && spine)
+    {
+      spine_state = vector<int> (ecfg.states(), -1);
+      for (int s = 0; s < ecfg.states(); ++s)
+	if (ecfg.state_info[s].bifurc && spine_state[ecfg.state_info[s].ldest] < 0)
+	  spine_state[ecfg.state_info[s].ldest] = spine_states++;
+      if (spine_states > 0)
+	{
+	  if (CTAGGING(3,ALLOC))
+	    CL << "Allocating " << sizeof(Loge)*(size_t)env.subseqs()*(size_t)spine_states
+	       << " bytes for the DP spine (" << env.subseqs() << " subseqs * " << spine_states
+	       << " of " << ecfg.states() << " states)\n";
+	  this->spine = vector<Loge> ((size_t) env.subseqs() * (size_t) spine_states, -InfinityLoge);
+	}
+      else
+	spine_state.clear();
+    }
 
   // prepare ECFG
   ((ECFG_scores&) ecfg).eval_funcs();  // cast away const (lazy hack, to ensure PFunc's are eval'd before any DP is done)
@@ -90,6 +119,45 @@ ECFG_matrix::ECFG_matrix (const ECFG_scores& ecfg, Stockholm& stock, const ECFG_
       if (CTAGGING(3,HYBRID_CHAIN))
 	CL << "lineage_chain_index[" << c << "] = (" << lineage_chain_index[c] << ")\n";
     }
+}
+
+void ECFG_matrix::spine_save (int subseq_idx)
+{
+  if (spine_states <= 0)
+    return;
+  const int row = row_of (subseq_idx);
+  for (int s = 0; s < ecfg.states(); ++s)
+    if (spine_state[s] >= 0)
+      spine[(size_t) subseq_idx * (size_t) spine_states + (size_t) spine_state[s]] = cell (row, s);
+}
+
+// Declares that the window holds the band's rows for the end positions in
+// [lo,hi], and clears the rows of any end position that has just come into it.
+// The subsequences longer than max_subseq_len -- the prefixes and the suffixes,
+// which a longer subsequence's parent can only be -- are not in the window at
+// all: they keep a row each for the whole fill, because a subsequence that
+// contains one of them is itself one of them.
+void ECFG_matrix::window_set (int lo, int hi)
+{
+  if (!windowed())
+    return;
+  if (hi - lo >= win_groups)
+    THROWEXPR ("DP window of end positions [" << lo << ',' << hi << "] is wider than its "
+	       << win_groups << " rotating blocks of rows");
+  // A cell that the fill never writes -- a state that neither the Inside nor
+  // the Outside recursion fills, at a subsequence out of its range -- has to
+  // read as -infinity, as it would in a matrix that held every subsequence, so
+  // every end position's rows are cleared as it comes into the window.
+  for (int end = lo; end <= hi; ++end)
+    if ((end < win_lo || end > win_hi) && !pinned (end))
+      {
+	const int first_row = win_long_rows + (win_pinned + (end % win_groups)) * win_group_rows;
+	for (int row = first_row; row < first_row + win_group_rows; ++row)
+	  for (int s = 0; s < ecfg.states(); ++s)
+	    cell (row, s) = -InfinityLoge;
+      }
+  win_lo = lo;
+  win_hi = hi;
 }
 
 void ECFG_matrix::show (ostream& out) const
@@ -286,8 +354,8 @@ void ECFG_EM_matrix::show_emit (int subseq, ostream& out) const
 
 ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
 				const Aligned_score_profile& asp, const ECFG_envelope& env,
-				bool use_fast_prune)
-  : ECFG_matrix (ecfg, stock, env),
+				bool use_fast_prune, int groups, int pinned, bool spine)
+  : ECFG_matrix (ecfg, stock, env, groups, pinned, spine),
     asp (asp),
     ll_row (ecfg.states()),
     prob_row (ecfg.states()),
@@ -919,13 +987,235 @@ void ECFG_EM_matrix::reconstruct_MAP (Stockholm& stock, const ECFG_cell_score_ma
     }
 }
 
+// The Inside fill runs forwards over the end positions and the Outside fill
+// backwards, so one of them has to be able to go back. Keeping a checkpoint of
+// `reach` consecutive end positions every `block` of them costs
+// seqlen*reach/block end positions of storage and a window of block + 2*reach,
+// which is smallest when block is about sqrt(seqlen*reach): then the matrix
+// costs about 2*sqrt(seqlen*reach) + 2*reach end positions instead of all
+// seqlen of them, at the price of filling each end position twice.
+void ECFG_inside_matrix::checkpoint_plan (const ECFG_scores& ecfg, const ECFG_envelope& env, bool want,
+					  int& groups, int& block, int& reach, int& pinned)
+{
+  groups = block = reach = pinned = 0;
+  if (!want || !env.banded() || env.seqlen <= 0)
+    return;
+  // How far either side of an end position the recursions read the band: a
+  // subsequence's bifurcation partners reach max_subseq_len away, and the
+  // emitting states of the grammar a further emit_size().
+  int emit = 0;
+  for (int s = 0; s < ecfg.states(); ++s)
+    emit = max (emit, ecfg.state_info[s].emit_size());
+  const int r = min (env.seqlen, env.max_subseq_len + emit);
+  const int p = min (env.seqlen, emit + 1);
+  int b = (int) (sqrt ((double) env.seqlen * (double) max (r, 1)) + 0.5);
+  b = max (b, 1);
+  const long long g = (long long) b + 2ll * (long long) r + 1ll;
+  // the window, the pinned rows and the checkpoints must cost less than the
+  // whole matrix
+  const long long windowed_rows = (long long) env.long_subseqs()
+    + (g + (long long) p) * (long long) env.max_band_subseqs_per_end()
+    + (long long) ((env.seqlen / b) + 1) * (long long) r * (long long) env.max_band_subseqs_per_end();
+  if (g > (long long) env.seqlen || windowed_rows >= (long long) env.subseqs())
+    return;
+  groups = (int) g;
+  block = b;
+  reach = r;
+  pinned = p;
+}
+
 ECFG_inside_matrix::ECFG_inside_matrix (const ECFG_scores& ecfg, Stockholm& stock,
 					const Aligned_score_profile& asp, const ECFG_envelope& env,
-					bool use_fast_prune)
-  : ECFG_EM_matrix (ecfg, stock, asp, env, use_fast_prune)
-{ }
+					bool use_fast_prune, int groups, int block, int reach, int pinned)
+  : ECFG_EM_matrix (ecfg, stock, asp, env, use_fast_prune, groups, pinned, block > 0),
+    block (windowed() ? block : 0),
+    reach (windowed() ? reach : 0),
+    lowest_block (0),
+    state_inside_ll_remembered (false)
+{
+  if (this->block > 0)
+    {
+      // one checkpoint for every block but the lowest, which needs none
+      const size_t blocks = (size_t) (env.seqlen / this->block) + 1;
+      const size_t words = blocks * (size_t) this->reach * (size_t) win_group_rows * (size_t) ecfg.states();
+      if (CTAGGING(3,ALLOC))
+	CL << "Allocating " << sizeof(Loge)*words << " bytes for " << blocks << " Inside checkpoints of "
+	   << this->reach << " end positions, every " << this->block << " end positions\n";
+      checkpoint = vector<Loge> (words, -InfinityLoge);
+    }
+}
+
+// Copies the band rows of one end position between the matrix and a checkpoint.
+// The prefixes and the suffixes are not copied: they keep their rows for the
+// whole fill.
+void ECFG_inside_matrix::checkpoint_save (int b, int end)
+{
+  const int slot = end - (block_start (b) - reach);
+  Loge* to = &checkpoint[(((size_t) b * reach + slot) * win_group_rows) * ecfg.states()];
+  for (int row = 0; row < win_group_rows; ++row)
+    for (int st = 0; st < ecfg.states(); ++st)
+      *to++ = cell (win_long_rows + (win_pinned + (end % win_groups)) * win_group_rows + row, st);
+}
+
+void ECFG_inside_matrix::checkpoint_load (int b, int end)
+{
+  const int slot = end - (block_start (b) - reach);
+  const Loge* from = &checkpoint[(((size_t) b * reach + slot) * win_group_rows) * ecfg.states()];
+  for (int row = 0; row < win_group_rows; ++row)
+    for (int st = 0; st < ecfg.states(); ++st)
+      cell (win_long_rows + (win_pinned + (end % win_groups)) * win_group_rows + row, st) = *from++;
+}
+
+// Fills the band's rows for the end positions in [lo,hi], in ascending order,
+// which is the order the Inside recursion needs: a subsequence's children end no
+// later than it does. The prefixes and the suffixes are left alone -- they keep
+// their rows, so they are filled once and once only.
+void ECFG_inside_matrix::fill_ends (int lo, int hi)
+{
+  vector<int> group;
+  for (int end = lo; end <= hi; ++end)
+    {
+      // get_subseqs_ending_at() lists a group in order of ascending start, which
+      // is descending length; the Inside recursion needs the shorter ones first,
+      // so it reads the group backwards
+      env.get_subseqs_ending_at (end, group);
+      for (int i = (int) group.size() - 1; i >= 0; --i)
+	if (!env.is_long (group[i]))
+	  {
+	    env.get_bif_in (env.subseq[group[i]], bif_in);
+	    for_const_contents (vector<int>, inside_fill_states, s)
+	      fill_sum_state (group[i], *s);
+	  }
+    }
+}
+
+// The suffixes, longest last. Each of them reads the band around its own start,
+// which is why the band's rows are copied into the spine; the rest of what it
+// reads is a shorter suffix, or the band at the very top of the alignment, whose
+// rows are pinned.
+void ECFG_inside_matrix::fill_suffixes()
+{
+  const int last = env.seqlen;
+  for (int start = last; start >= 0; --start)
+    {
+      const int idx = env.find_subseq_idx (start, last - start);
+      if (idx < 0 || !env.is_long (idx))
+	continue;
+      env.get_bif_in (env.subseq[idx], bif_in);
+      for_const_contents (vector<int>, inside_fill_states, s)
+	fill_sum_state (idx, *s);
+    }
+}
+
+void ECFG_inside_matrix::materialize_block (int b, int hi)
+{
+  const int lo = max (0, block_start (b) - reach);
+  window_set (lo, hi);
+  for (int end = lo; end < block_start (b); ++end)
+    checkpoint_load (b, end);
+  fill_ends (block_start (b), min (block_start (b + 1) - 1, hi));
+}
+
+void ECFG_inside_matrix::ensure_ends (int lo, int hi)
+{
+  if (block <= 0)
+    return;
+  if (hi > win_hi)
+    {
+      // The fill has been asked to go back up, which happens once, between the
+      // pass that fills the suffixes and the Outside fill. Start again from the
+      // block that holds the top of the range.
+      lowest_block = block_of (hi);
+      win_lo = 0;
+      win_hi = -1;
+      const int blo = max (0, block_start (lowest_block) - reach);
+      window_set (blo, hi);
+      for (int end = blo; end < block_start (lowest_block); ++end)
+	checkpoint_load (lowest_block, end);
+      fill_ends (block_start (lowest_block), hi);
+    }
+  else if (hi < win_hi)
+    win_hi = hi;  // keep the window inside the ring as it walks down
+  while (lo < win_lo)
+    {
+      if (lowest_block <= 0)
+	THROWEXPR ("Inside end position " << lo << " is below the first block");
+      materialize_block (--lowest_block, win_hi);
+    }
+}
 
 void ECFG_inside_matrix::fill()
+{
+  if (block > 0)
+    fill_checkpointed();
+  else
+    fill_whole();
+}
+
+// Fills the matrix one end position at a time, keeping only a window of it and a
+// checkpoint every `block` end positions, so that ensure_ends() can give the
+// Outside fill any end position back. See doc/memory.md.
+//
+// Two passes, because the two chains of subsequences longer than max_subseq_len
+// pull in opposite directions. A prefix (0,len) is split by the envelope into
+// (0,mid) and (mid,len-mid) with len-mid at most max_subseq_len, so it reads
+// only end positions in [len-max_subseq_len,len]: the forward pass has them.
+// A suffix (start,seqlen-start) is split into (start,mid-start) and
+// (mid,seqlen-mid) with mid-start at most max_subseq_len, so it reads the band
+// at [start,start+max_subseq_len] -- around its own start, wherever that is --
+// and the shorter suffixes above it. That is a backward recursion, so it gets a
+// pass of its own, walking the band back the same way the Outside fill will.
+void ECFG_inside_matrix::fill_checkpointed()
+{
+  CTAG(4,INSIDE_MATRIX) << "ECFG_inside_matrix::fill: envelope has " << env.subseqs()
+			<< " subsequences, held " << win_groups << " end positions at a time with a checkpoint every "
+			<< block << ".\n";
+  vector<int> group;
+  int subseqs_done = 0;
+  const int last = env.seqlen;
+
+  // forward pass: the band and the prefixes
+  for (int end = 0; end <= last; ++end)
+    {
+      window_set (max (0, end - reach), end);
+      // shortest first: see fill_ends()
+      env.get_subseqs_ending_at (end, group);
+      for (int i = (int) group.size() - 1; i >= 0; --i)
+	if (!(env.is_long (group[i]) && env.subseq[group[i]].end() == last))  // not a suffix
+	  {
+	    env.get_bif_in (env.subseq[group[i]], bif_in);
+	    for_const_contents (vector<int>, inside_fill_states, s)
+	      fill_sum_state (group[i], *s);
+	    if (!env.is_long (group[i]))
+	      spine_save (group[i]);
+	  }
+      // is this end position part of a checkpoint? (the block above the one
+      // that holds the last end position is never recomputed, so it needs none)
+      const int next = block_of (end) + 1;
+      if (next <= block_of (last) && block_start (next) - reach <= end && end < block_start (next))
+	checkpoint_save (next, end);
+      for_const_contents (vector<int>, group, ss)
+	show_progress ("Inside", *ss, false, ++subseqs_done);
+    }
+  lowest_block = block_of (last);
+  // The ring of rows is wider than the window the forward pass needed, so the
+  // end positions just below it are still there: say so, since the backward
+  // pass reads them before it needs a block back.
+  win_lo = max (0, block_start (lowest_block) - reach);
+
+
+  fill_suffixes();
+
+  // do start transitions
+  const int final_subseq_idx = env.subseqs() - 1;
+  for_const_contents (vector<int>, inside_fill_states, d)
+    NatsPSumAcc (final_loglike, NatsPMul (start_ll[*d], cell_at (final_subseq_idx, *d)));
+
+  if (final_loglike <= -InfinityLoge)
+    CLOGERR << "Warning: inside algorithm yielded log-likelihood score of -infinity; check your grammar!\n";
+}
+
+void ECFG_inside_matrix::fill_whole()
 {
   CTAG(4,INSIDE_MATRIX) << "ECFG_inside_matrix::fill: envelope has " << env.subseqs() << " subsequences.\n";
   for (int source_subseq_idx = 0; source_subseq_idx < env.subseqs(); ++source_subseq_idx)
@@ -935,6 +1225,7 @@ void ECFG_inside_matrix::fill()
 	fill_sum_state (source_subseq_idx, *s);
       show_progress ("Inside", source_subseq_idx, false);
     }
+
 
   // do start transitions
   const int final_subseq_idx = env.subseqs() - 1;
@@ -958,61 +1249,59 @@ Loge ECFG_inside_matrix::state_inside_ll (int state, const Subseq_coords& subseq
   const int idx = env.find_subseq_idx (subseq.start, subseq.len);
   if (idx < 0)
     return -InfinityLoge;
-  return cell(idx,state);
+  if (state_inside_ll_remembered)
+    {
+      const State_inside_ll_map::const_iterator i = remembered_state_inside_ll.find (make_pair (idx, state));
+      if (i == remembered_state_inside_ll.end())
+	THROWEXPR ("Inside log-likelihood of state #" << state << " at subsequence #" << idx
+		   << " (" << subseq.start << '+' << subseq.len << ") was not remembered during the fill");
+      return i->second;
+    }
+  return cell_at (idx, state);
+}
+
+void ECFG_inside_matrix::remember_state_inside_ll (int state, int subseq_idx)
+{
+  remembered_state_inside_ll[make_pair (subseq_idx, state)] = cell_at (subseq_idx, state);
 }
 
 // The number of rows a streaming fill needs: a permanent one for each
 // subsequence longer than max_subseq_len, and a ring buffer of lookahead()+1
 // end positions, each with room for every subsequence of the band that can end
 // there. Returns -1 (one row per subsequence) if the fill will not be streamed.
-static int ecfg_outside_window_rows (const ECFG_scores& ecfg, const ECFG_envelope& env, bool stream)
+// How many end positions the streaming Outside window rotates between: 0 if the
+// matrix is to be held whole, which is also the answer when the window would be
+// no smaller than the envelope (no --length, say), so that there is nothing to
+// be gained by windowing it.
+static int ecfg_outside_window_groups (const ECFG_scores& ecfg, const ECFG_envelope& env, bool stream)
 {
   if (!stream || !env.banded())
-    return -1;
+    return 0;
   int emit = 0;
   for (int s = 0; s < ecfg.states(); ++s)
     emit = max (emit, ecfg.state_info[s].emit_size());
-  const int ahead = min (env.seqlen, max (env.max_subseq_len, emit));
+  const int groups = min (env.seqlen, max (env.max_subseq_len, emit)) + 1;
   const long long rows = (long long) env.long_subseqs()
-    + (long long) (ahead + 1) * (long long) env.max_band_subseqs_per_end();
-  // without a band (no --length) the window is the whole envelope, so there is
-  // nothing to be gained and the matrix is held whole
-  return rows < (long long) env.subseqs() ? (int) rows : -1;
+    + (long long) groups * (long long) env.max_band_subseqs_per_end();
+  return rows < (long long) env.subseqs() ? groups : 0;
 }
 
 ECFG_outside_matrix::ECFG_outside_matrix (ECFG_inside_matrix& inside, ECFG_counts* counts, bool stream)
   : ECFG_matrix (inside.ecfg, inside.stock, inside.env,
-		 ecfg_outside_window_rows (inside.ecfg, inside.env, stream)),
+		 ecfg_outside_window_groups (inside.ecfg, inside.env, stream)),
     inside (inside),
     counts (counts),
     want_substitution_counts (true),
-    stream (ecfg_outside_window_rows (inside.ecfg, inside.env, stream) >= 0),
-    consumer (0),
-    window_groups (0),
-    window_group_rows (0),
-    window_long_rows (0)
+    stream (windowed()),
+    consumer (0)
 {
   if (counts)
     lineage_stats = inside.get_lineage_stats(*counts);
 
-  if (this->stream)
-    {
-      window_groups = lookahead() + 1;
-      window_group_rows = env.max_band_subseqs_per_end();
-      window_long_rows = env.long_subseqs();
-      // the prefixes and the suffixes keep a row each; the rest start with none
-      subseq_row = vector<int> (env.subseqs(), -1);
-      int long_row = 0;
-      for (int i = 0; i < env.subseqs(); ++i)
-	if (env.is_long (i))
-	  subseq_row[i] = long_row++;
-      if (long_row != window_long_rows)
-	THROWEXPR ("Counted " << long_row << " long subsequences, expected " << window_long_rows);
-      if (CTAGGING(3,ALLOC))
-	CL << "Streaming Outside: " << window_long_rows << " rows for the prefixes and suffixes, "
-	   << window_groups << " end positions of " << window_group_rows << " rows for the band, out of "
-	   << env.subseqs() << " subsequences\n";
-    }
+  if (stream && CTAGGING(3,ALLOC))
+    CL << "Streaming Outside: " << win_long_rows << " rows for the prefixes and suffixes, "
+       << win_groups << " end positions of " << win_group_rows << " rows for the band, out of "
+       << env.subseqs() << " subsequences\n";
 }
 
 vector<vector<Update_statistics*> > ECFG_EM_matrix::get_lineage_stats (ECFG_counts& counts)
@@ -1068,7 +1357,7 @@ void ECFG_outside_matrix::fill_cell (int dest_subseq_idx, int d, Loge inside_fin
 	return;
 
       // get inside score
-      const Loge inside_minus_final_ll = NatsPMul (inside.cell (source_subseq_idx, d), -inside_final_ll);
+      const Loge inside_minus_final_ll = NatsPMul (inside.cell_at (source_subseq_idx, d), -inside_final_ll);
 
       // do start transitions
       if (source_subseq_idx == env.subseqs() - 1)
@@ -1110,7 +1399,7 @@ void ECFG_outside_matrix::fill_cell (int dest_subseq_idx, int d, Loge inside_fin
 	    }
 	  for_const_contents (vector<Subseq::Bifurc_out_l>, bif_outl, b)
 	    for_const_contents (vector<int>, left_bifurc[d], s)
-	    NatsPSumAcc (ll, NatsPMul (cell_at (b->out, *s), inside.cell (b->l, ecfg.state_info[*s].ldest)));
+	    NatsPSumAcc (ll, NatsPMul (cell_at (b->out, *s), inside.cell_at (b->l, ecfg.state_info[*s].ldest)));
 	}
 
       // loop over incoming bifurcations to right
@@ -1123,7 +1412,7 @@ void ECFG_outside_matrix::fill_cell (int dest_subseq_idx, int d, Loge inside_fin
 	    }
 	  for_const_contents (vector<Subseq::Bifurc_out_r>, bif_outr, b)
 	    for_const_contents (vector<int>, right_bifurc[d], s)
-	    NatsPSumAcc (ll, NatsPMul (cell_at (b->out, *s), inside.cell (b->r, ecfg.state_info[*s].rdest)));
+	    NatsPSumAcc (ll, NatsPMul (cell_at (b->out, *s), inside.cell_at (b->r, ecfg.state_info[*s].rdest)));
 	}
 
       // add emit score, *after* calculating post_prob
@@ -1218,10 +1507,14 @@ void ECFG_outside_matrix::fill_streaming()
   const int ahead = lookahead();
   int subseqs_done = 0;
   vector<int> group;
+  window_set (env.seqlen, env.seqlen);
   for (int end = env.seqlen; end >= 0; --end)
     {
       env.get_subseqs_ending_at (end, group);
-      window_alloc (end, group);
+      window_set (end, min (env.seqlen, end + ahead));
+      // a checkpointed Inside matrix has to recompute the end positions below
+      // this one before they can be read
+      inside.ensure_ends (max (0, end - inside.reach), min (env.seqlen, end + inside.reach));
       for_const_contents (vector<int>, group, ss)
 	for_const_contents (vector<int>, outside_fill_states, d)
 	  fill_cell (*ss, *d, inside_final_ll, bif_outl, bif_outr, bif_outl_subseq_idx, bif_outr_subseq_idx);
@@ -1234,47 +1527,27 @@ void ECFG_outside_matrix::fill_streaming()
 	show_progress ("Outside", *ss, true, ++subseqs_done);
       if (consumer)
 	consumer->end_position_complete (end);
-      window_free (end + ahead);
     }
   if (consumer)
     consumer->fill_complete();
 }
 
-// Give each of the subsequences ending at `end` a row of the ring buffer. The
-// subsequences longer than max_subseq_len -- the prefixes and the suffixes --
-// have permanent rows, given to them by the constructor, because a subsequence
-// that contains one of them is itself one of them, so they are read throughout
-// the fill.
-void ECFG_outside_matrix::window_alloc (int end, const vector<int>& group)
+// the checkpointed Inside fill is only any use with a streaming Outside fill,
+// which is what walks it back; and it is only correct without counts, because
+// the Outside fill accumulates those as it reads the Inside matrix down
+static int ecfg_inside_plan (const ECFG_scores& ecfg, const ECFG_envelope& env, bool want, int which)
 {
-  const int slot = end % window_groups;
-  const int first_row = window_long_rows + slot * window_group_rows;
-  int row = first_row;
-  for_const_contents (vector<int>, group, ss)
-    if (!env.is_long (*ss))
-      {
-	if (row >= first_row + window_group_rows)
-	  THROWEXPR ("Outside window overflowed at end " << end);
-	subseq_row[*ss] = row;
-	for (int s = 0; s < ecfg.states(); ++s)
-	  cell (row, s) = -InfinityLoge;
-	++row;
-      }
+  int plan[4] = { 0, 0, 0, 0 };
+  ECFG_inside_matrix::checkpoint_plan (ecfg, env, want, plan[0], plan[1], plan[2], plan[3]);
+  return plan[which];
 }
 
-void ECFG_outside_matrix::window_free (int end)
-{
-  if (end > env.seqlen)
-    return;
-  vector<int> group;
-  env.get_subseqs_ending_at (end, group);
-  for_const_contents (vector<int>, group, ss)
-    if (!env.is_long (*ss))
-      subseq_row[*ss] = -1;
-}
-
-ECFG_inside_outside_matrix::ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts, bool use_fast_prune, bool stream)
-  : inside (ecfg, stock, asp, env, use_fast_prune),
+ECFG_inside_outside_matrix::ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts, bool use_fast_prune, bool stream, bool checkpoint_inside)
+  : inside (ecfg, stock, asp, env, use_fast_prune,
+	    ecfg_inside_plan (ecfg, env, checkpoint_inside && stream && !counts, 0),
+	    ecfg_inside_plan (ecfg, env, checkpoint_inside && stream && !counts, 1),
+	    ecfg_inside_plan (ecfg, env, checkpoint_inside && stream && !counts, 2),
+	    ecfg_inside_plan (ecfg, env, checkpoint_inside && stream && !counts, 3)),
     outside (inside, counts, stream),
     post_state_ll_remembered (false)
 { }
@@ -1298,7 +1571,7 @@ Loge ECFG_inside_outside_matrix::post_transition_ll (int src_state, int dest_sta
 	{
 	  coords_ok = true;
 	  // get inside-outside log-likelihood
-	  inout_loglike = inside.cell (subseq_idx, dest_state);
+	  inout_loglike = inside.cell_at (subseq_idx, dest_state);
 	}
     }
   else
@@ -1314,7 +1587,7 @@ Loge ECFG_inside_outside_matrix::post_transition_ll (int src_state, int dest_sta
 	  // get inside-outside log-likelihood
 	  inout_loglike = outside.cell_at (subseq_idx, src_state);
 	  if (dest_state != End)
-	    NatsPMulAcc (inout_loglike, inside.cell (subseq_idx, dest_state));
+	    NatsPMulAcc (inout_loglike, inside.cell_at (subseq_idx, dest_state));
 	}
     }
 
@@ -1363,7 +1636,7 @@ Loge ECFG_inside_outside_matrix::compute_post_state_ll (int dest_state, int subs
 	      CLOGERR<<"s="<<*s<<" dest="<<dest_state<<" subseq_idx="<<subseq_idx<<" post_trans="<<tp<<"\n";
 
 	      Score out_sc = Nats2Score(outside.cell_at (subseq_idx, *s));
-	      Score in_sc = Nats2Score(inside.cell (subseq_idx, dest_state));
+	      Score in_sc = Nats2Score(inside.cell_at (subseq_idx, dest_state));
 	      Score trans_sc = Nats2Score(inside.trans_ll (*s, dest_state));
 	      Score final_sc = Nats2Score(inside.final_loglike);
 	      CLOGERR<<"out="<<out_sc<<" in="<<in_sc<<" trans="<<trans_sc<<" final="<<final_sc<<"\n";
@@ -1384,7 +1657,7 @@ Loge ECFG_inside_outside_matrix::compute_post_state_ll (int dest_state, int subs
       inside.env.get_bif_outl (subseq, bif_outl);
       for_const_contents (vector<Subseq::Bifurc_out_l>, bif_outl, b)
 	for_const_contents (vector<int>, inside.left_bifurc[dest_state], s)
-	NatsPSumAcc (bif_ll, NatsPMul (outside.cell_at (b->out, *s), inside.cell (b->l, inside.ecfg.state_info[*s].ldest)));
+	NatsPSumAcc (bif_ll, NatsPMul (outside.cell_at (b->out, *s), inside.cell_at (b->l, inside.ecfg.state_info[*s].ldest)));
     }
 
   if (!inside.right_bifurc[dest_state].empty())
@@ -1393,10 +1666,10 @@ Loge ECFG_inside_outside_matrix::compute_post_state_ll (int dest_state, int subs
       inside.env.get_bif_outr (subseq, bif_outr);
       for_const_contents (vector<Subseq::Bifurc_out_r>, bif_outr, b)
 	for_const_contents (vector<int>, inside.right_bifurc[dest_state], s)
-	NatsPSumAcc (bif_ll, NatsPMul (outside.cell_at (b->out, *s), inside.cell (b->r, inside.ecfg.state_info[*s].rdest)));
+	NatsPSumAcc (bif_ll, NatsPMul (outside.cell_at (b->out, *s), inside.cell_at (b->r, inside.ecfg.state_info[*s].rdest)));
     }
 
-  NatsPSumAcc (state_ll, NatsPMul3 (bif_ll, inside.cell (subseq_idx, dest_state), -inside.final_loglike));
+  NatsPSumAcc (state_ll, NatsPMul3 (bif_ll, inside.cell_at (subseq_idx, dest_state), -inside.final_loglike));
 
   // return
   return state_ll;
@@ -1463,14 +1736,15 @@ void ECFG_inside_outside_matrix::annotate_all_post_state_ll (GFF_list& gff_list,
 void ECFG_inside_outside_matrix::annotate_post_prob (GFF_list& gff_list, const sstring& seqname, int state, const Subseq_coords& subseq, const map<sstring,sstring>* extra_annotations) const
 {
   const int subseq_idx = inside.env.find_subseq_idx (subseq.start, subseq.len);
-  push_post_prob_gff (gff_list, seqname, state, subseq, post_state_ll (state, subseq_idx), extra_annotations);
+  push_post_prob_gff (gff_list, seqname, state, subseq, post_state_ll (state, subseq_idx),
+		      inside.state_inside_ll (state, subseq), extra_annotations);
 }
 
-void ECFG_inside_outside_matrix::push_post_prob_gff (GFF_list& gff_list, const sstring& seqname, int state, const Subseq_coords& subseq, Loge inout_ll, const map<sstring,sstring>* extra_annotations) const
+void ECFG_inside_outside_matrix::push_post_prob_gff (GFF_list& gff_list, const sstring& seqname, int state, const Subseq_coords& subseq, Loge inout_ll, Loge inside_ll, const map<sstring,sstring>* extra_annotations) const
 {
   const int subseq_idx = inside.env.find_subseq_idx (subseq.start, subseq.len);
   const Log2 inout_lg = Nats2Bits (inout_ll);
-  const Log2 inside_lg = Nats2Bits (inside.cell (subseq_idx, state));
+  const Log2 inside_lg = Nats2Bits (inside_ll);
 
   GFF gff;
   gff.seqname = seqname.size() ? seqname : inside.stock.get_name();
@@ -1598,7 +1872,10 @@ void ECFG_traced_posteriors::subseq_complete (int subseq_idx)
   const map<int,vector<int> >::const_iterator i = traced_states.find (subseq_idx);
   if (i != traced_states.end())
     for_const_contents (vector<int>, i->second, s)
-      inout.remember_post_state_ll (*s, subseq_idx);
+      {
+	inout.remember_post_state_ll (*s, subseq_idx);
+	inout.inside.remember_state_inside_ll (*s, subseq_idx);
+      }
 }
 
 ECFG_wiggle_accumulator::ECFG_wiggle_accumulator (const ECFG_scores& ecfg, const ECFG_envelope& env,
@@ -1728,6 +2005,7 @@ void ECFG_postprob_annotator::subseq_complete (int subseq_idx)
 	  r.state = *s;
 	  r.in_parse = annot_found;
 	  r.ll = ll;
+	  r.inside_ll = inout.inside.state_inside_ll (*s, subseq);
 	  pending.push_back (r);
 	}
       ++state_order;
@@ -1743,7 +2021,7 @@ void ECFG_postprob_annotator::flush (GFF_list& gff_list)
       if (r->in_parse)
 	extra[annot_tag] = sstring ("1");
       inout.push_post_prob_gff (gff_list, seqname, r->state, inout.inside.env.subseq[r->subseq_idx],
-				r->ll, r->in_parse ? &extra : (const map<sstring,sstring>*) 0);
+				r->ll, r->inside_ll, r->in_parse ? &extra : (const map<sstring,sstring>*) 0);
     }
   vector<Keyed_record>().swap (pending);
 }

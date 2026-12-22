@@ -182,6 +182,9 @@ void ECFG_main::init_opts (const char* desc)
 
   opts.add ("so -stream-outside", stream_outside = true, "fill the Outside matrix one alignment column at a time, holding only the subsequences the rest of the fill still needs, and work out the posterior annotations as each column is finished", true,
 	    "wo -whole-outside", "hold the whole Outside matrix, as earlier versions did (the results are the same either way)");
+
+  opts.add ("ci -checkpoint-inside", checkpoint_inside = true, "hold only a window of the Inside matrix and a checkpoint every so many alignment columns, and refill each column a second time as the Outside fill passes back over it; needs --stream-outside", true,
+	    "wi -whole-inside", "hold the whole Inside matrix, as earlier versions did (the results are the same either way)");
 #if defined(BEAGLE_INCLUDED) && BEAGLE_INCLUDED
   opts.add ("bgl -beagle", use_beagle = false, "use Beagle GPU library to do pruning");
 #else /* BEAGLE_INCLUDED */
@@ -728,7 +731,12 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 	      if (want_outside && !zero_likelihood)
 		{
 		  const bool stream = stream_outside && env.banded();
-		  inout_mx = new ECFG_inside_outside_matrix (ecfg, *stock, asp, env, (ECFG_counts*) 0, want_fast_prune, stream);
+		  // the ancestral reconstruction and the hidden class labels need
+		  // the Inside matrix's own Felsenstein pruning after the fill,
+		  // which is cheap to redo, but they walk the CYK parse in its own
+		  // order, so the matrix has to be there in full
+		  const bool checkpoint = checkpoint_inside && stream;
+		  inout_mx = new ECFG_inside_outside_matrix (ecfg, *stock, asp, env, (ECFG_counts*) 0, want_fast_prune, stream, checkpoint);
 		  inout_mx->inside.use_precomputed (cyk_emit_loglike);  // re-use emit log-likelihoods calculated by CYK
 		  cyk_emit_loglike_initialized = false;  // safeguard against trying to use_precomputed twice
 		  inout_mx->outside.want_substitution_counts = want_fill_down;  // only call fill_down if necessary
@@ -756,10 +764,12 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 		  inout_mx->fill();
 		  inout_mx->outside.consumer = 0;
 
-		  // from here on, posterior probabilities come from what the
-		  // consumers remembered
+		  // from here on, posterior probabilities and Inside
+		  // log-likelihoods come from what the consumers remembered
 		  if (stream)
 		    inout_mx->post_state_ll_remembered = true;
+		  if (inout_mx->inside.block > 0)
+		    inout_mx->inside.state_inside_ll_remembered = true;
 
 		  zero_likelihood = zero_likelihood || (inout_mx->inside.final_loglike <= -InfinityLoge);
 

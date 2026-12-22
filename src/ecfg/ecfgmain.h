@@ -61,6 +61,7 @@ struct ECFG_main
   bool use_beagle;
   bool use_fast_prune;
   bool stream_outside;
+  bool checkpoint_inside;
 
   sstring simulate_tree_filename;  // if nonempty, simulate alignments along this tree instead of reading alignments
   int simulate_count;

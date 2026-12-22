@@ -68,6 +68,26 @@ struct ECFG_envelope
     return extra <= 0 ? 0 : 2 * extra - 1;  // two per length, but only one of length seqlen
   }
 
+  // Where a subsequence sits in its group. The ones of the band start at
+  // band_start(end) and run up to the end position itself, so the one starting
+  // at `start` is the (start - band_start(end))'th of at most
+  // max_band_subseqs_per_end(). The ones that are longer than max_subseq_len
+  // are numbered by long_row() instead, the prefixes first -- (0,seqlen) among
+  // them -- and then the suffixes. A matrix that holds only a window of the
+  // subsequences works out a cell's row from these: see ECFG_matrix::row_of.
+  inline int band_start (int end) const { return max (0, end - max_subseq_len); }
+  inline int band_index (int subseq_idx) const
+  {
+    const Subseq_coords& ss = subseq[subseq_idx];
+    return ss.start - band_start (ss.start + ss.len);
+  }
+  inline int long_row (int subseq_idx) const
+  {
+    const Subseq_coords& ss = subseq[subseq_idx];
+    const int prefixes = seqlen - min (max_subseq_len, seqlen);  // (0,len) for len > max_subseq_len
+    return (ss.start == 0 ? 0 : prefixes) + ss.len - min (max_subseq_len, seqlen) - 1;
+  }
+
   // method to get index of a subseq; returns -1 if outside envelope
   inline int find_subseq_idx (int start, int len) const
   {
