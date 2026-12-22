@@ -212,7 +212,7 @@ waiting time.
 |---|---|---|---|
 | Chain rates and π, `irrev` policy | *Q<sub>ij</sub>* = *U<sub>ij</sub>*/*W<sub>i</sub>*, π ∝ *V* | equation (2) | **correct** |
 | Chain rates and π, `rev` policy | *Q<sub>ij</sub>* = (*U<sub>ij</sub>*+*U<sub>ji</sub>*)/(2*W<sub>i</sub>*), π = *W*/*W*<sub>•</sub> | equations (4)–(6) | **correct under a condition**: it is the exact maximizer of (1) with the root term deleted, hence of (1) itself only when *V*/*V*<sub>•</sub> = *W*/*W*<sub>•</sub>. Otherwise it can *lower* the objective (measured: −3.53 nats at an exact-EM fixed point) |
-| Chain rates and π, `rind` policy | ρ = (*U*<sub>•</sub>+*V*<sub>•</sub>)/*W*<sub>•</sub>, π ∝ *V'* | ρ = *U*<sub>•</sub>/Σ<sub>i</sub>*W<sub>i</sub>*(1−π<sub>i</sub>), π from (5) | **wrong**: lowers the objective by 191 nats at the truth; converges to a rate 31% too high |
+| Chain rates and π, `rind` policy | ρ = (*U*<sub>•</sub>+*V*<sub>•</sub>)/*W*<sub>•</sub>, π ∝ *V'* | ρ = *U*<sub>•</sub>/Σ<sub>i</sub>*W<sub>i</sub>*(1−π<sub>i</sub>), π from (5) | **was wrong**: lowered the objective by 191 nats at the truth; converged to a rate 31% too high. **Fixed** |
 | Parametric rate parameter (one-member group) | count / waiting time | exact conditional maximizer given the other groups | **correct**, as a conditional maximization — see the row below |
 | Parametric probability group (several members) | proportional to counts | equations (5)–(7) | **correct under a condition**: exact if and only if the grammar supplies self-substitutions whose π-derivatives are *h<sub>i</sub>* − *S<sub>ia</sub>*. Without them it is the naive π ∝ *V'*, biased toward uniform (measured: 16% high on the rarest base) |
 | Several parameter groups at once | every group updated from the same counts, each from the other groups' **old** values | coordinate ascent, or a joint solve | **wrong in general**: a Jacobi iteration. For *k* trained rates that multiply the same rates, the correct factor is applied *k* times (measured exactly, *k* = 1…4) |
@@ -492,8 +492,48 @@ the exchangeabilities.) `rind` comes out 31% high on ρ, 35% high on the mean
 rate, 20% high on π<sub>A</sub> and 9% low on π<sub>T</sub>; `rev` on the same
 data gives a mean rate 2% high and frequencies good to a few percent.
 Anyone using `update-policy rind` to estimate a rate is getting a number
-about a third too large. `rind` is used by `grammars/autodiscgamma.eg` and
-`grammars/site_specific*.eg` among the shipped grammars.
+about a third too large.
+
+One correction to the above, found while fixing it: no shipped grammar uses
+`update-policy rind` at all. `grammars/autodiscgamma.eg` and
+`grammars/site_specific*.eg` are `parametric` grammars that write the *F81
+shape* out by hand, as `(rate RATE * (&. p DEST))`, which makes them instances
+of [section 6](#6-probability-groups-need-the-grammars-help) rather than of
+this one. `RIND_EM_matrix` is reached only by writing `(update-policy rind)`
+in a grammar by hand. That lowers the severity of this finding — nothing
+shipped was producing the 31% error — but not its correctness.
+
+**Fixed.** `RIND_EM_matrix::quick_M` now alternates the two conditional
+maximizations above in a helper, `rind_block_M`, until π stops moving (at most
+200 rounds, tolerance 10<sup>−12</sup>; in practice a handful). On the same
+measurements:
+
+```
+rind policy: one M-step on 4000 columns, starting at the generating values
+  before the M-step                    l2 =    -16748.4970
+  after xrate's M-step                 l2 =    -16746.1793  (+2.3176)
+  after the exact M-step               l2 =    -16746.1793  (+2.3177)
+  exact  rho = 1.010709  pi = 0.10323 0.20571 0.29413 0.39693
+  xrate  rho = 1.010708  pi = 0.10323 0.20571 0.29413 0.39693
+```
+
+— the M-step that lowered the objective by 190.9 nats now raises it by 2.32,
+which is the exact maximizer to the last digit the trained grammar prints. From
+the Jukes–Cantor start it gains 889.40 against the exact 889.41. Trained to
+convergence on the same 4000 columns:
+
+```
+  rind  pi = 0.10333 0.20584 0.29397 0.39686   mean substitution rate = 0.71168
+  truth pi = 0.10000 0.20000 0.30000 0.40000   mean substitution rate = 0.70000
+  rind's rho = 1.01229 (true 1.0): +1.2%
+```
+
+The 31% bias in ρ is now 1.2%, and the mean substitution rate 1.7% high
+instead of 35%, both within what 4000 columns support. The inter-class block
+is updated by the same helper, for consistency, but it is unreachable: xrate
+folds hidden classes into the alphabet, so `ECFG_matrix_set::add_matrix`
+always builds a `RIND_EM_matrix` with *C* = 1 and the `inter` branch never
+runs.
 
 ### 5. Rate parameters are exact conditional maximizers
 
@@ -1011,7 +1051,9 @@ In order of how much they matter.
    Σ<sub>i</sub>*W<sub>i</sub>*(1 − π<sub>i</sub>) and
    π<sub>b</sub> = *V'<sub>b</sub>*/(*V*<sub>•</sub> + ρ
    Σ<sub>a≠b</sub>*W<sub>a</sub>*), alternated. About 30 lines. It changes
-   the output of every `rind` grammar, and should.
+   the output of every `rind` grammar, and should. **Done**; as it turns out
+   there is no shipped `rind` grammar to change, so no expected test output
+   moved.
 
 2. **Update parameter groups in sequence, not simultaneously** (section 7).
    In `ECFG_counts::update_ecfg_params`, loop over `mutable_pgroups` calling
