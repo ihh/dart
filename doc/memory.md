@@ -245,6 +245,37 @@ WebAssembly heap and about 50 MB of Node itself. WebAssembly never returns
 heap to the system, so the high-water effect noted above is permanent there,
 which is an argument for keeping the peak low rather than the average.
 
+### Longer than that
+
+Thirty thousand columns, all three on (the whole-matrix path was not run:
+extrapolating the table above puts it at 3.4 GB, which this machine would
+have to swap for):
+
+| columns | run | native | WebAssembly |
+|---|---|---|---|
+| 30 000 | `annot` | 813.2 / 241.5 | 848.8 / 318.0 |
+| 30 000 | `-c` | 1303.8 / 249.0 | — |
+
+The growth is slightly *sub*-linear — 0.027 MB a column between two and ten
+thousand, 0.022 between ten and thirty — because the window and the
+checkpoints together go as the square root of the length, so their share of
+the per-column cost falls as the alignment grows. That is the shape
+checkpointing is supposed to have.
+
+### What fits in a browser
+
+Taking 2 GB as a tab's budget, and reading the slope off the last two points:
+
+| | before | after |
+|---|---|---|
+| annotation (`annot`) | ~17 000 columns | ~80 000 columns |
+| with `-c` | ~16 000 columns | ~50 000 columns |
+
+Past about thirty thousand columns the limit stops being memory and starts
+being patience: thirty thousand columns of XDecoder is four minutes native and
+five and a half under WebAssembly on four cores, and the time is linear in the
+length with nothing here to improve it.
+
 The emission table is 8.3 KB a column and is not touched by any of this, so it
 sets the floor: at ten thousand columns it is 89 MB of the remaining peak.
 
