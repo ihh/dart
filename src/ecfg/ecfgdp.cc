@@ -1116,6 +1116,15 @@ void ECFG_EM_matrix::checkpoint_load (int b, int end)
 // their rows, so they are filled once and once only.
 void ECFG_EM_matrix::fill_ends (int lo, int hi)
 {
+  // The forward fill has already been over these cells once, and the emission
+  // table is indexed by subsequence, not by window row, so every emission
+  // log-likelihood they need is still in it. Emit_loglike_matrix only remembers
+  // which of its by-subsequence entries it filled last, though, so without this
+  // it would prune all over again -- which on a grammar with pair emissions is
+  // most of the run time.
+  const bool saved_fill_up_flag = fill_up_flag;
+  fill_up_flag = false;
+
   vector<int> group;
   for (int end = lo; end <= hi; ++end)
     {
@@ -1130,6 +1139,8 @@ void ECFG_EM_matrix::fill_ends (int lo, int hi)
 	    fill_subseq_states (group[i]);
 	  }
     }
+
+  fill_up_flag = saved_fill_up_flag;
 }
 
 // The suffixes, longest last. Each of them reads the band around its own start,
@@ -2229,8 +2240,23 @@ ECFG_cell_score_map ECFG_CYK_matrix::traceback()
 	    if (next_state == UndefinedState)
 	      THROWEXPR ("ECFG traceback failed: couldn't find dest state at subseq #" << subseq_idx << ", state #" << traceback_state);
 
-	    traceback_state = next_state;
-	    subseq_idx = dest_subseq_idx;
+	    if (block > 0)
+	      {
+		// Every successor goes through the queue, this one included, so
+		// that the end positions come out in descending order and the
+		// window only ever walks down. Following this one in place would
+		// take the window below an end position still in the queue, and
+		// every such cell would then have to be refilled from its
+		// checkpoint a second time.
+		if (next_state != End)
+		  pending.push (make_pair (env.subseq[dest_subseq_idx].end(), make_pair (dest_subseq_idx, next_state)));
+		traceback_state = End;
+	      }
+	    else
+	      {
+		traceback_state = next_state;
+		subseq_idx = dest_subseq_idx;
+	      }
 	  }
 	else
 	  THROWEXPR ("ECFG traceback failed: couldn't find dest subseq at subseq #" << subseq_idx << ", state #" << traceback_state);
