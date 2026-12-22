@@ -10,6 +10,11 @@ export interface AnalysisEntry {
 
 export const ANALYSES: AnalysisEntry[] = [
   {
+    id: 'conservation',
+    name: 'Conserved and accelerated regions',
+    load: () => import('./conservation').then((m) => m.default),
+  },
+  {
     id: 'rna-structure',
     name: 'RNA secondary structure (Pfold)',
     load: () => import('./rnaStructure').then((m) => m.default),

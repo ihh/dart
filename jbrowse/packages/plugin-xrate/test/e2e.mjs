@@ -332,9 +332,54 @@ async function test() {
     check('saved results give the same tracks', again.arcs === windowed.arcs && again.pairsTrack !== windowed.pairsTrack, JSON.stringify(again))
     check('no errors in the windowed analysis tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
     if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-analysis-windowed.png') })
+
+    // The phylo-HMM analyses, on the little mammal alignment at chrT:1001.
+    // Each opens from the Add menu, runs its stages, and puts its tracks in
+    // the genome view.
+    const goTo = async (loc) => {
+      const box = page.locator('input[placeholder="Search for location"]').first()
+      await box.fill(loc)
+      await box.press('Enter')
+      await page.waitForTimeout(6000)
+    }
+    const runAnalysis = async (menuItem, alignmentFile, fields = {}) => {
+      await page.getByRole('button', { name: 'Add', exact: true }).click()
+      await page.getByText('xrate analyses').click()
+      await page.getByText(menuItem).click()
+      const box = page.locator('textarea[placeholder^="# STOCKHOLM 1.0 \u2026 (with"]').last()
+      await box.waitFor({ timeout: 30000 })
+      await box.fill(read(alignmentFile))
+      for (const [label, value] of Object.entries(fields)) await page.getByLabel(label).last().fill(value)
+      await page.getByRole('button', { name: 'Run', exact: true }).last().click()
+      await page.getByText('Reproduce with the xrate program').last().waitFor({ timeout: 180000 })
+    }
+    const summaryValue = async (label) =>
+      (await page.locator('tr', { hasText: label }).last().textContent({ timeout: 30000 }).catch((e) => String(e))) ?? ''
+    const displayShown = async (analysisId, trackId, display) =>
+      (await page
+        .locator(`[data-testid^="display-xrate-${analysisId}-"][data-testid$="-${trackId}-${display}"]`)
+        .count()) > 0
+
+    // the mammal alignment's rows are not named NAME/start-end, so the view
+    // needs to be told where it is in the genome, as for the XrateView above
+    await runAnalysis('Conserved and accelerated regions', 'tests/data/tree.stk', {
+      'Reference sequence': 'chrT',
+      'Start (1-based)': '1001',
+    })
+    check('the conservation analysis trains a neutral model and reports it', /HKY85/.test(await summaryValue('Neutral model')),
+          await summaryValue('Neutral model'))
+    check('the conservation analysis says its single window is exact', /exact/.test(await summaryValue('Windows')),
+          await summaryValue('Windows'))
+    await goTo('chrT:981-1066')
+    for (const [trackId, display] of [['rate', 'LinearBasicDisplay'], ['conserved', 'LinearWiggleDisplay'], ['mean-rate', 'LinearWiggleDisplay']]) {
+      check(`the conservation analysis shows its "${trackId}" track (${display})`, await displayShown('conservation', trackId, display))
+    }
+    check('no errors in the conservation tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-conservation.png'), fullPage: true })
+
     check('no uncaught errors in the page', errors.length === 0, errors.join(' | '))
   } catch (err) {
-    check('end-to-end test ran', false, err.message.split('\n')[0])
+    check('end-to-end test ran', false, err.message.split('\n').slice(0, 12).join(' / '))
   } finally {
     await browser.close()
     server.close()

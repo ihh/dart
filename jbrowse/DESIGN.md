@@ -67,6 +67,9 @@ checks in [Validation](#validation).
   to a linear genome view, mapping alignment columns to genome coordinates
   through a reference row. It targets JBrowse 4.3 and is tested end to end in
   JBrowse Web.
+- **Analyses**: RNA structure (Pfold), XDecoder, and conserved and
+  accelerated regions, each with a test that recovers a known answer from an
+  alignment simulated from its own grammar.
 - **Grammars** for the analyses below, in `grammars/analyses/` (templates
   whose `&define`s an analysis fills in), validated by simulating
   alignments from them and scoring what they recover
@@ -584,6 +587,16 @@ the neutral rate?*
   `Accelerated` tracks separate the classes with an AUC of 0.997 and 0.999
   ([doc/grammars.md](../doc/grammars.md#analysis-grammars) has the
   validation).
+- **Implemented** as `analyses/conservation.ts`. The neutral model is trained
+  on the whole alignment in one job (`analyses/neutralModel.ts`), then the
+  phylo-HMM, then the alignment is annotated with the *trained* grammar,
+  which is both what sizes the windows (see [Windows](#windows)) and what
+  makes every window use the same model. Annotating with the grammar `-t`
+  wrote gives byte-for-byte the same rows and wiggles as training and
+  annotating in one run. Its test simulates 1,000 columns of 12 sequences
+  from the grammar with `stay` = 0.97 and recovers the class of 95% of
+  columns, the conserved/neutral/accelerated group of 98%, an AUC of 1.00 for
+  both tracks, and `stay` = 0.979.
 
 ### Lineage-specific acceleration
 
