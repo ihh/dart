@@ -6,6 +6,7 @@
 import xdecoder from '@grammars/XDecoder.eg?raw'
 
 import { referencePositions, reverseComplement } from '../core/alignment'
+import { bandOverlapSpans } from '../core/mixing'
 import { basePairsTrack, segmentsTrack, structuresTrack, valuesTrack } from '../core/results'
 import { type WindowedStructure, windowedStructure } from './windowedStructure'
 
@@ -31,12 +32,19 @@ const analysis: Analysis = {
       help: "xrate's -l: base pairs further apart than this are not considered; time and memory grow in proportion to it" },
     { key: 'window', label: 'Window (columns)', kind: 'integer', default: 800, min: 100, max: 5000,
       help: 'Each window needs roughly 0.25 MB of memory per column at a span of 120' },
+    { key: 'tolerance', label: 'Window tolerance', kind: 'choice', default: 'measured', choices: [
+      { value: 'measured', label: 'As measured for this grammar \u2014 overlap one longest base pair' },
+      { value: '0.1', label: '0.1 \u2014 overlap twice the longest base pair' },
+      { value: '0.01', label: '0.01 \u2014 overlap four times the longest base pair' },
+    ], help: "How close a windowed run's base-pair probabilities should be to a run on the whole alignment. XDecoder is the documented exception to the general rule: outside a structure it redraws the reading frame and rate class at every column, so it carries no state from one structure to the next, and an overlap of one span measured exact (doc/Windowing.md). The general rule needs two spans for 0.1 and four for 0.01" },
     { key: 'minProbability', label: 'Smallest base-pair probability shown', kind: 'number', default: 0.05, min: 0.001, max: 1, step: 0.01 },
   ],
   async run(run, input, params) {
     const { alignment, reference } = params.strand === 'reverse' ? reverseComplement(input.alignment, input.reference) : input
     const withTree = await run.withTree(alignment)
     const maxSpan = params.maxSpan as number
+    const measured = params.tolerance === 'measured'
+    const spans = measured ? 1 : bandOverlapSpans(Number(params.tolerance))
     const positions = referencePositions(withTree, reference)
     const toResult = (result: WindowedStructure): AnalysisResult => {
       // the reading frame of each column, relative to the genome: a codon
@@ -92,9 +100,17 @@ const analysis: Analysis = {
       structureRow: 'SS_cons',
       pairStates: (name) => PAIR_STATE.test(name),
       maxSpan,
-      // one span, not two: see overlapSpans in windowedStructure.ts
-      overlapSpans: 1,
-      window: Math.max(params.window as number, maxSpan + 1),
+      tolerance: measured ? 0.1 : Number(params.tolerance),
+      // one span, not two, unless the user asks for the general rule: see
+      // tolerance and overlapSpans in windowedStructure.ts
+      ...(measured
+        ? {
+            overlapSpans: 1,
+            overlapNote:
+              'XDecoder carries no state between structures, so one span of overlap measured exact for this grammar on simulated and viral alignments; that is a property of this grammar, not a bound that holds in general',
+          }
+        : {}),
+      window: Math.max(params.window as number, 2 * spans * maxSpan + 1),
       minProbability: params.minProbability as number,
       label: 'Run XDecoder',
       reference,

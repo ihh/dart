@@ -9,8 +9,9 @@
 #define SCHEME_LOAD_FROM_PATH_PRIMITIVE  "%xrate-load-from-path"
 #define SCHEME_USE_LIBRARY_PRIMITIVE     "%xrate-use-library"
 
-// Logging
-#define SCHEME_LOG_DIRECTIVE             "dart-log"
+// Logging. dart-log is the old name, kept as an alias; see scheme.cc.
+#define SCHEME_LOG_DIRECTIVE             "xrate-log"
+#define SCHEME_LOG_DIRECTIVE_OLD         "dart-log"
 
 // Gamma distribution
 #define SCHEME_DISCRETE_GAMMA_MEDIANS    "discrete-gamma-medians"

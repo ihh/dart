@@ -34,6 +34,7 @@
 # Toolchain and flags
 
 PERL     ?= perl
+PYTHON   ?= python3
 
 # Optimization. The historical default for DART is -O3 -ffast-math.
 # -fno-finite-math-only keeps the IEEE semantics of infinities and NaNs, which
@@ -86,18 +87,37 @@ endif
 BUILD    := build/$(VARIANT)
 BINDIR   := bin
 
-# DARTDIR_DEFAULT is where xrate looks for its data files when the DARTDIR
-# environment variable is unset.
-DARTDIR_DEFAULT ?= $(CURDIR)
+# XRATEDIR_DEFAULT is where xrate looks for its data files when the XRATEDIR
+# environment variable is unset. (DARTDIR is still read, as a deprecated
+# synonym; see src/util/unixenv.h.)
+XRATEDIR_DEFAULT ?= $(CURDIR)
+
+# Put every function and variable in its own section, and have the linker drop
+# the ones nothing reaches. xrate was carved out of the larger DART toolkit, so
+# a good deal of the retained code -- most of src/newmat, and much of the
+# sequence and alignment API that the removed programs used -- has no caller
+# left. On a release build this takes the native binary down by about a third,
+# and it matters more for the WebAssembly build, which a browser has to
+# download. It changes no behaviour: the linker removes only what it can prove
+# unreachable, and keeps anything reached through a vtable.
+SECTION_CFLAGS  := -ffunction-sections -fdata-sections
+# Apple's linker spells it differently from GNU ld, lld and wasm-ld.
+ifeq ($(shell uname -s),Darwin)
+SECTION_LDFLAGS := -Wl,-dead_strip
+else
+SECTION_LDFLAGS := -Wl,--gc-sections
+endif
 
 CHIBI_DIR      := third_party/chibi-scheme
 # Build chibi without dynamic loading, its module system or green threads:
 # xrate needs none of them, and they would tie the binary to files on disk.
 CHIBI_CPPFLAGS := -I$(CHIBI_DIR)/include -DSEXP_USE_DL=0 -DSEXP_USE_MODULES=0 -DSEXP_USE_GREEN_THREADS=0
 CHIBI_CFLAGS   ?= $(CHIBI_OPTFLAGS) -w
+CHIBI_CFLAGS   += $(SECTION_CFLAGS)
 
-CPPFLAGS += -Isrc $(CHIBI_CPPFLAGS) -DDARTDIR_DEFAULT='"$(DARTDIR_DEFAULT)"'
-CXXFLAGS += -std=c++17 $(OPTFLAGS) -Wall
+CPPFLAGS += -Isrc $(CHIBI_CPPFLAGS) -DXRATEDIR_DEFAULT='"$(XRATEDIR_DEFAULT)"'
+CXXFLAGS += -std=c++17 $(OPTFLAGS) -Wall $(SECTION_CFLAGS)
+LDFLAGS  += $(SECTION_LDFLAGS)
 LDLIBS   += -lm
 
 # Optional: link against libhmsbeagle for GPU-accelerated pruning (make BEAGLE=1).
@@ -168,7 +188,7 @@ SCHEME_EMBEDDED_SRC := src/util/scheme_embedded.cc
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries web jbrowse test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated clean
+.PHONY: all wasm wasm-binaries web jbrowse test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated doc doc-test clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -192,6 +212,7 @@ $(WASM_WEB): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
 #   make test TESTS=scheme
 test: $(XRATE) $(UNIT_TEST) check-generated
 	$(UNIT_TEST)
+	$(PERL) tests/tools/test-chaindat.pl
 	$(PERL) tests/run-tests.pl --xrate $(XRATE) $(TESTS)
 
 test-wasm: wasm
@@ -223,6 +244,24 @@ test-web: web
 	$(NODE) tests/web/test-bubbles.mjs
 	$(NODE) tests/web/test-site.mjs $(WEBDIR)
 	$(NODE) tests/web/test-browser.mjs $(WEBDIR)
+
+# The LaTeX documentation. 'make doc' typesets it, which needs a LaTeX
+# toolchain that nothing else in the build does, so it is a prerequisite of
+# nothing. 'make doc-test' checks the source without typesetting it -- it needs
+# only Python -- and is likewise kept out of 'make test', so that a document
+# that loads a package the checker does not know about cannot fail the
+# program's own test suite.
+DOC_TEX := doc/EM-theory.tex
+
+doc: $(DOC_TEX)
+	@command -v pdflatex >/dev/null || { echo "pdflatex not found: install a LaTeX distribution (e.g. 'apt-get install texlive-latex-recommended') to build $(DOC_TEX)" >&2; exit 1; }
+	@mkdir -p build/doc
+	cd build/doc && pdflatex -interaction=nonstopmode -halt-on-error ../../$(DOC_TEX)
+	cd build/doc && pdflatex -interaction=nonstopmode -halt-on-error ../../$(DOC_TEX)
+	@echo "Built build/doc/$(notdir $(DOC_TEX:.tex=.pdf))"
+
+doc-test:
+	$(PYTHON) tests/tools/check-latex.py $(DOC_TEX)
 
 # The GC stress test builds chibi-scheme with tools/chibi-gc-stress.patch
 # (into build/gcstress), then runs the unit tests and the Scheme tests with a

@@ -67,6 +67,11 @@ checks in [Validation](#validation).
   to a linear genome view, mapping alignment columns to genome coordinates
   through a reference row. It targets JBrowse 4.3 and is tested end to end in
   JBrowse Web.
+- **Analyses**: RNA structure (Pfold), XDecoder, conserved and accelerated
+  regions, lineage-specific acceleration, and dN/dS (both the global-ω model
+  and the ω classes), each with a test that recovers a known answer from an
+  alignment simulated from its own grammar, and an end-to-end check in
+  JBrowse Web.
 - **Grammars** for the analyses below, in `grammars/analyses/` (templates
   whose `&define`s an analysis fills in), validated by simulating
   alignments from them and scoring what they recover
@@ -285,8 +290,15 @@ what these sources need: FastTree (2.1.11, 2.2.0), Kalign (3.3.1, 4.0.0),
 MAFFT (7.520), minimap2 (2.22, 2.31), MUSCLE (3.8.1551, 5.1.0), trimAl,
 tn93, HyPhy (2.5.57), Nextclade (3.30.0), and `cawlign` (0.1.0), which is
 itself a codon-aware aligner to a reference and so is worth trying beside
-Nextclade. IQ-TREE is not among them. HyPhy matters for a second reason:
-it gives an independent dN/dS implementation to check xrate's ω against.
+Nextclade. IQ-TREE is not among them. HyPhy is useful for a second reason: it gives an
+independent dN/dS implementation to compare xrate's ω against — though the
+established comparator is **PAML**, not HyPhy. Heger, Ponting and Holmes
+([2009](https://doi.org/10.1093/molbev/msp080)) implemented a Goldman–Yang
+codon model in xrate (it is `grammars/nielsen-yang.eg`, through the Scheme
+library's `xrate-NY-grammar`) and reported that xrate's parameter estimates
+agree with PAML's. So a published baseline already exists for the codon
+models, and reproducing it matters more than adding a new comparison; HyPhy
+is a second opinion rather than the reference.
 
 Aioli is the loader. One web worker hosts every module; a PROXYFS virtual
 file system is shared across them, so one tool's output is the next tool's
@@ -357,6 +369,46 @@ results are merged:
 
 HMM analyses don't need windows, except to spread long alignments over
 several workers (the same scheme, with a small overlap).
+
+**The overlap is not a parameter**: it follows from the grammar and a
+tolerance ε, which is. `core/mixing.ts` reads a macro-expanded grammar,
+classifies it by the five classes of
+[doc/Windowing.md](../doc/Windowing.md#which-situations-are-safe) (what its
+productions emit, whether any emits a column on each side of the nonterminal
+it continues from, whether any has two nonterminals on its right), and for a
+regular grammar finds λ₂, the second eigenvalue of its column-to-column
+transition matrix, by power iteration on mass-zero row vectors. Then
+
+| Class | Overlap | What the summary says |
+| --- | --- | --- |
+| one emitting state (every point-substitution model, `dnds-m0.eg`) | 0 | *exact* |
+| several states, one column each (`conservation-acceleration.eg`, `lineage-acceleration.eg`, `dnds-classes.eg`) | 2 ln(1/ε)/ln(1/λ₂) | the mixing rate it came from |
+| pair emissions or bifurcations, with a band *L* (`pfold.eg`, `XDecoder.eg`) | 2 *L* at ε = 0.1, 4 *L* at ε = 0.01 | that the rule is measured, not proved |
+| pair emissions and no band, or states tied to the column index (`site_specific*.eg`) | — | the run is refused |
+
+An analysis that trains before it annotates gets λ₂ for nothing: `xrate -t`
+writes the grammar fully expanded with its fitted parameters, so the mixing
+rate the plugin uses is the fitted one rather than the template's. This
+matters, because the overlap is very sensitive to `stay` near 1 — ε = 0.01
+needs 456 columns at `stay` = 0.98, 916 at 0.99 and 9,206 at 0.999 — which
+is why a fixed default would be either wrong or wasteful. For all three
+analysis grammars the transition matrix is `stay`·*I* + `jump`·**1** *q*ᵀ, so
+λ₂ *is* `stay`; the plugin computes it anyway, and falls back to the named
+parameter if the productions cannot be reduced to a matrix.
+
+λ₂ is a safe bound and not a tight one: the measurements in
+doc/Windowing.md found the error decaying 5 to 7 times faster, because with
+informative columns the decay is a cliff at the end of the hidden state's
+segment rather than geometric. The summary says so, and no tolerance finer
+than about 1% is offered, because xrate normalizes its posteriors only
+approximately (it writes some above 1).
+
+**Windows of a codon grammar must fall in frame.** A codon grammar reads its
+window three columns at a time from the window's first column, so a boundary
+off frame is not an approximation but the wrong reading frame for every
+codon in the window. `planWindows` therefore takes a *stride*, which
+`core/mixing.ts` sets from the columns one of the grammar's productions
+emits, and rounds every start, end and core boundary to it.
 
 Windows in view run first. Given where the alignment is in the genome,
 `AnalysisRun.windows` gives each window's job a priority, its distance in
@@ -544,6 +596,16 @@ the neutral rate?*
   `Accelerated` tracks separate the classes with an AUC of 0.997 and 0.999
   ([doc/grammars.md](../doc/grammars.md#analysis-grammars) has the
   validation).
+- **Implemented** as `analyses/conservation.ts`. The neutral model is trained
+  on the whole alignment in one job (`analyses/neutralModel.ts`), then the
+  phylo-HMM, then the alignment is annotated with the *trained* grammar,
+  which is both what sizes the windows (see [Windows](#windows)) and what
+  makes every window use the same model. Annotating with the grammar `-t`
+  wrote gives byte-for-byte the same rows and wiggles as training and
+  annotating in one run. Its test simulates 1,000 columns of 12 sequences
+  from the grammar with `stay` = 0.97 and recovers the class of 95% of
+  columns, the conserved/neutral/accelerated group of 98%, an AUC of 1.00 for
+  both tracks, and `stay` = 0.979.
 
 ### Lineage-specific acceleration
 
@@ -570,6 +632,18 @@ the neutral rate?*
   On simulated data the state is right for 88% of columns, and 78% of the
   accelerated columns are called on the right branch; acceleration on the
   shortest branches (length 0.02 to 0.03) is missed.
+- **Implemented** as `analyses/lineage.ts`. Which branch accelerated is the
+  point, so the headline track is one row of segments named and colored by
+  the node, built by collapsing the grammar's *B* separate `ACC_` rows; the
+  per-branch wiggles are shown only for the branches something was called on
+  (a choice: those, all, or none), because 22 anonymous tracks, almost all
+  empty, answer nothing. The summary ranks the branches by the columns they
+  explain, and warns if the fitted accelerated rate did not come out above
+  the conserved one, in which case the state names mean nothing. Its test
+  simulates 1,000 columns of 12 sequences and recovers the state of 93% of
+  columns, finds 98% of the accelerated columns and puts 95% of them on the
+  branch they were simulated on (an AUC of 0.995 for `Accelerated`), showing
+  4 per-branch wiggles rather than 22.
 
 ### dN/dS
 
@@ -609,6 +683,28 @@ codon by codon?*
   classes takes 7 s. On simulated genes, ω was estimated as 0.20, 1.01 and
   2.16 for true values 0.2, 1 and 2, and the class of 97% of codons was
   right.
+- **Implemented** as `analyses/dnds.ts`, with `analyses/codons.ts` for the
+  frame. Version 1 takes the alignment as given rather than from a CDS
+  annotation track (which is the seam left for the reading-frame track):
+  the user says which column the first codon starts at, and the analysis
+  trims to a whole number of codons, moves the reference's start over the
+  columns it dropped, replaces stop codons with gaps, counts the codons
+  that are part gap and part residue (xrate reads those as missing data) and
+  refuses an alignment whose *reference* row has a stop codon anywhere but
+  at the end. The windows fall in frame because `core/mixing.ts` reads
+  "three columns per emission" out of the grammar and makes that the window
+  stride; the test checks it by reading the class back from the features
+  the browser would draw and finding one class per codon, in all three of
+  its columns. The ω-class training is bounded by `-mr`, which the grammar
+  documents as the way to bound it (default 10 rounds, as in
+  `tests/tools/validate-analysis.pl`): running to convergence on a short
+  sequence shrinks the rarer classes until no codon is called in them, and
+  the summary says how many rounds were allowed. Its tests simulate 100
+  codons under ω = 0.3 and recover ω = 0.271 with a likelihood-ratio
+  statistic of 46.8 (p = 8e-12), and simulate 200 codons from the ω-class
+  grammar and recover the class of 88.5% of codons, the
+  purifying/neutral/positive group of 90.0%, an AUC of 0.999 for `P(ω > 1)`
+  and a correlation of 0.96 between log `MeanOmega` and log ω.
 
 ### RNA structure prediction
 
@@ -757,9 +853,14 @@ deployments have; separate workers do not).
    inline result tracks, steps, the summary panel.
 4. **Conserved and accelerated regions, lineage-specific acceleration,
    dN/dS (global ω and ω classes)**, each with a test on a small alignment
-   whose answer is known (a simulated alignment where possible).
+   whose answer is known (a simulated alignment where possible). *Done:
+   `analyses/conservation.ts`, `analyses/lineage.ts`, `analyses/dnds.ts`,
+   each tested against an alignment simulated from its own grammar with
+   `xrate -sim`, as `tests/tools/validate-analysis.pl` does natively, and
+   each checked end to end in JBrowse Web.*
 5. **Windows, the worker pool and caching**; RNA structure prediction
-   (Pfold) as the first windowed analysis.
+   (Pfold) as the first windowed analysis. *Done, and the overlap is now
+   worked out from the grammar: see [Windows](#windows).*
 6. **XDecoder**: the outputs above, training, validation on viral
    alignments.
 7. **Alignment sources**: the extension point, MAF tracks through
@@ -767,7 +868,11 @@ deployments have; separate workers do not).
    Nextclade's aligner and FastTree, then VIRULIGN; spliced CDSs for
    dN/dS; msaview interoperation.
 8. **General training and selected regions**, and the two xrate extensions
-   (`--constrain`, `--params`).
+   (`--constrain`, `--params`). The seam for `--params` is in
+   `analyses/neutralModel.ts`: "a model fitted elsewhere" is already a
+   choice on the three phylo-HMM analyses, `validate` refuses it with a
+   message naming the option that is missing, and `loadNeutralModel` is the
+   one function to write when the option lands.
 9. **JBrowse 5**: move the plugins to the released API.
 
 ## Decisions and open questions

@@ -13,7 +13,7 @@
 #include "util/logfile.h"
 #include "util/unixenv.h"
 
-// Name of the subdirectory of $DARTDIR that is on the default %load-path.
+// Name of the subdirectory of $XRATEDIR that is on the default %load-path.
 #define DART_SCHEME_SUBDIR "scheme"
 
 // Embedded files loaded when an interpreter is created.
@@ -54,13 +54,28 @@ sexp make_flonum (sexp ctx, double x)
   return sexp_make_flonum (ctx, x);
 }
 
-// (dart-log DIRECTIVE): adds a logging directive, as for the -log option.
-sexp prim_dart_log (sexp ctx, sexp self, sexp_sint_t, sexp directive)
+// (xrate-log DIRECTIVE): adds a logging directive, as for the -log option.
+sexp prim_xrate_log (sexp ctx, sexp self, sexp_sint_t, sexp directive)
 {
   return Scheme_interpreter::guard (ctx, self, [&] {
       const bool ok = clog_stream.clog_directive (Scheme_interpreter::string_arg (directive));
       return sexp_make_boolean (ok);
     });
+}
+
+// (dart-log DIRECTIVE): the old name of xrate-log, from when xrate was
+// distributed as part of DART. It still works, and says once that it is
+// deprecated; the grammars in this repository all call xrate-log.
+sexp prim_dart_log (sexp ctx, sexp self, sexp_sint_t n, sexp directive)
+{
+  static bool warned = false;
+  if (!warned)
+    {
+      warned = true;
+      CLOGERR << "Warning: (" << SCHEME_LOG_DIRECTIVE_OLD << " ...) is deprecated; use ("
+	      << SCHEME_LOG_DIRECTIVE << " ...) instead\n";
+    }
+  return prim_xrate_log (ctx, self, n, directive);
 }
 
 sexp discrete_gamma (sexp ctx, sexp self, sexp alpha_arg, sexp beta_arg, sexp k_arg, bool medians)
@@ -408,7 +423,10 @@ void Scheme_interpreter::register_builtin_primitives()
   // %load-path: directories searched by load-from-path, before the embedded files
   {
     Scheme_root path (ctx);
-    path = make_string (sstring (Dart_Unix::get_DARTDIR()) + "/" DART_SCHEME_SUBDIR);
+    if (Dart_Unix::using_old_env_var())
+      CLOGERR << "Warning: the " << XRATEDIR_OLD_ENV_VAR << " environment variable is deprecated; use "
+	      << XRATEDIR_ENV_VAR << " instead\n";
+    path = make_string (sstring (Dart_Unix::get_XRATEDIR()) + "/" DART_SCHEME_SUBDIR);
     path = sexp_list1 (ctx, path);
     define (SCHEME_LOAD_PATH, path);
   }
@@ -418,7 +436,8 @@ void Scheme_interpreter::register_builtin_primitives()
 
   define_primitive ("set-current-environment!", 1, (Primitive) &prim_set_current_environment);
 
-  define_primitive (SCHEME_LOG_DIRECTIVE, 1, (Primitive) &prim_dart_log);
+  define_primitive (SCHEME_LOG_DIRECTIVE, 1, (Primitive) &prim_xrate_log);
+  define_primitive (SCHEME_LOG_DIRECTIVE_OLD, 1, (Primitive) &prim_dart_log);
   define_primitive (SCHEME_DISCRETE_GAMMA_MEDIANS, 3, (Primitive) &prim_discrete_gamma_medians);
   define_primitive (SCHEME_DISCRETE_GAMMA_MEANS, 3, (Primitive) &prim_discrete_gamma_means);
   define_primitive (SCHEME_LOG_GAMMA, 1, (Primitive) &prim_ln_gamma);

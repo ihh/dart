@@ -292,7 +292,10 @@ async function test() {
 
     // In windows: tracks appear as windows finish and are updated in place
     // as more do; the final tracks hold the whole result.
-    await page.getByLabel('Longest base pair (columns)').fill('40')
+    // the overlap follows from the tolerance: twice the longest base pair at
+    // 0.1, so the window is raised to hold both overlaps and a core (the
+    // riboswitch alignment is 104 columns, so 20 and 60 give three windows)
+    await page.getByLabel('Longest base pair (columns)').fill('20')
     await page.getByLabel('Window (columns)').fill('60')
     // the newest run's tracks (track ids end in the run's time and the track)
     const newest = async (id) => {
@@ -309,12 +312,16 @@ async function test() {
       await page.waitForTimeout(4000)
       const row = await page.locator('tr', { hasText: 'Predicted base pairs' }).first().textContent()
       const windowsRow = await page.locator('tr', { hasText: 'Windows' }).first().textContent()
+      const toleranceRow = await page.locator('tr', { hasText: 'Window tolerance' }).first().textContent().catch(() => '')
       const pairsTrack = await newest('pairs')
       const arcs = pairsTrack ? await page.getByTestId(pairsTrack).locator('svg path').count() : -1
-      return { predicted: Number(row.match(/(\d+)\s*$/)?.[1]), windows: Number(windowsRow.match(/Windows\s*(\d+)/)?.[1]), arcs, pairsTrack }
+      return { predicted: Number(row.match(/(\d+)\s*$/)?.[1]), windows: Number(windowsRow.match(/Windows\s*(\d+)/)?.[1]), arcs, pairsTrack, toleranceRow }
     }
     const windowed = await runAgain()
     check('a windowed analysis draws every predicted pair once all windows are done', windowed.windows > 1 && windowed.arcs === windowed.predicted, JSON.stringify(windowed))
+    check('the summary says how safe the windowing is, and where the figure comes from',
+          /Window tolerance/.test(windowed.toleranceRow) && /0\.1/.test(windowed.toleranceRow) && /longest base pair/.test(windowed.toleranceRow),
+          windowed.toleranceRow)
     const savedText = await page.getByText(/\d+ saved \(/).textContent().catch(() => '')
     check('the view says how many results are saved', /\d+ saved/.test(savedText), savedText)
 
@@ -325,9 +332,99 @@ async function test() {
     check('saved results give the same tracks', again.arcs === windowed.arcs && again.pairsTrack !== windowed.pairsTrack, JSON.stringify(again))
     check('no errors in the windowed analysis tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
     if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-analysis-windowed.png') })
+
+    // The phylo-HMM analyses, on the little mammal alignment at chrT:1001.
+    // Each opens from the Add menu, runs its stages, and puts its tracks in
+    // the genome view.
+    const goTo = async (loc) => {
+      const box = page.locator('input[placeholder="Search for location"]').first()
+      await box.fill(loc)
+      await box.press('Enter')
+      await page.waitForTimeout(6000)
+    }
+    const runAnalysis = async (menuItem, alignmentFile, fields = {}) => {
+      await page.getByRole('button', { name: 'Add', exact: true }).click()
+      await page.getByText('xrate analyses').click()
+      await page.getByText(menuItem).click()
+      const box = page.locator('textarea[placeholder^="# STOCKHOLM 1.0 \u2026 (with"]').last()
+      await box.waitFor({ timeout: 30000 })
+      await box.fill(read(alignmentFile))
+      for (const [label, value] of Object.entries(fields)) await page.getByLabel(label).last().fill(value)
+      await page.getByRole('button', { name: 'Run', exact: true }).last().click()
+      await page.getByText('Reproduce with the xrate program').last().waitFor({ timeout: 180000 })
+    }
+    // the summary row whose first cell is exactly this label (several rows
+    // mention "codons" or "window" in their detail text)
+    const summaryValue = async (label) =>
+      (await page
+        .locator('tr')
+        .filter({ has: page.getByRole('cell', { name: label, exact: true }) })
+        .last()
+        .textContent({ timeout: 30000 })
+        .catch((e) => String(e))) ?? ''
+    const displayShown = async (analysisId, trackId, display) =>
+      (await page
+        .locator(`[data-testid^="display-xrate-${analysisId}-"][data-testid$="-${trackId}-${display}"]`)
+        .count()) > 0
+
+    // the mammal alignment's rows are not named NAME/start-end, so the view
+    // needs to be told where it is in the genome, as for the XrateView above
+    await runAnalysis('Conserved and accelerated regions', 'tests/data/tree.stk', {
+      'Reference sequence': 'chrT',
+      'Start (1-based)': '1001',
+    })
+    check('the conservation analysis trains a neutral model and reports it', /HKY85/.test(await summaryValue('Neutral model')),
+          await summaryValue('Neutral model'))
+    check('the conservation analysis says its single window is exact', /exact/.test(await summaryValue('Windows')),
+          await summaryValue('Windows'))
+    await goTo('chrT:981-1066')
+    for (const [trackId, display] of [['rate', 'LinearBasicDisplay'], ['conserved', 'LinearWiggleDisplay'], ['mean-rate', 'LinearWiggleDisplay']]) {
+      check(`the conservation analysis shows its "${trackId}" track (${display})`, await displayShown('conservation', trackId, display))
+    }
+    check('no errors in the conservation tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-conservation.png'), fullPage: true })
+
+    await runAnalysis('Lineage-specific acceleration', 'tests/data/tree.stk', {
+      'Reference sequence': 'chrT',
+      'Start (1-based)': '1001',
+    })
+    const branches = await summaryValue('Accelerated branches')
+    check('the lineage analysis says which branches it called, by name', /Accelerated branches/.test(branches), branches)
+    check('the lineage analysis fits three rates in order', /conserved [\d.]+, neutral [\d.]+, accelerated [\d.]+/.test(await summaryValue('Rates')),
+          await summaryValue('Rates'))
+    await goTo('chrT:981-1066')
+    for (const [trackId, display] of [['branch', 'LinearBasicDisplay'], ['class', 'LinearBasicDisplay'], ['accelerated', 'LinearWiggleDisplay']]) {
+      check(`the lineage analysis shows its "${trackId}" track (${display})`, await displayShown('lineage', trackId, display))
+    }
+    // the per-branch wiggles: at most one for each branch it called, not one
+    // for every branch of the tree
+    const branchWiggles = await page.locator('[data-testid^="display-xrate-lineage-"][data-testid*="-acc-"]').count()
+    check('the lineage analysis shows a wiggle only for the branches it called', branchWiggles < 6, `${branchWiggles} per-branch tracks`)
+    check('no errors in the lineage tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-lineage.png'), fullPage: true })
+
+    // dN/dS: a codon analysis, so the 46-column alignment is trimmed to 15
+    // codons and the two stop codons in mouse and rat become gaps
+    await runAnalysis('dN/dS (selection on a coding sequence)', 'tests/data/tree.stk', {
+      'Reference sequence': 'chrT',
+      'Start (1-based)': '1001',
+    })
+    const codons = await summaryValue('Codons')
+    check('the dN/dS analysis trims to whole codons and gaps the stop codons', /15.*stop codons replaced with gaps/s.test(codons), codons)
+    const omega = await summaryValue('\u03c9 (dN/dS)')
+    check('the dN/dS analysis reports omega and the likelihood-ratio test', /[\d.]/.test(omega), omega)
+    check('the dN/dS analysis tests omega against 1', /p = /.test(await summaryValue('Likelihood-ratio test')),
+          await summaryValue('Likelihood-ratio test'))
+    await goTo('chrT:981-1066')
+    for (const [trackId, display] of [['omega', 'LinearBasicDisplay'], ['mean-omega', 'LinearWiggleDisplay'], ['positive', 'LinearWiggleDisplay']]) {
+      check(`the dN/dS analysis shows its "${trackId}" track (${display})`, await displayShown('dnds', trackId, display))
+    }
+    check('no errors in the dN/dS tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-dnds.png'), fullPage: true })
+
     check('no uncaught errors in the page', errors.length === 0, errors.join(' | '))
   } catch (err) {
-    check('end-to-end test ran', false, err.message.split('\n')[0])
+    check('end-to-end test ran', false, err.message.split('\n').slice(0, 12).join(' / '))
   } finally {
     await browser.close()
     server.close()
