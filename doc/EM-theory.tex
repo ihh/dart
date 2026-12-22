@@ -1305,36 +1305,9 @@ Immediate from \eqref{eq:gtr-pi}: $\eqm_i = V'_i/(\mult + c_i)$ is
 proportional to $V'_i$ exactly when the denominators agree.
 \end{proof}
 
-\begin{interp}[Reconciling three statements in the sources]
-\label{int:naive}
-The sources state the condition three times, in three inequivalent ways,
-and Corollary~\ref{cor:naive} is offered as the reconciliation.
-\begin{itemize}
-\item {}[M]'s F81 section says $\hat\eqm_i = V'_i/\sum_jV'_j$ is the
-  ``exact MLE when $\exch$ is held fixed''. As written this is too strong:
-  under F81, $\exch_{ij} = \rho$ for all $i\neq j$, so
-  $c_i = \rho(W_\bullet - W_i)$, which is independent of $i$ only when all
-  the dwell times are equal.
-\item {}[M]'s mixture section says the estimator is ``exact when
-  $\exch_{ij}W_j$ is independent of $i$ (F81 limit)''. That condition is
-  not sufficient either, and F81 is the counterexample to its own
-  parenthesis: under F81 the summand $\exch_{ij}W_j = \rho W_j$ \emph{is}
-  independent of $i$, yet because the $j = i$ term is excluded from $c_i$,
-  $c_i = \rho\sum_{j\neq i}W_j = \rho(W_\bullet - W_i)$, which varies with
-  $i$ unless the dwell times are equal.
-\item {}[M]'s GTR section is the correct one: the naive estimator ``is
-  biased whenever the dwell times $W_a$ are unequal --- including under
-  F81, where the exact stationary point is
-  $\eqm_a = V'_a/(\mult + \rho(W_\bullet - W_a))$''. This agrees with
-  Corollary~\ref{cor:naive}, and with the audit's summary.
-\end{itemize}
-([M] writes the F81 exchangeability as $\mu$ in that last formula, which
-collides with the TKF91 deletion rate; it is $\rho$ in [M]'s own F81
-section and is written $\rho$ here.) The practical reading is that
-$\eqm \propto V'$ is a \emph{starting point}, exact only in the uniform-dwell
-limit, and that the correction is cheap: either \eqref{eq:gtr-pi} with a
-bisection, or \eqref{eq:secret-mstep}.
-\end{interp}
+In practice $\eqm \propto V'$ is a starting point, exact only in the
+equal-dwell limit, and the correction is cheap: either \eqref{eq:gtr-pi}
+with a bisection, or \eqref{eq:secret-mstep}.
 
 \subsection{What reversibility costs, and the projection shortcut}
 \label{sec:cost}
@@ -1593,7 +1566,7 @@ specializes to $c_i = \rho(W_\bullet - W_i)$ and so
 \hat\eqm_i \;=\; \frac{V'_i}{\mult + \rho(W_\bullet - W_i)},
 \end{equation}
 reducing to $\propto V'_i$ only when the $W_i$ are equal
-(Corollary~\ref{cor:naive}, Interpolation~\ref{int:naive}). In practice,
+(Corollary~\ref{cor:naive}). In practice,
 iterate: fix $\hat\eqm$, solve \eqref{eq:f81-rho} for $\hat\rho$, update
 $\hat\eqm$ by \eqref{eq:f81-pi}, repeat.
 
@@ -2655,20 +2628,6 @@ $i$, $j$ & $x$, $y$ & $i$, $j$; also $a$, $b$ in [M]'s
   subscript, and the sum \eqref{eq:split} is left unnamed.
 \end{enumerate}
 
-\paragraph{One substantive inconsistency.} Beyond notation, [M] states the
-condition for $\eqm \propto V'$ to be exact in three mutually inconsistent
-ways, in its F81, mixture and GTR sections respectively.
-Interpolation~\ref{int:naive} sets them against each other and
-Corollary~\ref{cor:naive} gives the condition that is actually correct
-($c_i$ independent of $i$); [M]'s GTR section agrees with it, and the other
-two are too weak. A related remark in [M]'s F81 section, that ``the
-decoupling is exact after one iteration when $W_i \propto \eqm_i$'', does
-not follow from Corollary~\ref{cor:naive} either: under F81 with
-$W_i = W_\bullet\eqm_i$ one gets $c_i = \rho W_\bullet(1-\eqm_i)$, still
-varying with $i$. It is offered there as an approximation rather than a
-theorem and is recorded here only so that a reader comparing the two
-documents is not left wondering.
-
 \section{Interpolations: what in this document is not in the sources}
 \label{app:interp}
 
@@ -2700,9 +2659,8 @@ checked numerically.
   Proposition~\ref{prop:secret}. Verified by running
   \eqref{eq:secret-mstep} to convergence and comparing with the exact
   conditional maximizer.
-\item \textbf{Interpolation~\ref{int:naive}} (reconciling the three
-  statements of when $\eqm\propto V'$ is exact), and
-  Corollary~\ref{cor:naive} itself.
+\item \textbf{Corollary~\ref{cor:naive}}: $\hat\eqm \propto V'$ is the
+  exact conditional maximizer if and only if $c_i$ is independent of $i$.
 \item \textbf{Interpolation~\ref{int:projection}} and
   Proposition~\ref{prop:projection} (the flux-symmetrization projection,
   the choice $p = W/W_\bullet$, and the preservation of the mean

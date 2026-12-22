@@ -532,7 +532,7 @@ every piece**, and all 121 base-pair posteriors agreed to within
 There is a reason, in the grammar rather than in the data. The non-structural
 submodel redraws the reading frame and the rate class independently at every
 column (`ns_next → nsY` with probability `continueClass`/3 for each of the
-three frames); the production that used to advance the frame by modular
+three frames); the production that would advance the frame by modular
 arithmetic is commented out, at lines 227 and 228. So the non-structural part of
 XDecoder carries no state from one column to the next at all — it is in class
 A of [the classification below](#which-situations-are-safe) except for its

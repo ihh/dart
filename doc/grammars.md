@@ -435,10 +435,8 @@ parameters, `xrate` trains them for that tree.
   rescaled; RNA alphabet. Without an alignment it loads, but has no branch
   states. The transitions out of `START` and out of each state (other than
   to the end, which have probability 1, as usual for annotation) sum to 1
-  if every node of the tree is named. An earlier version gave the
-  transitions from `START` to the branch states probability 1 + 1/*B*
-  instead of 1/(1 + *B*), and could not end the alignment in the `REGULAR`
-  state. For per-branch posterior probabilities, training, and simulation,
+  if every node of the tree is named. For per-branch posterior
+  probabilities, training, and simulation,
   use [analyses/lineage-acceleration.eg](#analysis-grammars).
   Reference: Siepel A, Pollard KS, Haussler D (2006), "New methods for
   detecting lineage-specific selection", RECOMB 2006 (DLESS).
