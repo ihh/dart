@@ -20,6 +20,11 @@ export const ANALYSES: AnalysisEntry[] = [
     load: () => import('./lineage').then((m) => m.default),
   },
   {
+    id: 'dnds',
+    name: 'dN/dS (selection on a coding sequence)',
+    load: () => import('./dnds').then((m) => m.default),
+  },
+  {
     id: 'rna-structure',
     name: 'RNA secondary structure (Pfold)',
     load: () => import('./rnaStructure').then((m) => m.default),

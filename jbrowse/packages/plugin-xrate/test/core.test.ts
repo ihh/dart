@@ -3,12 +3,14 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  alignmentProblems,
   dropAllGapColumns,
   parseAlignment,
   referencePositions,
   reverseComplement,
   sliceColumns,
   toStockholm,
+  treeLabels,
 } from '../src/core/alignment'
 import { alphabetProblems, resolveParams } from '../src/core/analysis'
 import { basePairsTrack, segmentsTrack, structuresTrack, valuesTrack } from '../src/core/results'
@@ -77,6 +79,26 @@ describe('alignments', () => {
     const alignment = parseAlignment('>x\nA--C\n>y\nG--T\n')
     expect(sliceColumns(alignment, 1, 3).rows).toEqual(['--', '--'])
     expect(dropAllGapColumns(alignment)).toEqual({ alignment: { names: ['x', 'y'], rows: ['AC', 'GT'] }, kept: [0, 3] })
+  })
+
+  it('says when the tree does not name a row', () => {
+    // xrate matches rows to the tree by name, exactly as written, and does
+    // not strip the /start-end suffix: a row the tree does not name is not
+    // quietly dropped, it changes the fit
+    const withTree = (names: string[], tree: string) => ({ names, rows: names.map(() => 'acgt'), tree })
+    expect(alignmentProblems(withTree(['x/1-4', 'y'], '(x/1-4:0.1,y:0.1);'))).toEqual([])
+    expect(alignmentProblems(withTree(['x/1-4', 'y'], '(x:0.1,y:0.1);'))[0]).toMatch(
+      /The tree does not name the row x\/1-4\..*matches rows to the tree by name/s,
+    )
+    // so an alignment whose tree does not name a row is refused when it is read
+    expect(() => parseAlignment('# STOCKHOLM 1.0\n#=GF NH (x:0.1,y:0.1);\nx/1-4 acgt\ny acgt\n//\n')).toThrow(
+      /The tree does not name the row/,
+    )
+    // no tree, no complaint: one is estimated
+    expect(alignmentProblems(parseAlignment('>x\nacgt\n>y\nacgt\n'))).toEqual([])
+    expect(treeLabels('((human:0.1,chimp:0.12)hc:0.05,(mouse:0.3,rat:0.28)mr:0.07)root;')).toEqual(
+      new Set(['human', 'chimp', 'hc', 'mouse', 'rat', 'mr', 'root']),
+    )
   })
 
   it('recognizes protein alignments given to nucleotide analyses', () => {

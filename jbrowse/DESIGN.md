@@ -68,8 +68,10 @@ checks in [Validation](#validation).
   through a reference row. It targets JBrowse 4.3 and is tested end to end in
   JBrowse Web.
 - **Analyses**: RNA structure (Pfold), XDecoder, conserved and accelerated
-  regions, and lineage-specific acceleration, each with a test that recovers
-  a known answer from an alignment simulated from its own grammar.
+  regions, lineage-specific acceleration, and dN/dS (both the global-ω model
+  and the ω classes), each with a test that recovers a known answer from an
+  alignment simulated from its own grammar, and an end-to-end check in
+  JBrowse Web.
 - **Grammars** for the analyses below, in `grammars/analyses/` (templates
   whose `&define`s an analysis fills in), validated by simulating
   alignments from them and scoring what they recover
@@ -674,6 +676,28 @@ codon by codon?*
   classes takes 7 s. On simulated genes, ω was estimated as 0.20, 1.01 and
   2.16 for true values 0.2, 1 and 2, and the class of 97% of codons was
   right.
+- **Implemented** as `analyses/dnds.ts`, with `analyses/codons.ts` for the
+  frame. Version 1 takes the alignment as given rather than from a CDS
+  annotation track (which is the seam left for the reading-frame track):
+  the user says which column the first codon starts at, and the analysis
+  trims to a whole number of codons, moves the reference's start over the
+  columns it dropped, replaces stop codons with gaps, counts the codons
+  that are part gap and part residue (xrate reads those as missing data) and
+  refuses an alignment whose *reference* row has a stop codon anywhere but
+  at the end. The windows fall in frame because `core/mixing.ts` reads
+  "three columns per emission" out of the grammar and makes that the window
+  stride; the test checks it by reading the class back from the features
+  the browser would draw and finding one class per codon, in all three of
+  its columns. The ω-class training is bounded by `-mr`, which the grammar
+  documents as the way to bound it (default 10 rounds, as in
+  `tests/tools/validate-analysis.pl`): running to convergence on a short
+  sequence shrinks the rarer classes until no codon is called in them, and
+  the summary says how many rounds were allowed. Its tests simulate 100
+  codons under ω = 0.3 and recover ω = 0.271 with a likelihood-ratio
+  statistic of 46.8 (p = 8e-12), and simulate 200 codons from the ω-class
+  grammar and recover the class of 88.5% of codons, the
+  purifying/neutral/positive group of 90.0%, an AUC of 0.999 for `P(ω > 1)`
+  and a correlation of 0.96 between log `MeanOmega` and log ω.
 
 ### RNA structure prediction
 

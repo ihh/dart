@@ -28,14 +28,29 @@ export function xrateRunner() {
   })
 }
 
-/** An executor that records the command lines it was given. */
+/** An executor that records the jobs it was given, and their command lines. */
 export function recordingExecutor(runner: { run: (job: XrateJob) => Promise<XrateResult> }) {
   const jobs: string[][] = []
+  const runs: XrateJob[] = []
   const run: Executor = (job) => {
     jobs.push(job.args)
+    runs.push(job)
     return runner.run(job)
   }
-  return { run, jobs }
+  return { run, jobs, runs }
+}
+
+/** The number of alignment columns in a job's Stockholm input. */
+export function jobColumns(job: XrateJob) {
+  const text = String(job.files['alignment.stk'] ?? '')
+  const widths = new Set(
+    text
+      .split('\n')
+      .filter((line) => line.trim() && !line.startsWith('#') && line !== '//')
+      .map((line) => (line.split(/\s+/)[1] ?? '').length),
+  )
+  if (widths.size !== 1) throw new Error(`the job's rows are not all the same width: ${[...widths].join(', ')}`)
+  return [...widths][0]!
 }
 
 /** Sets a parameter's value in a grammar, as validate-analysis.pl does. */
@@ -100,13 +115,13 @@ export async function simulate(
   const rows = [...simulated.rows.values()]
   const residues = [...rows[0]!].filter((c) => /[a-z]/i.test(c)).length
   const row = `${names[0]}/1-${residues}`
-  const alignment = parseAlignment(
-    toStockholm({
-      names: [row, ...names.slice(1)],
-      rows,
-      tree: simulated.fileAnnotations.get('NH')?.replace(/\s+/g, ''),
-    }),
-  )
+  // the tree's leaf is renamed too: xrate matches rows to the tree by name,
+  // exactly as written, and a row the tree does not name changes the fit
+  const tree = simulated.fileAnnotations
+    .get('NH')
+    ?.replace(/\s+/g, '')
+    .replace(new RegExp(`(^|[(,])${names[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=[:,)])`), `$1${row}`)
+  const alignment = parseAlignment(toStockholm({ names: [row, ...names.slice(1)], rows, tree }))
   return { alignment, reference: { row, ...parseRowName(row)! }, truth }
 }
 

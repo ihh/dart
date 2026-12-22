@@ -353,8 +353,15 @@ async function test() {
       await page.getByRole('button', { name: 'Run', exact: true }).last().click()
       await page.getByText('Reproduce with the xrate program').last().waitFor({ timeout: 180000 })
     }
+    // the summary row whose first cell is exactly this label (several rows
+    // mention "codons" or "window" in their detail text)
     const summaryValue = async (label) =>
-      (await page.locator('tr', { hasText: label }).last().textContent({ timeout: 30000 }).catch((e) => String(e))) ?? ''
+      (await page
+        .locator('tr')
+        .filter({ has: page.getByRole('cell', { name: label, exact: true }) })
+        .last()
+        .textContent({ timeout: 30000 })
+        .catch((e) => String(e))) ?? ''
     const displayShown = async (analysisId, trackId, display) =>
       (await page
         .locator(`[data-testid^="display-xrate-${analysisId}-"][data-testid$="-${trackId}-${display}"]`)
@@ -395,6 +402,25 @@ async function test() {
     check('the lineage analysis shows a wiggle only for the branches it called', branchWiggles < 6, `${branchWiggles} per-branch tracks`)
     check('no errors in the lineage tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
     if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-lineage.png'), fullPage: true })
+
+    // dN/dS: a codon analysis, so the 46-column alignment is trimmed to 15
+    // codons and the two stop codons in mouse and rat become gaps
+    await runAnalysis('dN/dS (selection on a coding sequence)', 'tests/data/tree.stk', {
+      'Reference sequence': 'chrT',
+      'Start (1-based)': '1001',
+    })
+    const codons = await summaryValue('Codons')
+    check('the dN/dS analysis trims to whole codons and gaps the stop codons', /15.*stop codons replaced with gaps/s.test(codons), codons)
+    const omega = await summaryValue('\u03c9 (dN/dS)')
+    check('the dN/dS analysis reports omega and the likelihood-ratio test', /[\d.]/.test(omega), omega)
+    check('the dN/dS analysis tests omega against 1', /p = /.test(await summaryValue('Likelihood-ratio test')),
+          await summaryValue('Likelihood-ratio test'))
+    await goTo('chrT:981-1066')
+    for (const [trackId, display] of [['omega', 'LinearBasicDisplay'], ['mean-omega', 'LinearWiggleDisplay'], ['positive', 'LinearWiggleDisplay']]) {
+      check(`the dN/dS analysis shows its "${trackId}" track (${display})`, await displayShown('dnds', trackId, display))
+    }
+    check('no errors in the dN/dS tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-dnds.png'), fullPage: true })
 
     check('no uncaught errors in the page', errors.length === 0, errors.join(' | '))
   } catch (err) {
