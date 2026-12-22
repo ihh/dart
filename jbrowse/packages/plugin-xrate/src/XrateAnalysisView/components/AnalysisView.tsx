@@ -15,6 +15,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableHead,
   TableRow,
   TextField,
   Typography,
@@ -22,8 +23,9 @@ import {
 import { getEnv } from '@jbrowse/mobx-state-tree'
 import { observer } from 'mobx-react'
 
+import GrammarField from './GrammarField'
 import { findAnalysis } from '../../analyses'
-import { type Alignment, parseAlignment, parseUnalignedFasta, toStockholm } from '../../core/alignment'
+import { type Alignment, columns, parseAlignment, parseUnalignedFasta, regionColumns, restrictToRegion, toStockholm } from '../../core/alignment'
 import { type AlignmentRequest, sourcesFor } from '../../core/alignmentSource'
 import { type Analysis, type ParamSpec, defaultParams, runAnalysis } from '../../core/analysis'
 import { parseRowName } from '../../core/annotations'
@@ -137,7 +139,18 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
   const session = getSession(model)
   const { pluginManager } = getEnv<{ pluginManager: PluginManager }>(model)
   model.startRun()
-  const reference = { row: model.referenceRow, refName: model.refName, start: model.start, reverse: model.reverse }
+  let reference = { row: model.referenceRow, refName: model.refName, start: model.start, reverse: model.reverse }
+  // a restricted run sees the columns of that region and nothing else, so the
+  // analysis proceeds exactly as it would on a shorter alignment
+  const region = model.region
+  if (region) {
+    try {
+      ;({ alignment, reference } = restrictToRegion({ alignment, reference }, region))
+    } catch (error) {
+      model.failRun(error instanceof Error ? error.message : String(error))
+      return
+    }
+  }
   const views = () => session.views as unknown as ViewLike[]
   const hasAdapter = (type: string) => {
     try {
@@ -267,6 +280,62 @@ const SavedResults = observer(function SavedResults({ model }: { model: Model })
   )
 })
 
+// Which part of the genome the run covers. A region comes from the view
+// itself, from a rubber-band selection or from a feature's context menu; the
+// run then sees only those columns.
+const RegionRow = observer(function RegionRow({ model, alignment }: { model: Model; alignment?: Alignment }) {
+  const region = model.region
+  const reference = { row: model.referenceRow, refName: model.refName, start: model.start, reverse: model.reverse }
+  let covers = ''
+  if (region && alignment) {
+    try {
+      const range = regionColumns(alignment, reference, region)
+      covers = range
+        ? `${range.end - range.start} of the alignment's ${columns(alignment)} columns`
+        : 'no column of the alignment: the reference row has no residue there'
+    } catch {
+      covers = ''
+    }
+  }
+  const takeVisible = () => {
+    const regions = visibleRegions(getSession(model).views as unknown as ViewLike[])
+    const first = regions[0]
+    if (!first) return
+    // one span across the blocks on the same sequence as the first
+    const same = regions.filter((r) => r.refName === first.refName)
+    // the blocks' coordinates are fractional at some zoom levels
+    model.setRegion({
+      refName: first.refName,
+      start: Math.max(0, Math.floor(Math.min(...same.map((r) => r.start)))),
+      end: Math.ceil(Math.max(...same.map((r) => r.end))),
+    })
+  }
+  return (
+    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+      {region ? (
+        <>
+          <Typography variant="body2">
+            Running on <b>{`${region.refName}:${(region.start + 1).toLocaleString()}-${region.end.toLocaleString()}`}</b>
+            {covers ? ` — ${covers}` : ''}
+          </Typography>
+          <Button size="small" onClick={() => model.setRegion()}>
+            Use the whole alignment
+          </Button>
+        </>
+      ) : (
+        <>
+          <Typography variant="body2" color="text.secondary">
+            Running on the whole alignment.
+          </Typography>
+          <Button size="small" onClick={takeVisible}>
+            Restrict to the visible region
+          </Button>
+        </>
+      )}
+    </Box>
+  )
+})
+
 const ParamField = observer(function ParamField({ model, spec }: { model: Model; spec: ParamSpec }) {
   const value = model.params[spec.key] ?? spec.default
   if (spec.kind === 'boolean') {
@@ -277,6 +346,9 @@ const ParamField = observer(function ParamField({ model, spec }: { model: Model;
         title={spec.help}
       />
     )
+  }
+  if (spec.kind === 'grammar') {
+    return <GrammarField label={spec.label} help={spec.help} value={String(value)} onChange={(text) => model.setParam(spec.key, text)} />
   }
   if (spec.kind === 'choice') {
     return (
@@ -430,6 +502,7 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
           <ParamField key={spec.key} model={model} spec={spec} />
         ))}
       </Box>
+      <RegionRow model={model} alignment={alignment} />
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
         <Button variant="contained" disabled={model.running || !ready} onClick={() => run(model, analysis, alignment!)}>
           {model.running ? 'Running…' : 'Run'}
@@ -483,17 +556,57 @@ const Results = observer(function Results({ model }: { model: Model }) {
               ))}
             </TableBody>
           </Table>
-          <Typography variant="subtitle2">Tracks</Typography>
-          <Box component="ul" sx={{ m: 0, pl: 3 }}>
-            {result.tracks.map((track) => (
-              <li key={track.id}>
-                <Typography variant="body2">
-                  <b>{track.name}</b>
-                  {track.description ? ` — ${track.description}` : ''}
+          {(result.tables ?? []).map((table) => (
+            <Box key={table.id}>
+              <Typography variant="subtitle2">{table.name}</Typography>
+              {table.description ? (
+                <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 0.5 }}>
+                  {table.description}
                 </Typography>
-              </li>
-            ))}
-          </Box>
+              ) : null}
+              {table.rows.length ? (
+                <Table size="small">
+                  <TableHead>
+                    <TableRow>
+                      {table.columns.map((column) => (
+                        <TableCell key={column.key} title={column.help}>
+                          {column.label}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {table.rows.map((row, i) => (
+                      <TableRow key={i}>
+                        {table.columns.map((column) => (
+                          <TableCell key={column.key}>{row[column.key] ?? ''}</TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  Nothing to show.
+                </Typography>
+              )}
+            </Box>
+          ))}
+          {result.tracks.length ? (
+            <>
+              <Typography variant="subtitle2">Tracks</Typography>
+              <Box component="ul" sx={{ m: 0, pl: 3 }}>
+                {result.tracks.map((track) => (
+                  <li key={track.id}>
+                    <Typography variant="body2">
+                      <b>{track.name}</b>
+                      {track.description ? ` — ${track.description}` : ''}
+                    </Typography>
+                  </li>
+                ))}
+              </Box>
+            </>
+          ) : null}
           <Typography variant="subtitle2">Reproduce with the xrate program</Typography>
           <Box component="pre" sx={{ ...mono, m: 0, p: 1, bgcolor: 'action.hover', borderRadius: 1, overflow: 'auto' }}>
             {result.commands.map((c) => `# ${c.label}\n${c.command}`).join('\n')}

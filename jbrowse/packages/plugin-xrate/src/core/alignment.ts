@@ -4,6 +4,8 @@
 
 import { GAP_CHARS, type ReferenceMapping, columnPositions, parseStockholm } from './annotations'
 
+import type { GenomeRegion } from './run'
+
 export interface Alignment {
   names: string[]
   // aligned sequences, all of the same length, in the order of names
@@ -192,6 +194,62 @@ export function referenceResidues(alignment: Alignment, reference: Reference, st
 // Removes the columns that are gaps in every row (xrate can't annotate them
 // usefully, and alignments cut from a larger one often have some). Returns
 // the alignment and, for each of its columns, the original column.
+// The columns covering a stretch of the genome (0-based, end exclusive):
+// the first and last column whose reference residue lies in it, as a column
+// range that is itself 0-based and end-exclusive. Undefined when the region
+// is on another sequence, or holds no reference residue.
+//
+// Columns where the reference has a gap fall inside the range when they lie
+// between two of its residues, because they are part of the alignment of
+// that stretch even though they are not on the genome.
+export function regionColumns(alignment: Alignment, reference: Reference, region: GenomeRegion) {
+  if (region.refName !== reference.refName) return undefined
+  const positions = referencePositions(alignment, reference)
+  let first = -1
+  let last = -1
+  for (let c = 0; c < positions.length; c++) {
+    const p = positions[c]!
+    if (p < region.start || p >= region.end) continue
+    if (first < 0) first = c
+    last = c
+  }
+  return first < 0 ? undefined : { start: first, end: last + 1 }
+}
+
+// The alignment and reference cut down to a stretch of the genome: the
+// columns regionColumns gives, with the reference's start moved to the first
+// residue that survives. Throws if the region holds no reference residue,
+// because a run on no columns is not what was asked for.
+//
+// This is how a run is restricted to a selected region: the analysis then
+// sees a shorter alignment and proceeds as it would on a whole one, windows
+// and all.
+export function restrictToRegion(
+  input: { alignment: Alignment; reference: Reference },
+  region: GenomeRegion,
+): { alignment: Alignment; reference: Reference } {
+  const { alignment, reference } = input
+  const range = regionColumns(alignment, reference, region)
+  if (!range) {
+    throw new Error(
+      `${region.refName}:${region.start + 1}-${region.end} holds no residue of the reference row ${reference.row}`,
+    )
+  }
+  const sliced = sliceColumns(alignment, range.start, range.end)
+  const positions = referencePositions(alignment, reference)
+  // the genome position of the slice's first reference residue, which is its
+  // highest position when the row runs on the reverse strand
+  let start = -1
+  for (let c = range.start; c < range.end; c++) {
+    if (positions[c]! >= 0) {
+      start = positions[c]!
+      break
+    }
+  }
+  const row = sliced.names.includes(reference.row) ? reference.row : sliced.names[referenceIndex(alignment, reference)]!
+  return { alignment: sliced, reference: { ...reference, row, start: start + 1 } }
+}
+
 export function dropAllGapColumns(alignment: Alignment): { alignment: Alignment; kept: number[] } {
   const kept: number[] = []
   for (let column = 0; column < columns(alignment); column++) {

@@ -34,6 +34,11 @@ export const ANALYSES: AnalysisEntry[] = [
     name: 'RNA structure in coding regions (XDecoder)',
     load: () => import('./xdecoder').then((m) => m.default),
   },
+  {
+    id: 'training',
+    name: 'Train a grammar',
+    load: () => import('./training').then((m) => m.default),
+  },
 ]
 
 export function findAnalysis(id: string) {

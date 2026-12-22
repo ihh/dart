@@ -801,6 +801,13 @@ These grammars need an alignment, and fail without one: ancestral_gc.eg,
 ancestral_gc3.eg, ancestral_codon_bias.eg and analyses/lineage-acceleration.eg
 (tree macros), site_specific.eg and site_specific_protein.eg (`&COLUMNS`).
 
+`grammars/library.json` records which grammars load: it is written by
+`tests/tools/grammar-library.py`, which expands each grammar against an
+alignment and keeps those that succeed and declare a grammar block, with the
+error that stopped each of the rest. The JBrowse plugin offers that list for
+training. Regenerate it with `make grammar-library` after adding or changing
+a grammar.
+
 ## Presets and tests
 
 The built-in presets (`-p`, see the [command-line reference](xrate.md)) are

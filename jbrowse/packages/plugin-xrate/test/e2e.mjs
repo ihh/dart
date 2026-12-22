@@ -461,6 +461,77 @@ async function test() {
     const provenance = await page.getByText(/Nextclade aligner/).last().textContent()
     check('the alignment says where it came from', /min seed cover/.test(provenance), provenance)
 
+    // Training a grammar: the view fetches the grammar library, trains the
+    // grammar it is given by EM, and shows what each round did. Restricting
+    // the run to a region is checked on the same view.
+    await page.getByRole('button', { name: 'Add', exact: true }).click()
+    await page.getByText('xrate analyses').click()
+    await page.getByTestId('cascading-menuitem-train_a_grammar').click()
+    const trainBox = page.locator('textarea[placeholder^="# STOCKHOLM 1.0 … (with"]').last()
+    await trainBox.waitFor({ timeout: 30000 })
+    const libraryField = page.getByLabel('Grammar from the library').last()
+    await libraryField.waitFor({ timeout: 30000 })
+    // the library index is fetched from dist/grammars/, not bundled
+    const libraryCount = await page
+      .locator('p', { hasText: /^\d+ grammars$/ })
+      .last()
+      .textContent({ timeout: 60000 })
+      .catch((e) => String(e))
+    check('the view lists the grammar library it fetched', /^[1-9]\d* grammars$/.test(libraryCount ?? ''), libraryCount)
+    // the grammar text area describes whatever grammar is in it
+    const grammarNote = await page.getByText(/emitting state/).last().textContent().catch((e) => String(e))
+    check('the view describes the grammar it holds', /emitting state/.test(grammarNote ?? ''), grammarNote)
+    check('the run covers the whole alignment to begin with',
+          await page.getByText('Running on the whole alignment.').last().isVisible())
+    await trainBox.fill(read('tests/data/tree.stk'))
+    // tree.stk's rows carry no coordinates, so the reference sequence has to
+    // be named before the run can start
+    await page.getByLabel('Reference sequence').last().fill('chrT')
+    await page.getByLabel('Most rounds').last().fill('3')
+    await page.getByRole('button', { name: 'Run', exact: true }).last().click()
+    await page.getByText('EM rounds').last().waitFor({ timeout: 300000 })
+    const roundsTable = page.locator('table', { hasText: 'Log-likelihood (bits)' }).last()
+    // count() does not wait, so wait for the first row to be there
+    await roundsTable.locator('tbody tr').first().waitFor({ timeout: 60000 })
+    const roundRows = await roundsTable.locator('tbody tr').count()
+    check('training reports one row per EM round', roundRows >= 1 && roundRows <= 3, `${roundRows} rows`)
+    const firstRound = await roundsTable.locator('tbody tr').first().textContent()
+    check('each round carries a log-likelihood in bits', /-?\d+(\.\d+)?/.test(firstRound ?? ''), firstRound)
+    const trainedSummary = await page
+      .locator('tr', { hasText: 'Log-likelihood' })
+      .first()
+      .textContent({ timeout: 30000 })
+      .catch((e) => String(e))
+    check('the summary gives the best log-likelihood in bits',
+          /Log-likelihood\s*-\d+(\.\d+)?\s*bits/.test(trainedSummary ?? ''), trainedSummary)
+    const parametersTable = page.locator('table', { hasText: 'Trained' }).last()
+    await parametersTable.locator('tbody tr').first().waitFor({ timeout: 60000 })
+    const firstParameter = await parametersTable.locator('tbody tr').first().textContent()
+    check('training reports the parameters it moved, with start and trained values',
+          /^[A-Za-z_][\w]*-?\d/.test((firstParameter ?? '').replace(/\s+/g, '')), firstParameter)
+    const trainedFile = page.getByRole('button', { name: 'trained.eg' }).last()
+    check('the trained grammar is offered for download', await trainedFile.isVisible())
+
+    // Restricting the run: the button takes the region the genome view shows,
+    // and the view says how many columns of the alignment that covers.
+    await page.getByRole('button', { name: 'Restrict to the visible region' }).last().click()
+    const restricted = await page.getByText(/^Running on /).last().textContent({ timeout: 30000 }).catch((e) => String(e))
+    check('the view runs on the region it is given, at whole-base coordinates',
+          /^Running on \S+:[\d,]+-[\d,]+ —/.test(restricted ?? ''), restricted)
+    // put the alignment inside that region, so the restriction covers it all:
+    // tree.stk is 46 columns with no gaps in its first row
+    const from = Number((/:([\d,]+)-/.exec(restricted ?? '')?.[1] ?? '0').replace(/,/g, ''))
+    await page.getByLabel('Start (1-based)').last().fill(String(from))
+    const covering = page.getByText(/of the alignment's \d+ columns/).last()
+    await covering.waitFor({ timeout: 30000 })
+    const coveringText = await covering.textContent()
+    check('the view counts the alignment columns the region covers',
+          /46 of the alignment's 46 columns/.test(coveringText ?? ''), coveringText)
+    await page.getByRole('button', { name: 'Use the whole alignment' }).last().click()
+    check('the restriction can be lifted again',
+          await page.getByText('Running on the whole alignment.').last().isVisible())
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-training.png'), fullPage: true })
+
     check('no uncaught errors in the page', errors.length === 0, errors.join(' | '))
   } catch (err) {
     check('end-to-end test ran', false, err.message.split('\n').slice(0, 12).join(' / '))

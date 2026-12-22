@@ -188,7 +188,7 @@ SCHEME_EMBEDDED_SRC := src/util/scheme_embedded.cc
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries web jbrowse aligner aligner-wasm aligner-test test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated doc doc-test clean
+.PHONY: all wasm wasm-binaries web jbrowse aligner aligner-wasm aligner-test grammar-library test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated doc doc-test clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -241,6 +241,13 @@ aligner:
 aligner-test:
 	@command -v cargo >/dev/null || { echo "cargo not found: install Rust (https://rustup.rs)" >&2; exit 1; }
 	cd $(ALIGNER_DIR) && cargo test --release
+
+# grammars/library.json: the grammars the JBrowse plugin offers for training,
+# decided by running xrate over grammars/. Regenerate it when a grammar is
+# added, removed or changed; the file is committed, so a plugin build does not
+# need xrate.
+grammar-library: $(XRATE)
+	$(PYTHON) tests/tools/grammar-library.py
 
 # The WebAssembly build and its JavaScript bindings, in nextclade-align/pkg/,
 # which 'pnpm copy-xrate' copies into the plugin. wasm-bindgen's version has

@@ -119,8 +119,8 @@ interface Analysis {
   id: string                       // 'rna-structure', 'xdecoder', 'conservation', ...
   name: string
   description: string              // shown in the view
-  alphabet: 'dna' | 'rna' | 'protein'
-  params: ParamSpec[]              // numbers, integers, booleans, choices, with defaults and limits
+  alphabet: 'dna' | 'rna' | 'protein' | 'any'
+  params: ParamSpec[]              // numbers, integers, booleans, choices, a grammar; with defaults and limits
   validate?(input: AnalysisInput, params: Params): string[]   // e.g. "not in frame"
   run(run: AnalysisRun, input: AnalysisInput, params: Params): Promise<AnalysisResult>
 }
@@ -416,7 +416,8 @@ their inputs.
 | `segments` | `FeatureTrack`: one feature per run of identical labels in an annotation row (for example `#=GC CONSERVATION`), named and colored by label |
 | `quantitative` | `QuantitativeTrack` (`LinearWiggleDisplay`): a wiggle file, or an annotation row mapped to numbers |
 | `structure` | the predicted base pairs as arcs (a `FeatureTrack` with plugin-rna-arcs' `BasePairAdapter` and `LinearBasePairArcDisplay`, shaded by probability); every base pair above a probability threshold as a Hi-C-style triangle (a `HicTrack` with plugin-rna-dotplot's `BasePairProbabilityAdapter`); and a `FeatureTrack` of structured regions, each with attributes `structure` (dot-bracket) and `sequence`, which the RNA structure plugin draws. Both adapters take the same inline data: `refName`, and `pairs` as `[i, j]` or `[i, j, p]` (0-based genome positions, *i* < *j*). Without the RNA plugins, base pairs are a `FeatureTrack` drawn by JBrowse's `LinearArcDisplay` |
-| `summary` | a table in the view: scores, trained parameters, test statistics |
+| `summary` | a label-and-value list in the view: scores, fitted parameters, test statistics |
+| `tables` | tables beside the summary, for results that belong next to each other rather than along the genome: the rounds of a training run, and the parameters it moved |
 
 Tracks hold their features inline (a `FromConfigAdapter` in the track's
 configuration), so a saved session reopens without running xrate again.
@@ -524,31 +525,67 @@ run of a grammar that did not come with the plugin.
 
 ### Training, and running on a region
 
-Annotation runs a fixed model; training fits one. Both should be available
-for any grammar, not only the ones an analysis ships, because the thing
-that makes a grammar worth training is rarely known in advance.
+Annotation runs a fixed model; training fits one. Both are available for any
+grammar, not only the ones an analysis ships, because what makes a grammar
+worth training is rarely known in advance.
 
-- **A general training mode.** The analysis view gains a mode that takes
-  any grammar — one of the library's, or a file the user opens — and runs
-  `xrate -t` on it, showing the trained parameters and the log-likelihood
-  per round. This is genuinely useful for regular grammars (phylo-HMMs:
-  rate classes, conservation, lineage effects), where training is linear in
-  alignment length and a whole viral genome is tractable.
-- **It is not viable for genome-scale SCFG training.** A grammar with
-  base-pairing rules costs O(L²) memory and O(L³) time to train, and the
-  banding that makes *annotation* tractable (`-l`) does not rescue
-  training, which needs the posterior counts over the whole parse. So the
-  mode is offered for SCFGs only on a selected region, with a size limit
-  and a clear warning, and the shipped XDecoder analysis trains only its
-  base-pair probabilities, on a sample of windows.
-- **Selected regions.** The view takes an interval and runs on just that:
-  from the current region selection (an item added to the rubber-band
-  menu — "Run an xrate analysis on this region", "Train on this region"),
-  or from a feature's context menu, using the feature's extent. This is the
-  answer to both problems at once: it makes SCFG training possible at all,
-  and it makes annotation cheap to try. An interval is simply a one-window
-  run with explicit bounds, so it reuses the whole windowing, caching and
-  cancelling path rather than adding a second one.
+**The training analysis** (`src/analyses/training.ts`) takes any grammar —
+one from the library, a file the user opens, or text typed into the view —
+and runs `xrate -g G -t trained.eg -tlog training-log.eg`. It reports a
+table of EM rounds, each with its log-likelihood in bits and the fractional
+improvement, and a table of the parameters training moved, from their
+starting values to the trained grammar's. Both the trained grammar and the
+log of every round are offered for download.
+
+The rounds table marks what xrate warns about rather than hiding it: a round
+where the log-likelihood fell, which EM should never do, and a round whose
+rate-matrix counts came out negative and were clamped, which biases that
+round's estimates upwards. A run that ends on either has not converged, and
+the view says so in its summary.
+
+Two facts about what xrate writes shape the tables. `-tlog` holds one
+grammar per round, the first being the grammar the run started from, so
+round *i*'s log-likelihood and round *i*'s grammar line up. The trained
+grammar is not the last of them: xrate takes one further maximisation step
+after the last round's expectation step and writes that, so the trained
+column comes from `trained.eg` and not from the log.
+
+**Training a grammar with base-pairing rules is bounded by a column limit.**
+Such a grammar costs O(L²) memory and O(L³) time to train, and the banding
+that makes *annotation* of a long alignment tractable (`-l`) does not rescue
+training: a window's expected counts are not the alignment's, and EM sums
+them over the whole alignment every round. The analysis therefore refuses a
+base-pairing grammar on more than 500 columns, naming the limit and asking
+for a region; the shipped XDecoder analysis trains only its base-pair
+probabilities, on a sample of windows.
+
+**Running on a region.** Any analysis view can be restricted to a stretch of
+the genome: with its own "Restrict to the visible region" button, from the
+rubber-band menu, or from a feature's context menu, using the feature's
+extent. The menus come from `src/menus.ts`, which wraps the genome view's
+`rubberBandMenuItems` and each linear display's `contextMenuItems` through
+`Core-extendPluggableElement`, JBrowse offering no extension point for
+either. A region either opens a view already restricted to it or is sent to
+a view that is open.
+
+A restriction is applied before the analysis runs, by cutting the alignment
+down to the columns the region covers and moving the reference's start to
+the first residue that survives (`restrictToRegion` in
+`src/core/alignment.ts`). The analysis then sees a shorter alignment and
+proceeds exactly as it would on a whole one, windowing, caching and
+cancelling included, rather than there being a second path through the code.
+Columns where the reference has a gap are kept when they lie between two of
+its residues, because they are part of the alignment of that stretch.
+
+**The grammar library** is `grammars/`, served from the plugin's
+`dist/grammars/` and fetched one grammar at a time: the library is 1.6 MB
+and a session uses one grammar of it. Which grammars are in it is decided by
+running xrate over `grammars/`, not by a hand-kept list —
+`tests/tools/grammar-library.py` keeps those that load and expand against an
+alignment and that declare a grammar block, which leaves out the alphabet
+files and chain fragments, and records the result in `grammars/library.json`
+for the plugin's build step to read. The view works out each grammar's class
+and parameters from its text, with the same code the windowing path uses.
 
 ### Two extensions to xrate
 

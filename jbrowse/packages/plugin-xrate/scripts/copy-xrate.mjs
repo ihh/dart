@@ -5,6 +5,10 @@
 //                'make wasm' in the repository root), and the licenses
 //   dist/aligner/ Nextclade's aligner as WebAssembly and its JavaScript
 //                bindings (built by 'make aligner-wasm'), and its license
+//   dist/grammars/ the grammars offered for training, fetched one at a time,
+//                with the index the plugin reads to list them. Which grammars
+//                these are is decided by tests/tools/grammar-library.py and
+//                recorded in grammars/library.json.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -40,6 +44,39 @@ for (const [from, to] of copies) {
   fs.mkdirSync(path.dirname(path.join(plugin, to)), { recursive: true })
   fs.copyFileSync(source, path.join(plugin, to))
 }
+// The grammar library: the index, and each grammar it names. The plugin
+// fetches these at run time, so they are copied rather than bundled.
+const libraryFile = path.join(repo, 'grammars/library.json')
+if (!fs.existsSync(libraryFile)) {
+  console.error(`grammars/library.json not found: run 'python3 tests/tools/grammar-library.py' in ${repo} first`)
+  process.exit(1)
+}
+const library = JSON.parse(fs.readFileSync(libraryFile, 'utf8'))
+let libraryBytes = 0
+for (const grammar of library.grammars) {
+  const source = path.join(repo, 'grammars', grammar.path)
+  if (!fs.existsSync(source)) {
+    console.error(`grammars/${grammar.path} is in library.json but not in the repository`)
+    process.exit(1)
+  }
+  const target = path.join(plugin, 'dist/grammars', grammar.path)
+  fs.mkdirSync(path.dirname(target), { recursive: true })
+  fs.copyFileSync(source, target)
+  libraryBytes += grammar.bytes
+}
+// the index the plugin fetches: what it needs to list them, and no more
+fs.writeFileSync(
+  path.join(plugin, 'dist/grammars/index.json'),
+  `${JSON.stringify(
+    {
+      comment: library.comment,
+      grammars: library.grammars.map(({ path: file, bytes, grammars, alphabets }) => ({ path: file, bytes, grammars, alphabets })),
+    },
+    undefined,
+    1,
+  )}\n`,
+)
+
 // A hash of the build, part of the key of every saved result (see
 // src/core/cache.ts), so that a new build of xrate reruns everything.
 const hash = crypto.createHash('sha256')
@@ -48,4 +85,7 @@ fs.writeFileSync(
   path.join(plugin, 'src/xrate/build.js'),
   `// Written by scripts/copy-xrate.mjs: a hash of xrate's WebAssembly build\nexport const xrateBuild = '${hash.digest('hex').slice(0, 16)}'\n`,
 )
-console.log('Copied xrate into src/xrate and dist/xrate, and the aligner into dist/aligner')
+console.log(
+  `Copied xrate into src/xrate and dist/xrate, the aligner into dist/aligner, ` +
+    `and ${library.grammars.length} grammars (${Math.round(libraryBytes / 1024)} kB) into dist/grammars`,
+)

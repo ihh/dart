@@ -214,7 +214,7 @@ alignments, `Purine.stock` (an Rfam RNA family) and `Lysine.stock`.
 
 ## The viral corpus
 
-`data/viral/` holds the genomes the JBrowse analyses run on, and three tools
+`data/viral/` holds the genomes the JBrowse analyses run on, and four tools
 under `tests/tools/` build it. None is part of a test suite; each writes into
 `data/viral/` and is run when the corpus needs rebuilding. Each is
 deterministic: accessions are pinned, and re-running gives the same bytes.
@@ -239,3 +239,18 @@ make aligner && tests/tools/align-viral-sets.sh
 `MIN_SEED_COVER` sets how much of a query seed matches must cover before it is
 aligned; the default, 0.001, is explained in
 `data/viral/alignments/README.md`.
+
+## The grammar library
+
+`tests/tools/grammar-library.py` writes `grammars/library.json`: the grammars
+the JBrowse plugin offers for training. It runs `xrate -g G -x ... -noa
+tests/data/tree.stk` over every grammar in `grammars/` and keeps those that
+succeed and whose expanded grammar declares a grammar block, recording each
+one's path, size, grammar names and alphabets; it prints the rest with the
+error that stopped each, which should match
+[doc/grammars.md](../doc/grammars.md#grammars-that-fail-to-load). Grammars
+over 400 kB are left out, because the plugin fetches them over the network.
+
+It is not part of a test suite. Run it with `make grammar-library` after
+adding, removing or changing a grammar; the result is committed so that
+building the plugin does not need `xrate`.

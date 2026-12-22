@@ -6,10 +6,12 @@ import { ANALYSES } from './analyses'
 import { registerAlignmentSource } from './core/alignmentSource'
 import XrateAdapterF from './XrateAdapter'
 import XrateAnalysisViewF from './XrateAnalysisView'
+import installMenus from './menus'
 import XrateValuesAdapterF from './XrateValuesAdapter'
 import XrateViewF from './XrateView'
 import { version } from './version'
 import './alignerBase'
+import './grammarsBase'
 import './xrateBase'
 
 import type PluginManager from '@jbrowse/core/PluginManager'
@@ -35,6 +37,8 @@ export default class XratePlugin extends Plugin {
   }
 
   configure(pluginManager: PluginManager) {
+    // the rubber-band and feature menus, which open an analysis on a region
+    installMenus(pluginManager)
     // no menus in RPC workers, or in embedded views
     if (isAbstractMenuManager(pluginManager.rootModel)) {
       pluginManager.rootModel.appendToMenu('Add', {

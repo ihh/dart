@@ -41,8 +41,10 @@ pnpm build               # packages/plugin-xrate/dist/ (and the other plugins)
 
 `dist/` holds the plugin (`jbrowse-plugin-xrate.js`), the chunks it loads on
 demand (`chunks/`), xrate itself (`xrate/`, about 1.6 MB, fetched only when
-xrate first runs) and the aligner (`aligner/`, about 370 KB, fetched only
-when something is aligned). Serve the whole directory.
+xrate first runs), the aligner (`aligner/`, about 370 KB, fetched only
+when something is aligned) and the grammar library (`grammars/`, about
+1.6 MB, of which a session fetches an index and the grammars it uses). Serve
+the whole directory.
 
 ## Using it
 
@@ -99,8 +101,12 @@ runs of a character; a digit becomes the feature's score.
 
 | Analysis | What it adds |
 | --- | --- |
+| Conserved and accelerated regions | each column's fitted rate as a wiggle, and features for the runs of conserved and accelerated columns |
+| Lineage-specific acceleration | which branches are accelerated, by name, with a wiggle per called branch |
+| dN/dS (selection on a coding sequence) | ω per codon, its mean as a wiggle, the positively selected codons, and a likelihood-ratio test of ω against 1 |
 | RNA secondary structure (Pfold, or the Rfam grammar) | the predicted structure as arcs; every base pair above a probability as a Hi-C-style triangle; structured regions with their dot-bracket structure and sequence; each position's pairing probability |
 | XDecoder (RNA structure overlapping protein-coding genes) | the same structure tracks, the reading frame of each position, and the substitution rate class outside structures |
+| Train a grammar | no tracks: a table of EM rounds and one of the parameters training moved, with the trained grammar to download |
 
 Each opens a view: paste or open an alignment (Stockholm or aligned FASTA),
 say which row is the reference and where it is in the genome (read from a
@@ -123,6 +129,49 @@ reference-anchored alignment and its provenance. If the alignment has no tree, x
 The view lists the equivalent `xrate` command lines and offers the input
 files for download, so every result can be reproduced with the native
 program.
+
+### Training a grammar
+
+The training analysis fits any grammar's parameters to the alignment by EM.
+The grammar comes from the library, from a file, or from the text area, which
+says what the grammar it holds is: how many emitting states, whether it is a
+codon model, whether it has base-pairing rules, and how many named parameters
+it declares. `Most rounds`, `Least improvement` and `Rounds to forgive` are
+xrate's `-maxrounds`, `-mininc` and `-forgive`.
+
+The results are two tables. The first has a row per EM round with its
+log-likelihood in bits; a round is marked when xrate reports the
+log-likelihood falling, which EM should not do, and when expected counts came
+out negative and were clamped, which biases that round's estimates upwards.
+The second lists the parameters training moved, from their starting values to
+the trained grammar's — which is one maximisation step beyond the last round
+in the log, because that is what xrate writes. Both `trained.eg` and
+`training-log.eg`, the grammar of every round, are offered for download.
+
+A grammar with base-pairing rules is refused on more than 500 columns.
+Training a phylo-SCFG runs inside-outside over the whole alignment every
+round, which is cubic in its length, and it cannot be split into windows the
+way annotation can: a window's expected counts are not the alignment's. Select
+a region and train on that.
+
+The library is served from `dist/grammars/` and fetched one grammar at a
+time. It holds the grammars of `grammars/` that xrate loads and that declare a
+grammar block, as decided by `tests/tools/grammar-library.py` and recorded in
+`grammars/library.json`; run `make grammar-library` after changing a grammar.
+
+### Running on a region
+
+Any analysis can be restricted to a stretch of the genome: with the view's
+"Restrict to the visible region" button, from the rubber-band menu after
+dragging a selection, or from a feature's context menu, which uses the
+feature's extent. A region either opens a view restricted to it or is sent to
+a view that is already open.
+
+The alignment is cut down to the columns that stretch covers before the
+analysis runs, so the analysis sees a shorter alignment and everything else —
+windowing, caching, cancelling — works as it does on a whole one. The view
+says how many of the alignment's columns the region covers, or that the
+reference has no residue there.
 
 Base pairs are drawn by two companion plugins,
 [plugin-rna-arcs](../plugin-rna-arcs/README.md) (arcs) and

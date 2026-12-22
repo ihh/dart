@@ -1,0 +1,508 @@
+{
+ "comment": "Written by tests/tools/grammar-library.py. The grammars xrate loads and expands against an alignment, which the JBrowse plugin offers for training.",
+ "alignment": "tests/data/tree.stk",
+ "maxBytes": 409600,
+ "grammars": [
+  {
+   "path": "2rate_hky85.eg",
+   "bytes": 3138,
+   "grammars": [
+    "HasegawaKishinoYano85_TwoRateParams"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "XDecoder.eg",
+   "bytes": 22773,
+   "grammars": [
+    "Xdecoder"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "akaksgc.eg",
+   "bytes": 136977,
+   "grammars": [
+    "Ancestral_GC_content"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "analyses/conservation-acceleration.eg",
+   "bytes": 7030,
+   "grammars": [
+    "ConservationAcceleration"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "analyses/dnds-classes.eg",
+   "bytes": 7401,
+   "grammars": [
+    "DNDS_Classes"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "analyses/dnds-m0.eg",
+   "bytes": 5447,
+   "grammars": [
+    "DNDS_M0"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "analyses/lineage-acceleration.eg",
+   "bytes": 9139,
+   "grammars": [
+    "LineageAcceleration"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "analyses/neutral-hky85.eg",
+   "bytes": 4722,
+   "grammars": [
+    "NeutralHKY85"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "ancestral_codon_bias.eg",
+   "bytes": 2805,
+   "grammars": [
+    "Ancestral_codon_bias"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "ancestral_gc.eg",
+   "bytes": 3229,
+   "grammars": [
+    "Ancestral_GC_content"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "ancestral_gc3.eg",
+   "bytes": 3029,
+   "grammars": [
+    "Ancestral_codon_GC"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "autodiscgamma.eg",
+   "bytes": 3442,
+   "grammars": [
+    "AutoDiscGamma"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "binary-dna-rich.eg",
+   "bytes": 6232,
+   "grammars": [
+    "binary_DNA_rich"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "binary-dna.eg",
+   "bytes": 6524,
+   "grammars": [
+    "binary_DNA"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "codon.eg",
+   "bytes": 227441,
+   "grammars": [
+    "codon"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "conservation_phylohmm.eg",
+   "bytes": 3522,
+   "grammars": [
+    "ConservationPhyloHMM"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "cpg-dinuc-r4p16.eg",
+   "bytes": 25771,
+   "grammars": [
+    "r4p16"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "cpg-gapped-dinuc-r8p25.eg",
+   "bytes": 52985,
+   "grammars": [
+    "r8p25"
+   ],
+   "alphabets": [
+    "gapped-DNA"
+   ]
+  },
+  {
+   "path": "dinuc.eg",
+   "bytes": 13442,
+   "grammars": [
+    "dinuc"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "ecm-tokenized.eg",
+   "bytes": 287025,
+   "grammars": [
+    "testTokenization"
+   ],
+   "alphabets": [
+    "TokenizedCodon"
+   ]
+  },
+  {
+   "path": "fels81.eg",
+   "bytes": 2463,
+   "grammars": [
+    "Felsenstein81"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "generators/hky85.tmpl.eg",
+   "bytes": 3088,
+   "grammars": [
+    "HasegawaKishinoYano85"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "heger-ponting-holmes-2009/codonML-transmembrane.eg",
+   "bytes": 120552,
+   "grammars": [
+    "codonML"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "heger-ponting-holmes-2009/codonML.eg",
+   "bytes": 118028,
+   "grammars": [
+    "codonML"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "hky85.eg",
+   "bytes": 2795,
+   "grammars": [
+    "HasegawaKishinoYano85"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "jukescantor-parametric.eg",
+   "bytes": 2358,
+   "grammars": [
+    "JukesCantor-parametric"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "jukescantor.eg",
+   "bytes": 1891,
+   "grammars": [
+    "JukesCantor"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "kimura2.eg",
+   "bytes": 2785,
+   "grammars": [
+    "KimuraTwoParameterModel"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "kosiol-holmes-goldman-2007/ecm-rest.eg",
+   "bytes": 50185,
+   "grammars": [
+    "EmpiricalCodonModel"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "loopstem.eg",
+   "bytes": 15638,
+   "grammars": [
+    "pfold"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "ncRnaDualStrand.eg",
+   "bytes": 16705,
+   "grammars": [
+    "ncRnaDualStrand"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "nielsen-yang.eg",
+   "bytes": 143,
+   "grammars": [
+    "Nielsen-Yang"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "nullprot.eg",
+   "bytes": 18493,
+   "grammars": [
+    "nullprot"
+   ],
+   "alphabets": [
+    "Protein"
+   ]
+  },
+  {
+   "path": "nullrna.eg",
+   "bytes": 1622,
+   "grammars": [
+    "nullrna"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "ny_phylohmm.eg",
+   "bytes": 3854,
+   "grammars": [
+    "NielsenYangPhyloHMM"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "overprinter.eg",
+   "bytes": 16181,
+   "grammars": [
+    "Overprinter"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "pfold-mix80-param.eg",
+   "bytes": 36442,
+   "grammars": [
+    "pfold"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "pfold-mix80.eg",
+   "bytes": 31111,
+   "grammars": [
+    "pfold"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "pfold.eg",
+   "bytes": 12906,
+   "grammars": [
+    "pfold"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "prot3.eg",
+   "bytes": 54643,
+   "grammars": [
+    "nullprot3"
+   ],
+   "alphabets": [
+    "Protein"
+   ]
+  },
+  {
+   "path": "prot3gap.eg",
+   "bytes": 55544,
+   "grammars": [
+    "nullprot3"
+   ],
+   "alphabets": [
+    "Protein"
+   ]
+  },
+  {
+   "path": "prot4.eg",
+   "bytes": 91491,
+   "grammars": [
+    "prot4",
+    "nullprot"
+   ],
+   "alphabets": [
+    "Protein"
+   ]
+  },
+  {
+   "path": "rescaled_branch_phylohmm.eg",
+   "bytes": 4796,
+   "grammars": [
+    "DLESS_Doppelganger"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "rev.eg",
+   "bytes": 1574,
+   "grammars": [
+    "rev"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "rfam.eg",
+   "bytes": 16179,
+   "grammars": [
+    "pfold"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "rnadecoder.eg",
+   "bytes": 19415,
+   "grammars": [
+    "RNA-decoder"
+   ],
+   "alphabets": [
+    "RNA"
+   ]
+  },
+  {
+   "path": "site_specific.eg",
+   "bytes": 3990,
+   "grammars": [
+    "Site_specific_frequencies"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "site_specific_protein.eg",
+   "bytes": 3754,
+   "grammars": [
+    "Site_specific_frequencies"
+   ],
+   "alphabets": [
+    "Protein"
+   ]
+  },
+  {
+   "path": "sn.eg",
+   "bytes": 60045,
+   "grammars": [
+    "CodeML_sn_f4x3"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  },
+  {
+   "path": "sqrt.eg",
+   "bytes": 3668,
+   "grammars": [
+    "modified_HKY85"
+   ],
+   "alphabets": [
+    "DNA"
+   ]
+  }
+ ]
+}

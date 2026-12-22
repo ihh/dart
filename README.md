@@ -73,6 +73,17 @@ make aligner-wasm   # the WebAssembly build the JBrowse plugin loads
 
 See [nextclade-align/README.md](nextclade-align/README.md).
 
+The JBrowse plugin offers a library of grammars for training. Which grammars
+are in it is decided by running `xrate` over `grammars/`:
+
+```sh
+make grammar-library   # writes grammars/library.json
+```
+
+The file is committed, so building the plugin does not need `xrate`; run this
+after adding or changing a grammar. See
+[doc/grammars.md](doc/grammars.md#grammars-that-fail-to-load).
+
 ## Documentation
 
 | Page | Contents |

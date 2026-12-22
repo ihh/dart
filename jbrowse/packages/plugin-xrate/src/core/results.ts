@@ -36,9 +36,22 @@ export interface SummaryItem {
   detail?: string
 }
 
+// A table of results that is not a track: the rounds of a training run, say,
+// where the figures belong beside each other rather than along the genome.
+export interface ResultTable {
+  id: string
+  name: string
+  description?: string
+  columns: { key: string; label: string; help?: string }[]
+  // one object per row, keyed by column key; a missing key shows as blank
+  rows: Record<string, string | number | undefined>[]
+}
+
 export interface AnalysisResult {
   tracks: ResultTrack[]
   summary: SummaryItem[]
+  // tables to show beside the summary
+  tables?: ResultTable[]
   // the xrate command lines that produced the results, with the files they
   // read (grammars and the alignment), so they can be rerun natively
   commands: CommandRecord[]

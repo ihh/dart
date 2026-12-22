@@ -20,6 +20,9 @@ export type ParamSpec = {
   | { kind: 'integer'; default: number; min?: number; max?: number }
   | { kind: 'boolean'; default: boolean }
   | { kind: 'choice'; default: string; choices: { value: string; label: string }[] }
+  // a grammar's text: the view offers the library (core/grammarLibrary.ts),
+  // a file to open, and the text itself to edit
+  | { kind: 'grammar'; default: string }
 )
 
 export interface AnalysisInput {
@@ -33,7 +36,10 @@ export interface Analysis {
   // one or two sentences for the view: what the analysis finds, and how
   description: string
   // what the alignment must contain
-  alphabet: 'dna' | 'rna' | 'protein'
+  // which residues the analysis expects, so that an alignment of the wrong
+  // kind is caught before xrate is run. 'any' is for an analysis that takes
+  // the alphabet from the grammar it is given.
+  alphabet: 'dna' | 'rna' | 'protein' | 'any'
   params: ParamSpec[]
   // problems that prevent running, e.g. "the alignment is not in frame"
   validate?(input: AnalysisInput, params: Params): string[]
@@ -52,7 +58,10 @@ export function resolveParams(analysis: Analysis, given: Partial<Params> = {}): 
     const value = given[spec.key]
     if (value === undefined) continue
     if (spec.kind === 'boolean') params[spec.key] = Boolean(value)
-    else if (spec.kind === 'choice') {
+    else if (spec.kind === 'grammar') {
+      if (typeof value !== 'string' || !value.trim()) throw new Error(`${spec.label} is empty`)
+      params[spec.key] = value
+    } else if (spec.kind === 'choice') {
       if (!spec.choices.some((c) => c.value === value)) throw new Error(`${spec.label}: "${value}" is not one of the choices`)
       params[spec.key] = String(value)
     } else {
@@ -72,7 +81,7 @@ const ALPHABETS = { dna: 'ACGTUN', rna: 'ACGUTN', protein: 'ACDEFGHIKLMNPQRSTVWY
 // Checks that the alignment looks like the analysis's alphabet (most
 // residues are nucleotides, for a nucleotide analysis).
 export function alphabetProblems(analysis: Analysis, alignment: Alignment): string[] {
-  if (analysis.alphabet === 'protein') return []
+  if (analysis.alphabet === 'protein' || analysis.alphabet === 'any') return []
   let residues = 0
   let nucleotides = 0
   for (const row of alignment.rows) {

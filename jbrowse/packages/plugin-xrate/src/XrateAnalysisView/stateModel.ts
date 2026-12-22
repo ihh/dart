@@ -20,6 +20,12 @@ const stateModel = types
     reverse: types.optional(types.boolean, false),
     assemblyName: types.optional(types.string, ''),
     params: types.optional(types.frozen<Record<string, number | boolean | string>>(), {}),
+    // run on part of the genome only: empty refName means the whole
+    // alignment. Coordinates are 0-based and the end is exclusive, as
+    // JBrowse's own regions are.
+    regionRefName: types.optional(types.string, ''),
+    regionStart: types.optional(types.number, 0),
+    regionEnd: types.optional(types.number, 0),
     trackIds: types.array(types.string),
     // reuse results of identical xrate runs, kept in the browser (IndexedDB)
     useCache: types.optional(types.boolean, true),
@@ -52,6 +58,13 @@ const stateModel = types
     },
     setAssemblyName(name: string) {
       self.assemblyName = name
+    },
+    // Restrict the run to a stretch of the genome, or pass nothing to run on
+    // the whole alignment again.
+    setRegion(region?: { refName: string; start: number; end: number }) {
+      self.regionRefName = region?.refName ?? ''
+      self.regionStart = region?.start ?? 0
+      self.regionEnd = region?.end ?? 0
     },
     setParam(key: string, value: number | boolean | string) {
       self.params = { ...self.params, [key]: value }
@@ -90,7 +103,12 @@ const stateModel = types
       self.error = message
     },
   }))
-  .views(() => ({
+  .views((self) => ({
+    // The stretch of the genome to run on, if the run is restricted.
+    get region() {
+      if (!self.regionRefName || self.regionEnd <= self.regionStart) return undefined
+      return { refName: self.regionRefName, start: self.regionStart, end: self.regionEnd }
+    },
     menuItems(): MenuItem[] {
       return []
     },
