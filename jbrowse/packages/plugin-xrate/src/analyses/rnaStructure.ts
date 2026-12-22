@@ -5,6 +5,7 @@ import pfold from '@grammars/pfold.eg?raw'
 import rfam from '@grammars/rfam.eg?raw'
 
 import { columns, reverseComplement } from '../core/alignment'
+import { bandOverlapSpans } from '../core/mixing'
 import { pairedProbability } from '../core/structure'
 import { basePairsTrack, structuresTrack, valuesTrack } from '../core/results'
 import { type WindowedStructure, windowedStructure } from './windowedStructure'
@@ -42,6 +43,10 @@ const analysis: Analysis = {
     { key: 'maxSpan', label: 'Longest base pair (columns)', kind: 'integer', default: 200, min: 10, max: 2000,
       help: "xrate's -l: base pairs further apart than this are not considered, which makes time and memory grow linearly with the alignment's length" },
     { key: 'window', label: 'Window (columns)', kind: 'integer', default: 1000, min: 50, max: 20000 },
+    { key: 'tolerance', label: 'Window tolerance', kind: 'choice', default: '0.1', choices: [
+      { value: '0.1', label: '0.1 \u2014 overlap twice the longest base pair' },
+      { value: '0.01', label: '0.01 \u2014 overlap four times the longest base pair' },
+    ], help: "How close a windowed run's base-pair probabilities should be to a run on the whole alignment. The overlap follows from it (doc/Windowing.md measured it), and the window is enlarged if it cannot hold both overlaps and a core, so a tighter tolerance costs both time and memory" },
     { key: 'minProbability', label: 'Smallest base-pair probability shown', kind: 'number', default: 0.05, min: 0.001, max: 1, step: 0.01 },
   ],
   async run(run, input, params) {
@@ -77,8 +82,10 @@ const analysis: Analysis = {
       structureRow: grammar.row,
       pairStates: (name) => grammar.pairStates.includes(name),
       maxSpan: params.maxSpan as number,
-      // room for both overlaps plus a core, so windows make progress
-      window: Math.max(params.window as number, 2 * (params.maxSpan as number) + 1),
+      tolerance: Number(params.tolerance),
+      // room for both overlaps plus a core, so windows make progress and the
+      // overlap the tolerance asks for is not silently halved
+      window: Math.max(params.window as number, 2 * bandOverlapSpans(Number(params.tolerance)) * (params.maxSpan as number) + 1),
       minProbability: params.minProbability as number,
       label: 'Predict structure',
       reference,

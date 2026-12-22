@@ -129,6 +129,48 @@ describe('windows', () => {
   it('rejects impossible windows', () => {
     expect(() => planWindows(100, 0, 0)).toThrow()
     expect(() => planWindows(100, 10, 10)).toThrow()
+    expect(() => planWindows(100, 10, 0, 0)).toThrow(/stride/)
+    expect(() => planWindows(100, 10, 0, 1.5)).toThrow(/stride/)
+  })
+
+  it('starts every window of a codon grammar in frame', () => {
+    // a window that starts out of frame is not an approximation: a codon
+    // grammar reads it three columns at a time from its first column, so
+    // every codon in it is misread. See doc/Windowing.md.
+    for (const [length, size, overlap] of [[9000, 3000, 540], [30000, 6000, 540], [1002, 300, 100], [3000, 999, 1]]) {
+      const windows = planWindows(length!, size!, overlap!, 3)
+      expect(windows.length).toBeGreaterThan(1)
+      expect(windows[0]!.coreStart).toBe(0)
+      expect(windows[windows.length - 1]!.coreEnd).toBe(length)
+      windows.forEach((window, k) => {
+        expect(window.start % 3).toBe(0)
+        expect(window.coreStart % 3).toBe(0)
+        // the last core runs to the end of the alignment, wherever that is
+        if (k < windows.length - 1) expect(window.coreEnd % 3).toBe(0)
+        expect(window.coreStart).toBeGreaterThanOrEqual(window.start)
+        expect(window.coreEnd).toBeGreaterThan(window.coreStart)
+        expect(window.coreEnd).toBeLessThanOrEqual(window.end)
+        if (k > 0) expect(window.coreStart).toBe(windows[k - 1]!.coreEnd)
+      })
+      // every column is annotated by exactly one window
+      const covered = new Array<number>(length!).fill(0)
+      for (const window of windows) for (let c = window.coreStart; c < window.coreEnd; c++) covered[c]!++
+      expect(covered.every((n) => n === 1)).toBe(true)
+    }
+  })
+
+  it('cuts a codon alignment into windows that hold whole codons', () => {
+    // the columns a window covers, read as codons, are the same codons the
+    // whole alignment has: a codon is never split across the boundary
+    const windows = planWindows(900, 300, 60, 3)
+    for (const window of windows) {
+      expect((window.end - window.start) % 3).toBe(0)
+      for (let c = window.coreStart; c < window.coreEnd; c += 3) {
+        // the codon starting at column c in the alignment starts at the same
+        // offset within the window
+        expect((c - window.start) % 3).toBe(0)
+      }
+    }
   })
 
   it('merges per-column results from the window that owns each column', () => {
@@ -209,8 +251,14 @@ b ACGU
 
   it("reads a grammar's parameters and sets its macros", () => {
     const grammar = `(&define CLASSES 4)
-(grammar (pgroup ((pA .25) (pC .75)) ((stay 0.9) (leave 0.1))) (rate (kappa 2) (omega 0.5)) (const ((x 1))))`
-    expect(grammarParameters(grammar)).toEqual({ pA: 0.25, pC: 0.75, stay: 0.9, leave: 0.1, kappa: 2, omega: 0.5, x: 1 })
+(grammar (pgroup ((pA .25) (pC .75)) ((stay 0.9) (leave 0.1))) (rate (kappa 2) (omega 0.5)) (const ((x 1)))
+ (const-pgroup ((piA 0.3) (piC 0.2))) (const-rate (mu 1.5))
+ (pseudocounts (stay 1e-09) (kappa 0 0.0001)) (expected-counts (stay 44.25)))`
+    // the pseudocounts and expected counts a trained grammar carries beside
+    // its parameters are not values of them
+    expect(grammarParameters(grammar)).toEqual({
+      pA: 0.25, pC: 0.75, stay: 0.9, leave: 0.1, kappa: 2, omega: 0.5, x: 1, piA: 0.3, piC: 0.2, mu: 1.5,
+    })
     expect(setDefine(grammar, 'CLASSES', 6)).toMatch(/^\(&define CLASSES 6\)/)
     expect(() => setDefine(grammar, 'OTHER', 1)).toThrow(/no \(&define OTHER/)
   })

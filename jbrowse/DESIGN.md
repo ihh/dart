@@ -358,6 +358,46 @@ results are merged:
 HMM analyses don't need windows, except to spread long alignments over
 several workers (the same scheme, with a small overlap).
 
+**The overlap is not a parameter**: it follows from the grammar and a
+tolerance ε, which is. `core/mixing.ts` reads a macro-expanded grammar,
+classifies it by the five classes of
+[doc/Windowing.md](../doc/Windowing.md#which-situations-are-safe) (what its
+productions emit, whether any emits a column on each side of the nonterminal
+it continues from, whether any has two nonterminals on its right), and for a
+regular grammar finds λ₂, the second eigenvalue of its column-to-column
+transition matrix, by power iteration on mass-zero row vectors. Then
+
+| Class | Overlap | What the summary says |
+| --- | --- | --- |
+| one emitting state (every point-substitution model, `dnds-m0.eg`) | 0 | *exact* |
+| several states, one column each (`conservation-acceleration.eg`, `lineage-acceleration.eg`, `dnds-classes.eg`) | 2 ln(1/ε)/ln(1/λ₂) | the mixing rate it came from |
+| pair emissions or bifurcations, with a band *L* (`pfold.eg`, `XDecoder.eg`) | 2 *L* at ε = 0.1, 4 *L* at ε = 0.01 | that the rule is measured, not proved |
+| pair emissions and no band, or states tied to the column index (`site_specific*.eg`) | — | the run is refused |
+
+An analysis that trains before it annotates gets λ₂ for nothing: `xrate -t`
+writes the grammar fully expanded with its fitted parameters, so the mixing
+rate the plugin uses is the fitted one rather than the template's. This
+matters, because the overlap is very sensitive to `stay` near 1 — ε = 0.01
+needs 456 columns at `stay` = 0.98, 916 at 0.99 and 9,206 at 0.999 — which
+is why a fixed default would be either wrong or wasteful. For all three
+analysis grammars the transition matrix is `stay`·*I* + `jump`·**1** *q*ᵀ, so
+λ₂ *is* `stay`; the plugin computes it anyway, and falls back to the named
+parameter if the productions cannot be reduced to a matrix.
+
+λ₂ is a safe bound and not a tight one: the measurements in
+doc/Windowing.md found the error decaying 5 to 7 times faster, because with
+informative columns the decay is a cliff at the end of the hidden state's
+segment rather than geometric. The summary says so, and no tolerance finer
+than about 1% is offered, because xrate normalizes its posteriors only
+approximately (it writes some above 1).
+
+**Windows of a codon grammar must fall in frame.** A codon grammar reads its
+window three columns at a time from the window's first column, so a boundary
+off frame is not an approximation but the wrong reading frame for every
+codon in the window. `planWindows` therefore takes a *stride*, which
+`core/mixing.ts` sets from the columns one of the grammar's productions
+emits, and rounds every start, end and core boundary to it.
+
 Windows in view run first. Given where the alignment is in the genome,
 `AnalysisRun.windows` gives each window's job a priority, its distance in
 bases from the regions shown in the session's linear genome views (0 if it

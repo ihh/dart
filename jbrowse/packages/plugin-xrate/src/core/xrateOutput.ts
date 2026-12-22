@@ -132,15 +132,21 @@ export function parseSExprs(source: string): SExpr[] {
 
 // The parameters of a (trained) grammar: probability parameters from pgroup
 // blocks and rate parameters from rate blocks, by name. Constant versions
-// (const, const-rate) are included.
+// (const, const-pgroup, const-rate) are included; the pseudocounts and
+// expected counts a trained grammar also carries are not, because they are
+// not the parameter's value (and are written (kappa 0 0.0001), with two
+// numbers, which is why only pairs count).
 export function grammarParameters(grammarText: string): Record<string, number> {
   const parameters: Record<string, number> = {}
   const visit = (expr: SExpr) => {
     if (!Array.isArray(expr)) return
     const head = expr[0]
-    if (head === 'pgroup' || head === 'const') {
+    if (head === 'pgroup' || head === 'const-pgroup' || head === 'const' || head === 'params') {
       for (const group of expr.slice(1)) {
-        if (Array.isArray(group)) for (const entry of group) addEntry(entry)
+        if (Array.isArray(group)) {
+          // a group of pairs, or (with the obsolete spellings) a bare pair
+          if (!addEntry(group)) for (const entry of group) addEntry(entry)
+        }
       }
     } else if (head === 'rate' || head === 'const-rate') {
       for (const entry of expr.slice(1)) addEntry(entry)
@@ -149,10 +155,11 @@ export function grammarParameters(grammarText: string): Record<string, number> {
     }
   }
   const addEntry = (entry: SExpr) => {
-    if (Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string') {
-      const value = Number(entry[1])
-      if (!Number.isNaN(value)) parameters[entry[0]] = value
-    }
+    if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== 'string' || typeof entry[1] !== 'string') return false
+    const value = Number(entry[1])
+    if (Number.isNaN(value)) return false
+    parameters[entry[0]] = value
+    return true
   }
   parseSExprs(grammarText).forEach(visit)
   return parameters

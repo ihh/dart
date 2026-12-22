@@ -190,9 +190,12 @@ export class AnalysisRun {
     options: {
       reference?: Reference
       onWindow?: (done: { window: Window; output: RunOutput }[]) => void
+      // columns per window start: 3 for a codon grammar, whose windows must
+      // fall in frame (core/mixing.ts works this out from the grammar)
+      stride?: number
     } = {},
   ): Promise<{ window: Window; output: RunOutput }[]> {
-    const windows = planWindows(columns(alignment), size, overlap)
+    const windows = planWindows(columns(alignment), size, overlap, options.stride)
     this.expect(windows.length)
     const spans = options.reference ? windowSpans(alignment, options.reference, windows) : []
     const { focus } = this.context

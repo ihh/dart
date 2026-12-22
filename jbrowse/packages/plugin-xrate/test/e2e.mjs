@@ -292,7 +292,10 @@ async function test() {
 
     // In windows: tracks appear as windows finish and are updated in place
     // as more do; the final tracks hold the whole result.
-    await page.getByLabel('Longest base pair (columns)').fill('40')
+    // the overlap follows from the tolerance: twice the longest base pair at
+    // 0.1, so the window is raised to hold both overlaps and a core (the
+    // riboswitch alignment is 104 columns, so 20 and 60 give three windows)
+    await page.getByLabel('Longest base pair (columns)').fill('20')
     await page.getByLabel('Window (columns)').fill('60')
     // the newest run's tracks (track ids end in the run's time and the track)
     const newest = async (id) => {
@@ -309,12 +312,16 @@ async function test() {
       await page.waitForTimeout(4000)
       const row = await page.locator('tr', { hasText: 'Predicted base pairs' }).first().textContent()
       const windowsRow = await page.locator('tr', { hasText: 'Windows' }).first().textContent()
+      const toleranceRow = await page.locator('tr', { hasText: 'Window tolerance' }).first().textContent().catch(() => '')
       const pairsTrack = await newest('pairs')
       const arcs = pairsTrack ? await page.getByTestId(pairsTrack).locator('svg path').count() : -1
-      return { predicted: Number(row.match(/(\d+)\s*$/)?.[1]), windows: Number(windowsRow.match(/Windows\s*(\d+)/)?.[1]), arcs, pairsTrack }
+      return { predicted: Number(row.match(/(\d+)\s*$/)?.[1]), windows: Number(windowsRow.match(/Windows\s*(\d+)/)?.[1]), arcs, pairsTrack, toleranceRow }
     }
     const windowed = await runAgain()
     check('a windowed analysis draws every predicted pair once all windows are done', windowed.windows > 1 && windowed.arcs === windowed.predicted, JSON.stringify(windowed))
+    check('the summary says how safe the windowing is, and where the figure comes from',
+          /Window tolerance/.test(windowed.toleranceRow) && /0\.1/.test(windowed.toleranceRow) && /longest base pair/.test(windowed.toleranceRow),
+          windowed.toleranceRow)
     const savedText = await page.getByText(/\d+ saved \(/).textContent().catch(() => '')
     check('the view says how many results are saved', /\d+ saved/.test(savedText), savedText)
 

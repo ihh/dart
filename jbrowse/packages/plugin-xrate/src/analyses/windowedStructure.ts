@@ -5,6 +5,7 @@
 
 import { type Alignment, type Reference, columns } from '../core/alignment'
 import { type ColumnPair, pairProbabilities, rowPairs } from '../core/structure'
+import { type WindowSafety, bandedScfg, windowSafety, windowSummary } from '../core/mixing'
 import { type Window, mergeRows, mergeValues, ownsSpan } from '../core/windows'
 
 import type { RunOutput } from '../core/xrateOutput'
@@ -19,16 +20,22 @@ export interface WindowedStructureOptions {
   // names of the grammar's states that emit a base pair
   pairStates: (name: string) => boolean
   maxSpan: number
-  // how many times maxSpan the windows overlap by. Inside values in a
-  // window's core are exact at an overlap of maxSpan, but outside values —
-  // which is what the pair posteriors are made of — are not, and at an
+  // how close a windowed run's posteriors should be to a single-window run's.
+  // For a grammar with base pairs this fixes the overlap as a multiple of
+  // maxSpan: two spans for 0.1, four for 0.01 (core/mixing.ts). Inside values
+  // in a window's core are exact at an overlap of maxSpan, but outside values
+  // — which is what the pair posteriors are made of — are not, and at an
   // overlap of exactly maxSpan the worst pair probability in a measured
   // Pfold run was 0.557 out, with 17 of 4015 structure columns wrong. Two
   // spans brought that to 0.0095 and nothing wrong. See doc/Windowing.md.
-  // XDecoder passes 1, because its non-structural model redraws the frame
-  // and rate class at every column and so carries no state between
-  // structures; that was measured too, and is the documented exception.
+  tolerance: number
+  // how many times maxSpan to overlap by, instead of what the tolerance
+  // implies, with the reason shown beside it in the summary. XDecoder passes
+  // 1, because its non-structural model redraws the frame and rate class at
+  // every column and so carries no state between structures; that was
+  // measured too, and is the documented exception.
   overlapSpans?: number
+  overlapNote?: string
   window: number
   // smallest base-pair probability reported
   minProbability: number
@@ -52,10 +59,22 @@ export interface WindowedStructure {
 }
 
 export async function windowedStructure(run: AnalysisRun, alignment: Alignment, options: WindowedStructureOptions): Promise<WindowedStructure> {
-  const overlap = Math.min((options.overlapSpans ?? 2) * options.maxSpan, Math.max(0, options.window - 1))
+  const length = columns(alignment)
+  // the grammar has base pairs (that is what pairStates names), so the
+  // overlap comes from the band and not from any mixing rate
+  const safety = windowSafety(bandedScfg(), {
+    length,
+    window: options.window,
+    tolerance: options.tolerance,
+    maxSpan: options.maxSpan,
+    bandSpans: options.overlapSpans,
+    note: options.overlapNote,
+  })
+  if (safety.refusal) throw new Error(`This alignment is too long to run in one piece, and ${safety.refusal}`)
+  const { size, overlap, stride } = safety.plan
   const results = await run.windows(
     alignment,
-    options.window,
+    size,
     overlap,
     (windowAlignment) => ({
       alignment: windowAlignment,
@@ -67,10 +86,11 @@ export async function windowedStructure(run: AnalysisRun, alignment: Alignment, 
     }),
     {
       reference: options.reference,
-      onWindow: options.onPartial ? (done) => options.onPartial!(mergeWindows(done, columns(alignment), overlap, options)) : undefined,
+      stride,
+      onWindow: options.onPartial ? (done) => options.onPartial!(mergeWindows(done, length, safety, options)) : undefined,
     },
   )
-  return mergeWindows(results, columns(alignment), overlap, options)
+  return mergeWindows(results, length, safety, options)
 }
 
 // Merges the outputs of any of the windows (all of them, or those done so
@@ -78,7 +98,7 @@ export async function windowedStructure(run: AnalysisRun, alignment: Alignment, 
 function mergeWindows(
   results: { window: Window; output: RunOutput }[],
   length: number,
-  overlap: number,
+  safety: WindowSafety,
   options: WindowedStructureOptions,
 ): WindowedStructure {
   const structure: ColumnPair[] = []
@@ -110,11 +130,7 @@ function mergeWindows(
   )
   const summary: SummaryItem[] = [
     { label: 'Columns', value: length },
-    {
-      label: 'Windows',
-      value: windows.length,
-      detail: windows.length > 1 ? `${options.window} columns, overlapping by ${overlap}` : undefined,
-    },
+    ...windowSummary(safety, bandedScfg(), windows.length),
     { label: 'Longest base pair allowed', value: `${options.maxSpan} columns` },
     { label: 'Predicted base pairs', value: structure.length },
   ]
