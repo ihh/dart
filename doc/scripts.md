@@ -181,6 +181,12 @@ them. It needs MetaPost (`mpost`), LaTeX and `dvips`, plus `ps2epsi` and
 in the current directory. If these programs are missing, it reports that
 it created the output file although it did not.
 
+Rates written as expressions are evaluated the way `xrate` evaluates them
+(`PFunc_builder::init_pfunc`): terms side by side and `*` both multiply, `+`
+sums, `/` divides by the next factor only, `(const x)` is the value of `x`,
+and `(x ^ n)` is a power. `tests/tools/test-chaindat.pl` checks this, and
+`make test` runs it.
+
 The [web page](../web/README.md#rate-matrices) draws the same plots as SVG
 in the browser, from a grammar xrate has just trained, with no MetaPost or
 LaTeX; `web/bubble-plot.js` can be used on its own to draw a rate matrix

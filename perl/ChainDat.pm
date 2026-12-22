@@ -236,53 +236,81 @@ sub ratesToDat {
 }
 
 
+# Evaluates a rate or probability expression the way xrate itself does, in
+# PFunc_builder::init_pfunc (src/seq/psexpr.cc): juxtaposition and '*' both
+# multiply, '+' sums, '/' divides by the next factor only, '(const X)' is the
+# value of X (xrate holds such a parameter constant while training; here it is
+# simply a value), and '(X ^ y)' raises X to the numeric power y.
+#
+# The expression is a nested list, so this walks it. An earlier version joined
+# the atoms into a string and passed that to eval, which could not read
+# '(const ...)' at all -- it died on every grammar that uses one, hky85.eg
+# among them -- and silently mis-multiplied juxtaposed factors, since joining
+# "0.25" and "0.5" gives "0.250.5".
 sub parseParams {
   my ($self, $values) = @_;
-  my $value;
-  
-  if (@$values > 1) {		# if mathematical expression...
-    for (my $k = 0; $k < @$values; $k++) {
-      # is it a reference? if so, call recursively
-      if (ref ($values->[$k])) {
-	$values->[$k] = $self->parseParams($values->[$k]);
-      }
-      # is it a defined parameter? if so, substitute
-      if ($self->params_($values->[$k])) {
-	$values->[$k] = $self->params_($values->[$k]);
-      }
-      # unless decimal or scientific notation number or mathematical operator, it's illegal
-      unless ($values->[$k] =~ /^\d*\.?\d*$/
-	      || $values->[$k] =~ /^\d*\.?\d*e-\d+$/
-	      || $values->[$k] eq "*"
-	      || $values->[$k] eq "/"
-	      || $values->[$k] eq "+"
-	      || $values->[$k] eq "-") {
-	croak "\n\nThe parameter '$values->[$k]' in '",@$values,"' isn't defined in your grammar!\n\n\n";
-      }
-    }
-    $value = eval(join("",@$values));
-  }
-  else {			# single parameter or value
-    $value = $values->[0];
+  return $self->parseAtom ($values) unless ref $values;
 
-    # check for special case of entire expression enclosed in parentheses
-    # is it a reference? if so, call recursively
-    if (ref ($value)) {
-      $value = $self->parseParams($value);
-    }
-
-    # is it a defined parameter?  if so, substitute
-    if ($self->params_($value)) {
-      $value = $self->params_($value);
-    }
-    # unless decimal or scientific notation number, it's illegal
-    unless ($value =~ /^\d*\.?\d*$/
-	    || $value =~ /^\d*\.?\d*e-\d+$/) {
-      croak "\n\nThe parameter '$value' isn't defined in your grammar!\n\n\n";
-    }
+  # (F ^ C): a power, not a product
+  if (@$values == 3 && !ref ($values->[1]) && $values->[1] eq "^" && !ref ($values->[2])) {
+    my $exponent = $values->[2];
+    croak "\n\nThe exponent '$exponent' is not a number\n\n\n"
+      unless $exponent =~ /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+    return $self->parseParams ($values->[0]) ** $exponent;
   }
 
-  return $value;
+  # f is the sum so far, g the product being accumulated; both start empty, as
+  # in init_pfunc, so that an empty term contributes nothing
+  my ($f, $g, $div) = (undef, undef, 0);
+  for (my $k = 0; $k < @$values; $k++) {
+    my $term = $values->[$k];
+    my $atom = ref ($term) ? undef : $term;
+
+    if (defined ($atom) && $atom eq "+") {
+      croak "\n\nBad binary arithmetic operator sequence (/+)\n\n\n" if $div;
+      $f = defined ($f) ? (defined ($g) ? $f + $g : $f) : $g;
+      $g = undef;
+      next;
+    }
+    if (defined ($atom) && $atom eq "*") {
+      croak "\n\nBad binary arithmetic operator sequence (/*)\n\n\n" if $div;
+      next;  # juxtaposition already multiplies
+    }
+    if (defined ($atom) && $atom eq "/") {
+      croak "\n\nBad binary arithmetic operator sequence (//)\n\n\n" if $div;
+      $div = 1;
+      next;
+    }
+    if (defined ($atom) && $atom eq "^") {
+      croak "\n\nExponents must appear in the form (F ^ C), with F parenthesized if it is not an atom\n\n\n";
+    }
+    if (defined ($atom) && $atom eq "const") {
+      croak "\n\nIsolated 'const' in an expression\n\n\n" if ++$k >= @$values;
+      $term = $values->[$k];
+    }
+
+    my $h = $self->parseParams ($term);
+    $g = defined ($g) ? ($div ? $g / $h : $g * $h) : $h;
+    $div = 0;
+  }
+  $f = defined ($f) ? (defined ($g) ? $f + $g : $f) : $g;
+
+  return defined ($f) ? $f : 0;
+}
+
+# A single name or number. A name is looked up among the grammar's parameters;
+# note that params_ returns "" for a name it does not know, so this tests
+# whether the value has any length rather than whether it is true -- a
+# parameter whose value is 0 is defined, and used to be rejected here.
+sub parseAtom {
+  my ($self, $atom) = @_;
+
+  my $value = $self->params_ ($atom);
+  return $value if length $value;
+
+  return $atom if $atom =~ /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
+
+  croak "\n\nThe parameter '$atom' isn't defined in your grammar!\n\n\n";
 }
 
 1

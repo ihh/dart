@@ -192,6 +192,7 @@ $(WASM_WEB): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
 #   make test TESTS=scheme
 test: $(XRATE) $(UNIT_TEST) check-generated
 	$(UNIT_TEST)
+	$(PERL) tests/tools/test-chaindat.pl
 	$(PERL) tests/run-tests.pl --xrate $(XRATE) $(TESTS)
 
 test-wasm: wasm
