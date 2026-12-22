@@ -112,7 +112,10 @@ aligned it and what, if anything, it would not align. The first record is
 the reference and the rest are aligned to it, in its coordinates. The
 aligner is
 [Nextclade's](../../../nextclade-align/README.md), extracted and compiled to
-WebAssembly, which keeps indels in coding sequence in frame. Adding another
+WebAssembly, whose gap penalties make indels in coding sequence prefer codon
+boundaries (a preference, not a constraint: see
+[data/viral/alignments/README.md](../../../data/viral/alignments/README.md)
+for how much it buys). Adding another
 aligner means registering an `AlignmentSource` (`src/core/alignmentSource.ts`):
 given a region, its reference and its annotations, a source returns a
 reference-anchored alignment and its provenance. If the alignment has no tree, xrate estimates one first

@@ -29,8 +29,37 @@ Each set's reference is its first member, which is also the genome committed in
 `..` and the one the analyses report coordinates against. The reference's CDS
 annotation, from `../annotations/`, makes the gap penalties frame-aware, so a
 gap inside a coding sequence costs less at a codon boundary than out of frame.
-That is not a small correction: supplying the annotation changes every
-non-reference row in every set.
+
+## What the annotation does
+
+Measured by aligning each set twice, with the annotation and without:
+
+| set | residues that differ | in CDS | outside | gap runs in CDS | of those, in frame |
+| --- | --- | --- | --- | --- | --- |
+| `betacoronavirus` | 13.1% | 13.3% | 4.7% | 5,451 → 3,908 | 29.0% → 33.4% |
+| `dependoparvovirus` | 5.2% | 5.9% | 0.1% | 333 → 238 | 32.1% → 35.7% |
+| `enterovirus` | 8.9% | 9.9% | 0.0% | 961 → 628 | 26.2% → 31.8% |
+| `filovirus` | 8.7% | 9.4% | 6.2% | 2,081 → 1,469 | 25.7% → 29.7% |
+| `lentivirus` | 11.6% | 12.3% | 0.8% | 542 → 394 | 26.2% → 32.5% |
+
+So the two alignments are mostly the same: 5-13% of residue positions move,
+and in the three sets that are almost entirely coding the movement is
+confined to the coding sequence, which is the only place the penalties
+differ. The betacoronavirus and filovirus sets move outside their CDSes too,
+because a gap that shifts inside a gene shifts everything after it until the
+next gap takes up the slack.
+
+The substantive effect is consolidation rather than frame. Across all five
+sets the annotation turns 11,295 gap runs into 8,542 and raises the median
+gap from 3 bases to 4: the same indels, placed as fewer and longer gaps
+instead of many scattered ones.
+
+**It is a preference, not a constraint.** Half of all gap runs are three
+bases or shorter, so a third of them falling in frame is about what chance
+gives; the annotation moves that from 27.5% to 31.0%. At 65-80% identity most
+indels the aligner places inside a gene are still out of frame, and anything
+reading these alignments as frame-correct coding alignments -- a dN/dS
+analysis above all -- has to allow for that.
 
 Seed coverage is set to 0.001, against the aligner's own default of 0.33. The
 default is for variation within a lineage; across a genus seed matches cover

@@ -258,8 +258,9 @@ In order of value for the effort:
 3. **Nextclade's aligner, extracted.** *This is what the analyses use.* A
    banded affine alignment to the reference whose gap-open penalty is lower
    at codon boundaries inside genes and higher out of frame, with gaps pushed
-   outside genes, so coding regions keep their frame; insertions are left out
-   and reported, so the result is reference-anchored. Nextclade is **MIT**,
+   outside genes, so indels in coding sequence prefer codon boundaries;
+   insertions are left out and reported, so the result is
+   reference-anchored. Nextclade is **MIT**,
    so nothing about the licence constrains us.
 
    It lives in `nextclade-align/`, a standalone crate: `src/align/` and
@@ -274,10 +275,16 @@ In order of value for the effort:
    verification.
 
    A curated dataset is not needed: a reference FASTA alone aligns, and a
-   GFF3 annotation on top of it makes the penalties frame-aware. The
-   annotation is not a small correction — supplying it changes every
-   non-reference row of every set. Where a Nextclade dataset does exist for
-   the virus, its reference tree also gives a placement for each sequence.
+   GFF3 annotation on top of it makes the penalties frame-aware. Supplying
+   the annotation moves 5–13% of residue positions, almost all of them inside
+   coding sequence, and consolidates the indels there: over the five sets it
+   turns 11 295 gap runs into 8 542 and raises the median gap from 3 bases to
+   4. It shifts the fraction of gap runs that fall in frame from 27.5% to
+   31.0%, which against a gap-length distribution where half the runs are
+   three bases or shorter is a preference rather than a constraint;
+   `data/viral/alignments/README.md` has the per-set figures. Where a
+   Nextclade dataset does exist for the virus, its reference tree also gives
+   a placement for each sequence.
 
    Measured on the five comparative sets, one reference per clade and no
    dataset — only `--input-ref`, so no annotation:

@@ -25,7 +25,8 @@ export interface AlignmentRequest {
   // The sequences to align to it.
   sequences: NamedSequence[]
   // The genome annotation for the reference, GFF3, when the view has one.
-  // A source that understands coding sequence uses it to keep indels in frame.
+  // A source that understands coding sequence uses it to place indels on
+  // codon boundaries by preference.
   annotations?: string
   // Abandon the work when this aborts.
   signal?: AbortSignal

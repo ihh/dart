@@ -94,7 +94,7 @@ export function nextcladeAlignmentSource({ minSeedCover = DEFAULT_MIN_SEED_COVER
     id: NEXTCLADE_SOURCE_ID,
     name: 'Align here with Nextclade',
     description:
-      'Aligns the sequences to the reference in the browser, keeping indels in coding sequence in frame where the view has an annotation.',
+      'Aligns the sequences to the reference in the browser. Where the view has an annotation, indels in coding sequence prefer codon boundaries.',
 
     accepts(request: AlignmentRequest) {
       return request.sequences.length > 0 && request.reference.sequence.length > 0
