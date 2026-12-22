@@ -885,6 +885,7 @@ fn cmd_real(set: &str, gbk: &str, refname: &str, others: &[String], iters: usize
     );
     println!();
     let mut boundary: Vec<Boundary> = Vec::new();
+    let mut gaps: Vec<GapStats> = Vec::new();
     println!("| pair | identity over MEA pairs | ln-odds | aligned fraction of reference | CDS positions | frame correct | frame correct up to a constant offset | non-CDS positions | called non-coding |");
     println!("|---|---|---|---|---|---|---|---|---|");
     for (k, o) in others.iter().enumerate() {
@@ -898,6 +899,20 @@ fn cmd_real(set: &str, gbk: &str, refname: &str, others: &[String], iters: usize
         let id = identity(x, y, &pred);
 
         let n = x.len().min(ann.frames.len());
+        // Per-position frame calls, with the posterior mass behind each.
+        let mut calls: Vec<u8> = Vec::with_capacity(n);
+        let mut conf: Vec<f32> = Vec::with_capacity(n);
+        for k in 0..n {
+            let mut b = 0usize;
+            for f in 1..4 {
+                if post.frame_x[k][f] > post.frame_x[k][b] {
+                    b = f;
+                }
+            }
+            calls.push(b as u8);
+            conf.push(post.frame_x[k][b]);
+        }
+        gaps.push(gap_runs(x.len(), &pred, &ann.frames, &calls, o));
         let (mut ncds, mut hit, mut nig, mut igok) = (0usize, 0usize, 0usize, 0usize);
         // The model has no notion of where translation starts, so a whole gene
         // may be recovered in a consistent but shifted phase. Count both the
@@ -931,19 +946,6 @@ fn cmd_real(set: &str, gbk: &str, refname: &str, others: &[String], iters: usize
             }
         }
         let ncds_off = *off_hits.iter().max().unwrap_or(&0);
-        // Per-position calls, with the posterior mass behind each one.
-        let mut calls: Vec<u8> = Vec::with_capacity(n);
-        let mut conf: Vec<f32> = Vec::with_capacity(n);
-        for k in 0..n {
-            let mut b = 0usize;
-            for f in 1..4 {
-                if post.frame_x[k][f] > post.frame_x[k][b] {
-                    b = f;
-                }
-            }
-            calls.push(b as u8);
-            conf.push(post.frame_x[k][b]);
-        }
         let called_cod = |k: usize| calls[k] < 3;
         let first_c = (0..n).find(|&k| called_cod(k)).map(|v| v + 1).unwrap_or(0);
         let last_c = (0..n).rev().find(|&k| called_cod(k)).map(|v| v + 1).unwrap_or(0);
@@ -988,6 +990,7 @@ fn cmd_real(set: &str, gbk: &str, refname: &str, others: &[String], iters: usize
         );
     }
     report_boundaries(&boundary, &ann);
+    report_gaps(&gaps);
 }
 
 fn cmd_annot(gbk: &str) {
@@ -1136,6 +1139,156 @@ fn cmd_orient(set: &str, refname: &str, others: &[String]) {
     }
 }
 
+
+/// Gap runs of one pairwise alignment, in reference coordinates.
+///
+/// A deletion run is a maximal run of reference positions with no partner in
+/// the other sequence; an insertion run is the other sequence's bases that
+/// fall between two consecutive aligned reference positions. Runs at either
+/// end of the reference are truncation rather than indel and are left out.
+/// "In frame" means the run's length is a multiple of three.
+struct GapStats {
+    name: String,
+    runs: usize,
+    in_cds: usize,
+    in_cds_frame: usize,
+    model_coding: usize,
+    model_coding_frame: usize,
+    lengths: Vec<usize>,
+}
+
+fn gap_runs(
+    lx: usize,
+    pred: &[(u32, u32)],
+    ann: &[u8],
+    calls: &[u8],
+    name: &str,
+) -> GapStats {
+    let mut g = GapStats {
+        name: name.to_string(),
+        runs: 0,
+        in_cds: 0,
+        in_cds_frame: 0,
+        model_coding: 0,
+        model_coding_frame: 0,
+        lengths: Vec::new(),
+    };
+    let ann_cds = |p: usize| p < ann.len() && ann[p] != 0;
+    let mod_cod = |p: usize| p < calls.len() && calls[p] < 3;
+
+    let mut aligned = vec![false; lx];
+    for &(i, _) in pred {
+        aligned[i as usize] = true;
+    }
+    // Deletion runs.
+    let mut k = 0usize;
+    while k < lx {
+        if aligned[k] {
+            k += 1;
+            continue;
+        }
+        let a = k;
+        while k < lx && !aligned[k] {
+            k += 1;
+        }
+        let b = k - 1;
+        if a == 0 || b == lx - 1 {
+            continue;
+        }
+        let len = b - a + 1;
+        g.runs += 1;
+        g.lengths.push(len);
+        if (a..=b).all(ann_cds) {
+            g.in_cds += 1;
+            if len % 3 == 0 {
+                g.in_cds_frame += 1;
+            }
+        }
+        if (a..=b).all(mod_cod) {
+            g.model_coding += 1;
+            if len % 3 == 0 {
+                g.model_coding_frame += 1;
+            }
+        }
+    }
+    // Insertion runs, placed by the reference positions they sit between.
+    for w in pred.windows(2) {
+        let (i0, j0) = w[0];
+        let (i1, j1) = w[1];
+        let len = (j1 - j0 - 1) as usize;
+        if len == 0 {
+            continue;
+        }
+        g.runs += 1;
+        g.lengths.push(len);
+        if ann_cds(i0 as usize) && ann_cds(i1 as usize) {
+            g.in_cds += 1;
+            if len % 3 == 0 {
+                g.in_cds_frame += 1;
+            }
+        }
+        if mod_cod(i0 as usize) && mod_cod(i1 as usize) {
+            g.model_coding += 1;
+            if len % 3 == 0 {
+                g.model_coding_frame += 1;
+            }
+        }
+    }
+    g
+}
+
+fn report_gaps(g: &[GapStats]) {
+    println!();
+    println!("Gap runs placed inside a coding sequence, and how many of them are a whole");
+    println!("number of codons. \"Annotated CDS\" selects runs lying inside the reference's");
+    println!("GenBank CDS; \"called coding\" selects runs the model itself places inside a");
+    println!("gene, which is where the state space constrains them.");
+    println!();
+    println!("| pair | gap runs | median length | in annotated CDS | of those in frame | in a region called coding | of those in frame |");
+    println!("|---|---|---|---|---|---|---|");
+    let (mut tr, mut tc, mut tcf, mut tm, mut tmf) = (0usize, 0usize, 0usize, 0usize, 0usize);
+    let mut all_len: Vec<usize> = Vec::new();
+    for e in g {
+        let mut l = e.lengths.clone();
+        l.sort_unstable();
+        let med = if l.is_empty() { 0 } else { l[l.len() / 2] };
+        println!(
+            "| {} | {} | {} | {} | {:.3} | {} | {:.3} |",
+            e.name,
+            e.runs,
+            med,
+            e.in_cds,
+            e.in_cds_frame as f64 / e.in_cds.max(1) as f64,
+            e.model_coding,
+            e.model_coding_frame as f64 / e.model_coding.max(1) as f64
+        );
+        tr += e.runs;
+        tc += e.in_cds;
+        tcf += e.in_cds_frame;
+        tm += e.model_coding;
+        tmf += e.model_coding_frame;
+        all_len.extend_from_slice(&e.lengths);
+    }
+    all_len.sort_unstable();
+    let med = if all_len.is_empty() { 0 } else { all_len[all_len.len() / 2] };
+    let short = all_len.iter().filter(|&&v| v <= 3).count();
+    println!(
+        "| **pooled** | **{}** | **{}** | **{}** | **{:.3}** | **{}** | **{:.3}** |",
+        tr,
+        med,
+        tc,
+        tcf as f64 / tc.max(1) as f64,
+        tm,
+        tmf as f64 / tm.max(1) as f64
+    );
+    println!();
+    println!(
+        "{:.1}% of all gap runs are three bases or shorter, so a rate near one in three \
+         is what chance gives for runs whose placement is unconstrained.",
+        100.0 * short as f64 / all_len.len().max(1) as f64
+    );
+}
+
 fn cmd_states() {
     println!("# The state space");
     println!();
@@ -1202,12 +1355,19 @@ fn main() {
         "accuracy" => cmd_accuracy(num(2, 3000), num(3, 3), args.iter().any(|a| a == "--genes")),
         "train" => cmd_train(num(2, 3000), num(3, 3), num(4, 12), args.iter().any(|a| a == "--frameshift")),
         "bench" => {
+            let bpos = args.iter().position(|a| a == "--budget");
+            let budget = bpos
+                .and_then(|k| args.get(k + 1))
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(64usize);
             let sizes: Vec<usize> = args[2..]
                 .iter()
-                .filter_map(|v| v.parse().ok())
+                .enumerate()
+                .filter(|(k, _)| bpos.map_or(true, |b| k + 2 != b + 1))
+                .filter_map(|(_, v)| v.parse().ok())
                 .collect();
             let sizes = if sizes.is_empty() { vec![1000, 2000, 4000] } else { sizes };
-            cmd_bench(&sizes, 2048, args.iter().any(|a| a == "--frameshift"))
+            cmd_bench(&sizes, budget, args.iter().any(|a| a == "--frameshift"))
         }
         "band" => cmd_band(num(2, 4000), &[32, 64, 128, 256, 512]),
         "real" => {

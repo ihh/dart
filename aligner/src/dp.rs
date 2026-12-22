@@ -734,20 +734,21 @@ fn frame_y_idx(r: usize) -> usize {
     frame_y(r).unwrap_or(3)
 }
 
-/// A checkpoint stride that keeps forward residency near `budget_mb`, and never
-/// exceeds the square-root-of-length optimum.
+/// Choose the checkpoint stride.
+///
+/// Residency is `lx / k + k` rows, so memory is least at `k = sqrt(lx)`. The
+/// recomputation costs one extra forward pass at every `k` above one, and `k`
+/// of one checkpoints every row and so recomputes nothing. Time therefore
+/// wants the smallest `k` the budget allows and memory wants `sqrt(lx)`; this
+/// takes `k = 1` when every row fits in the budget and `sqrt(lx)` otherwise.
 pub fn choose_stride(lx: usize, width: usize, budget_mb: usize) -> usize {
     let row = width * NSTATE * std::mem::size_of::<Store>();
-    if row == 0 {
+    if row == 0 || lx == 0 {
         return 1;
     }
-    let rows = (budget_mb * 1024 * 1024 / row).max(2);
-    // Residency is lx / k + k rows; the optimum is k = sqrt(lx).
-    let opt = (lx as f64).sqrt().ceil() as usize;
-    if opt + lx / opt.max(1) <= rows {
-        opt.max(1)
-    } else {
-        // Spend the budget on the larger of the two terms.
-        (lx / (rows / 2).max(1)).max(rows / 2).max(1)
+    let rows = budget_mb.saturating_mul(1024 * 1024) / row;
+    if lx + 2 <= rows {
+        return 1;
     }
+    (lx as f64).sqrt().ceil().max(1.0) as usize
 }

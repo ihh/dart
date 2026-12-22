@@ -265,3 +265,92 @@ fn expected_transition_counts_are_conserved() {
         from_y
     );
 }
+
+#[test]
+fn in_gene_indels_are_whole_codons_by_construction() {
+    // With psi = 0 no path of the model closes a coding gap off phase, so every
+    // gap run inside a gene is a whole number of codons. This is a property of
+    // the state space, so it is checked on the generating process rather than
+    // on a decoded alignment.
+    let mut p = Params::default();
+    p.pi = sim::codon_params(11, 0.02);
+    p.hky.phi = p.null_composition();
+    p.t = [0.3, 0.18, 1.1, 0.75, 0.0];
+    p.gamma_c = 0.02;
+    p.gamma_i = 0.05;
+    p.eps_c = 0.6;
+    p.eps_i = 0.6;
+    p.tau_start = 0.01;
+    p.tau_stop = 0.006;
+    p.psi = 0.0;
+
+    let (mut coding_runs, mut coding_in_frame, mut noncoding_runs) = (0, 0, 0);
+    for seed in 0..12u64 {
+        let s = sim::simulate(&p, 4000, 5000 + seed);
+        // Gap runs of x against y, read off the true alignment.
+        let mut aligned = vec![false; s.x.len()];
+        for &(i, _) in &s.pairs {
+            aligned[i as usize] = true;
+        }
+        let mut k = 0usize;
+        while k < s.x.len() {
+            if aligned[k] {
+                k += 1;
+                continue;
+            }
+            let a = k;
+            while k < s.x.len() && !aligned[k] {
+                k += 1;
+            }
+            let b = k - 1;
+            if a == 0 || b == s.x.len() - 1 {
+                continue;
+            }
+            let len = b - a + 1;
+            if (a..=b).all(|q| s.frame_x[q] != 3) {
+                coding_runs += 1;
+                if len % 3 == 0 {
+                    coding_in_frame += 1;
+                } else {
+                    panic!("coding gap run of length {} is not a whole number of codons", len);
+                }
+            } else {
+                noncoding_runs += 1;
+            }
+        }
+    }
+    assert!(coding_runs > 50, "only {} coding gap runs generated", coding_runs);
+    assert_eq!(coding_runs, coding_in_frame);
+    assert!(noncoding_runs > 0, "no non-coding gap runs to contrast against");
+
+    // And with psi > 0 some of them are not, or the parameter does nothing.
+    let mut q = p.clone();
+    q.psi = 0.5;
+    let mut off_phase = 0;
+    for seed in 0..12u64 {
+        let s = sim::simulate(&q, 4000, 7000 + seed);
+        let mut aligned = vec![false; s.x.len()];
+        for &(i, _) in &s.pairs {
+            aligned[i as usize] = true;
+        }
+        let mut k = 0usize;
+        while k < s.x.len() {
+            if aligned[k] {
+                k += 1;
+                continue;
+            }
+            let a = k;
+            while k < s.x.len() && !aligned[k] {
+                k += 1;
+            }
+            let b = k - 1;
+            if a == 0 || b == s.x.len() - 1 {
+                continue;
+            }
+            if (a..=b).all(|p| s.frame_x[p] != 3) && (b - a + 1) % 3 != 0 {
+                off_phase += 1;
+            }
+        }
+    }
+    assert!(off_phase > 0, "psi = 0.5 produced no frameshifting indel");
+}
