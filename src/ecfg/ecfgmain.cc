@@ -185,6 +185,9 @@ void ECFG_main::init_opts (const char* desc)
 
   opts.add ("ci -checkpoint-inside", checkpoint_inside = true, "hold only a window of the Inside matrix and a checkpoint every so many alignment columns, and refill each column a second time as the Outside fill passes back over it; needs --stream-outside", true,
 	    "wi -whole-inside", "hold the whole Inside matrix, as earlier versions did (the results are the same either way)");
+
+  opts.add ("cc -checkpoint-cyk", checkpoint_cyk = true, "hold only a window of the CYK matrix and a checkpoint every so many alignment columns, and refill each column a second time as the traceback passes back over it", true,
+	    "wc -whole-cyk", "hold the whole CYK matrix, as earlier versions did (the results are the same either way)");
 #if defined(BEAGLE_INCLUDED) && BEAGLE_INCLUDED
   opts.add ("bgl -beagle", use_beagle = false, "use Beagle GPU library to do pruning");
 #else /* BEAGLE_INCLUDED */
@@ -710,7 +713,11 @@ void ECFG_main::annotate_alignments (ostream* align_stream)
 	      CTAG(6,XRATE) << "Annotating using grammar '" << ecfg_name << "'\n";
 
 	      // create CYK matrix; get score & traceback; save emit_loglike; & delete matrix
-	      ECFG_CYK_matrix* cyk_mx = new ECFG_CYK_matrix (ecfg, *stock, asp, env, want_fast_prune);
+	      int cyk_groups = 0, cyk_block = 0, cyk_reach = 0, cyk_pinned = 0;
+	      ECFG_EM_matrix::checkpoint_plan (ecfg, env, checkpoint_cyk && env.banded(),
+					       cyk_groups, cyk_block, cyk_reach, cyk_pinned);
+	      ECFG_CYK_matrix* cyk_mx = new ECFG_CYK_matrix (ecfg, *stock, asp, env, want_fast_prune,
+							     cyk_groups, cyk_block, cyk_reach, cyk_pinned);
 	      if (use_beagle)
 		cyk_mx->compute_phylo_likelihoods_with_beagle();
 	      cyk_mx->fill();

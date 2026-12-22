@@ -1,3 +1,4 @@
+#include <queue>
 #include "ecfg/ecfgdp.h"
 #include "hmm/singletmpl.h"
 #include "util/vector_output.h"
@@ -354,8 +355,11 @@ void ECFG_EM_matrix::show_emit (int subseq, ostream& out) const
 
 ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
 				const Aligned_score_profile& asp, const ECFG_envelope& env,
-				bool use_fast_prune, int groups, int pinned, bool spine)
-  : ECFG_matrix (ecfg, stock, env, groups, pinned, spine),
+				bool use_fast_prune, int groups, int block, int reach, int pinned)
+  : ECFG_matrix (ecfg, stock, env, groups, pinned, block > 0),
+    block (windowed() ? block : 0),
+    reach (windowed() ? reach : 0),
+    lowest_block (0),
     asp (asp),
     ll_row (ecfg.states()),
     prob_row (ecfg.states()),
@@ -364,6 +368,17 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
     fill_up_flag (true)
 
 {
+  // one checkpoint for every block but the lowest, which needs none
+  if (this->block > 0)
+    {
+      const size_t blocks = (size_t) (env.seqlen / this->block) + 1;
+      const size_t words = blocks * (size_t) this->reach * (size_t) win_group_rows * (size_t) ecfg.states();
+      if (CTAGGING(3,ALLOC))
+	CL << "Allocating " << sizeof(Loge)*words << " bytes for " << blocks << " DP checkpoints of "
+	   << this->reach << " end positions, every " << this->block << " end positions\n";
+      checkpoint = vector<Loge> (words, -InfinityLoge);
+    }
+
   // debug: switch off fast_prune via logging
   if (CTAGGING(-99,NO_FAST_PRUNE))
     {
@@ -994,7 +1009,7 @@ void ECFG_EM_matrix::reconstruct_MAP (Stockholm& stock, const ECFG_cell_score_ma
 // which is smallest when block is about sqrt(seqlen*reach): then the matrix
 // costs about 2*sqrt(seqlen*reach) + 2*reach end positions instead of all
 // seqlen of them, at the price of filling each end position twice.
-void ECFG_inside_matrix::checkpoint_plan (const ECFG_scores& ecfg, const ECFG_envelope& env, bool want,
+void ECFG_EM_matrix::checkpoint_plan (const ECFG_scores& ecfg, const ECFG_envelope& env, bool want,
 					  int& groups, int& block, int& reach, int& pinned)
 {
   groups = block = reach = pinned = 0;
@@ -1027,28 +1042,57 @@ void ECFG_inside_matrix::checkpoint_plan (const ECFG_scores& ecfg, const ECFG_en
 ECFG_inside_matrix::ECFG_inside_matrix (const ECFG_scores& ecfg, Stockholm& stock,
 					const Aligned_score_profile& asp, const ECFG_envelope& env,
 					bool use_fast_prune, int groups, int block, int reach, int pinned)
-  : ECFG_EM_matrix (ecfg, stock, asp, env, use_fast_prune, groups, pinned, block > 0),
-    block (windowed() ? block : 0),
-    reach (windowed() ? reach : 0),
-    lowest_block (0),
+  : ECFG_EM_matrix (ecfg, stock, asp, env, use_fast_prune, groups, block, reach, pinned),
     state_inside_ll_remembered (false)
+{ }
+
+void ECFG_inside_matrix::fill_subseq_states (int subseq_idx)
 {
-  if (this->block > 0)
+  for_const_contents (vector<int>, inside_fill_states, s)
+    fill_sum_state (subseq_idx, *s);
+}
+
+void ECFG_inside_matrix::fill()
+{
+  if (block > 0)
+    fill_checkpointed();
+  else
+    fill_whole();
+
+  // do start transitions
+  const int final_subseq_idx = env.subseqs() - 1;
+  for_const_contents (vector<int>, inside_fill_states, d)
+    NatsPSumAcc (final_loglike, NatsPMul (start_ll[*d], cell_at (final_subseq_idx, *d)));
+
+  // warn if score is negative & infinite
+  if (final_loglike <= -InfinityLoge)
+    CLOGERR << "Warning: inside algorithm yielded log-likelihood score of -infinity; check your grammar!\n";
+
+  // print matrix to log for debugging
+  if (CTAGGING(-1,INSIDE_MATRIX))
     {
-      // one checkpoint for every block but the lowest, which needs none
-      const size_t blocks = (size_t) (env.seqlen / this->block) + 1;
-      const size_t words = blocks * (size_t) this->reach * (size_t) win_group_rows * (size_t) ecfg.states();
-      if (CTAGGING(3,ALLOC))
-	CL << "Allocating " << sizeof(Loge)*words << " bytes for " << blocks << " Inside checkpoints of "
-	   << this->reach << " end positions, every " << this->block << " end positions\n";
-      checkpoint = vector<Loge> (words, -InfinityLoge);
+      CL << "Inside matrix:\n";
+      show(CL);
     }
 }
 
+// Fills the matrix one end position at a time, keeping only a window of it and a
+// checkpoint every `block` end positions, so that ensure_ends() can give the
+// Outside fill any end position back. See doc/memory.md.
+//
+// Two passes, because the two chains of subsequences longer than max_subseq_len
+// pull in opposite directions. A prefix (0,len) is split by the envelope into
+// (0,mid) and (mid,len-mid) with len-mid at most max_subseq_len, so it reads
+// only end positions in [len-max_subseq_len,len]: the forward pass has them.
+// A suffix (start,seqlen-start) is split into (start,mid-start) and
+// (mid,seqlen-mid) with mid-start at most max_subseq_len, so it reads the band
+// at [start,start+max_subseq_len] -- around its own start, wherever that is --
+// and the shorter suffixes above it. That is a backward recursion, so it gets a
+// pass of its own, walking the band back the same way the Outside fill will.
 // Copies the band rows of one end position between the matrix and a checkpoint.
 // The prefixes and the suffixes are not copied: they keep their rows for the
 // whole fill.
-void ECFG_inside_matrix::checkpoint_save (int b, int end)
+void ECFG_EM_matrix::checkpoint_save (int b, int end)
 {
   const int slot = end - (block_start (b) - reach);
   Loge* to = &checkpoint[(((size_t) b * reach + slot) * win_group_rows) * ecfg.states()];
@@ -1057,7 +1101,7 @@ void ECFG_inside_matrix::checkpoint_save (int b, int end)
       *to++ = cell (win_long_rows + (win_pinned + (end % win_groups)) * win_group_rows + row, st);
 }
 
-void ECFG_inside_matrix::checkpoint_load (int b, int end)
+void ECFG_EM_matrix::checkpoint_load (int b, int end)
 {
   const int slot = end - (block_start (b) - reach);
   const Loge* from = &checkpoint[(((size_t) b * reach + slot) * win_group_rows) * ecfg.states()];
@@ -1070,7 +1114,7 @@ void ECFG_inside_matrix::checkpoint_load (int b, int end)
 // which is the order the Inside recursion needs: a subsequence's children end no
 // later than it does. The prefixes and the suffixes are left alone -- they keep
 // their rows, so they are filled once and once only.
-void ECFG_inside_matrix::fill_ends (int lo, int hi)
+void ECFG_EM_matrix::fill_ends (int lo, int hi)
 {
   vector<int> group;
   for (int end = lo; end <= hi; ++end)
@@ -1083,8 +1127,7 @@ void ECFG_inside_matrix::fill_ends (int lo, int hi)
 	if (!env.is_long (group[i]))
 	  {
 	    env.get_bif_in (env.subseq[group[i]], bif_in);
-	    for_const_contents (vector<int>, inside_fill_states, s)
-	      fill_sum_state (group[i], *s);
+	    fill_subseq_states (group[i]);
 	  }
     }
 }
@@ -1093,7 +1136,7 @@ void ECFG_inside_matrix::fill_ends (int lo, int hi)
 // which is why the band's rows are copied into the spine; the rest of what it
 // reads is a shorter suffix, or the band at the very top of the alignment, whose
 // rows are pinned.
-void ECFG_inside_matrix::fill_suffixes()
+void ECFG_EM_matrix::fill_suffixes()
 {
   const int last = env.seqlen;
   for (int start = last; start >= 0; --start)
@@ -1102,12 +1145,11 @@ void ECFG_inside_matrix::fill_suffixes()
       if (idx < 0 || !env.is_long (idx))
 	continue;
       env.get_bif_in (env.subseq[idx], bif_in);
-      for_const_contents (vector<int>, inside_fill_states, s)
-	fill_sum_state (idx, *s);
+      fill_subseq_states (idx);
     }
 }
 
-void ECFG_inside_matrix::materialize_block (int b, int hi)
+void ECFG_EM_matrix::materialize_block (int b, int hi)
 {
   const int lo = max (0, block_start (b) - reach);
   window_set (lo, hi);
@@ -1116,7 +1158,7 @@ void ECFG_inside_matrix::materialize_block (int b, int hi)
   fill_ends (block_start (b), min (block_start (b + 1) - 1, hi));
 }
 
-void ECFG_inside_matrix::ensure_ends (int lo, int hi)
+void ECFG_EM_matrix::ensure_ends (int lo, int hi)
 {
   if (block <= 0)
     return;
@@ -1139,33 +1181,12 @@ void ECFG_inside_matrix::ensure_ends (int lo, int hi)
   while (lo < win_lo)
     {
       if (lowest_block <= 0)
-	THROWEXPR ("Inside end position " << lo << " is below the first block");
+	THROWEXPR ("End position " << lo << " is below the first block");
       materialize_block (--lowest_block, win_hi);
     }
 }
 
-void ECFG_inside_matrix::fill()
-{
-  if (block > 0)
-    fill_checkpointed();
-  else
-    fill_whole();
-}
-
-// Fills the matrix one end position at a time, keeping only a window of it and a
-// checkpoint every `block` end positions, so that ensure_ends() can give the
-// Outside fill any end position back. See doc/memory.md.
-//
-// Two passes, because the two chains of subsequences longer than max_subseq_len
-// pull in opposite directions. A prefix (0,len) is split by the envelope into
-// (0,mid) and (mid,len-mid) with len-mid at most max_subseq_len, so it reads
-// only end positions in [len-max_subseq_len,len]: the forward pass has them.
-// A suffix (start,seqlen-start) is split into (start,mid-start) and
-// (mid,seqlen-mid) with mid-start at most max_subseq_len, so it reads the band
-// at [start,start+max_subseq_len] -- around its own start, wherever that is --
-// and the shorter suffixes above it. That is a backward recursion, so it gets a
-// pass of its own, walking the band back the same way the Outside fill will.
-void ECFG_inside_matrix::fill_checkpointed()
+void ECFG_EM_matrix::fill_checkpointed()
 {
   CTAG(4,INSIDE_MATRIX) << "ECFG_inside_matrix::fill: envelope has " << env.subseqs()
 			<< " subsequences, held " << win_groups << " end positions at a time with a checkpoint every "
@@ -1184,8 +1205,7 @@ void ECFG_inside_matrix::fill_checkpointed()
 	if (!(env.is_long (group[i]) && env.subseq[group[i]].end() == last))  // not a suffix
 	  {
 	    env.get_bif_in (env.subseq[group[i]], bif_in);
-	    for_const_contents (vector<int>, inside_fill_states, s)
-	      fill_sum_state (group[i], *s);
+	    fill_subseq_states (group[i]);
 	    if (!env.is_long (group[i]))
 	      spine_save (group[i]);
 	  }
@@ -1205,14 +1225,6 @@ void ECFG_inside_matrix::fill_checkpointed()
 
 
   fill_suffixes();
-
-  // do start transitions
-  const int final_subseq_idx = env.subseqs() - 1;
-  for_const_contents (vector<int>, inside_fill_states, d)
-    NatsPSumAcc (final_loglike, NatsPMul (start_ll[*d], cell_at (final_subseq_idx, *d)));
-
-  if (final_loglike <= -InfinityLoge)
-    CLOGERR << "Warning: inside algorithm yielded log-likelihood score of -infinity; check your grammar!\n";
 }
 
 void ECFG_inside_matrix::fill_whole()
@@ -1221,26 +1233,8 @@ void ECFG_inside_matrix::fill_whole()
   for (int source_subseq_idx = 0; source_subseq_idx < env.subseqs(); ++source_subseq_idx)
     {
       env.get_bif_in (env.subseq[source_subseq_idx], bif_in);
-      for_const_contents (vector<int>, inside_fill_states, s)
-	fill_sum_state (source_subseq_idx, *s);
+      fill_subseq_states (source_subseq_idx);
       show_progress ("Inside", source_subseq_idx, false);
-    }
-
-
-  // do start transitions
-  const int final_subseq_idx = env.subseqs() - 1;
-  for_const_contents (vector<int>, inside_fill_states, d)
-    NatsPSumAcc (final_loglike, NatsPMul (start_ll[*d], cell (final_subseq_idx, *d)));
-
-  // warn if score is negative & infinite
-  if (final_loglike <= -InfinityLoge)
-    CLOGERR << "Warning: inside algorithm yielded log-likelihood score of -infinity; check your grammar!\n";
-
-  // print matrix to log for debugging
-  if (CTAGGING(-1,INSIDE_MATRIX))
-    {
-      CL << "Inside matrix:\n";
-      show(CL);
     }
 }
 
@@ -1538,7 +1532,7 @@ void ECFG_outside_matrix::fill_streaming()
 static int ecfg_inside_plan (const ECFG_scores& ecfg, const ECFG_envelope& env, bool want, int which)
 {
   int plan[4] = { 0, 0, 0, 0 };
-  ECFG_inside_matrix::checkpoint_plan (ecfg, env, want, plan[0], plan[1], plan[2], plan[3]);
+  ECFG_EM_matrix::checkpoint_plan (ecfg, env, want, plan[0], plan[1], plan[2], plan[3]);
   return plan[which];
 }
 
@@ -2027,10 +2021,30 @@ void ECFG_postprob_annotator::flush (GFF_list& gff_list)
 }
 
 ECFG_CYK_matrix::ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock,
-				  const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune)
-  : ECFG_EM_matrix (ecfg, stock, asp, env, use_fast_prune),  // Fast_prune rescales, so there is no need to guard against underflow on large alignments
+				  const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune,
+				  int groups, int block, int reach, int pinned)
+  : ECFG_EM_matrix (ecfg, stock, asp, env, use_fast_prune, groups, block, reach, pinned),  // Fast_prune rescales, so there is no need to guard against underflow on large alignments
     final_state (UndefinedState)
 { }
+
+void ECFG_CYK_matrix::fill_subseq_states (int subseq_idx)
+{
+  for_const_contents (vector<int>, inside_fill_states, s)
+    if (ecfg.state_info[*s].sum_state)
+      fill_sum_state (subseq_idx, *s);  // sum state: fill by summing probs (like Inside)
+    else
+      fill_max_state (subseq_idx, *s);  // not a sum state: fill by taking max's
+}
+
+void ECFG_CYK_matrix::fill_whole()
+{
+  for (int source_subseq_idx = 0; source_subseq_idx < env.subseqs(); ++source_subseq_idx)
+    {
+      env.get_bif_in (env.subseq[source_subseq_idx], bif_in);
+      fill_subseq_states (source_subseq_idx);
+      show_progress ("CYK", source_subseq_idx, false);
+    }
+}
 
 void ECFG_CYK_matrix::fill()
 {
@@ -2039,22 +2053,16 @@ void ECFG_CYK_matrix::fill()
 	final_state = End;
 
   // main DP loop
-  for (int source_subseq_idx = 0; source_subseq_idx < env.subseqs(); ++source_subseq_idx)
-    {
-      env.get_bif_in (env.subseq[source_subseq_idx], bif_in);
-      for_const_contents (vector<int>, inside_fill_states, s)
-	if (ecfg.state_info[*s].sum_state)
-	  fill_sum_state (source_subseq_idx, *s);  // sum state: fill by summing probs (like Inside)
-	else
-	  fill_max_state (source_subseq_idx, *s);  // not a sum state: fill by taking max's
-      show_progress ("CYK", source_subseq_idx, false);
-    }
+  if (block > 0)
+    fill_checkpointed();
+  else
+    fill_whole();
 
   // do start transitions
   const int final_subseq_idx = env.subseqs() - 1;
   for_const_contents (vector<int>, inside_fill_states, d)
   {
-    const Loge f_ll =  NatsPMul (start_ll[*d], cell (final_subseq_idx, *d));
+    const Loge f_ll =  NatsPMul (start_ll[*d], cell_at (final_subseq_idx, *d));
     if (f_ll > final_loglike)
       {
 	final_loglike = f_ll;
@@ -2086,6 +2094,15 @@ ECFG_cell_score_map ECFG_CYK_matrix::traceback()
   // init traceback vars
   int subseq_idx = env.subseqs() - 1;
   int traceback_state = final_state;
+  // The cells of the parse tree still to visit. With the whole matrix in memory
+  // the order does not matter and a stack is as good as anything; with a
+  // checkpointed matrix the traceback has to take them in order of descending
+  // end position, so that it can walk the window down behind it, and the
+  // priority queue below does that. A cell's children end no later than it
+  // does, so a parent is always reached before its children either way, and the
+  // parse tree -- and so everything this function returns or annotates -- is
+  // the same.
+  priority_queue<pair<int,pair<int,int> > > pending;  // (end, (subseq_idx, state))
   stack<int> subseq_idx_stack;
   stack<int> state_stack;
   ECFG_cell_score_map trace;
@@ -2103,16 +2120,31 @@ ECFG_cell_score_map ECFG_CYK_matrix::traceback()
     // terminate this branch of the parse tree if we've reached the End state
     if (traceback_state == End)
     {
-      if (state_stack.empty()) break;
+      if (block > 0)
+	{
+	  if (pending.empty()) break;
+	  subseq_idx = pending.top().second.first;
+	  traceback_state = pending.top().second.second;
+	  pending.pop();
+	}
+      else
+	{
+	  if (state_stack.empty()) break;
 
-      subseq_idx = subseq_idx_stack.top();
-      traceback_state = state_stack.top();
+	  subseq_idx = subseq_idx_stack.top();
+	  traceback_state = state_stack.top();
 
-      subseq_idx_stack.pop();
-      state_stack.pop();
+	  subseq_idx_stack.pop();
+	  state_stack.pop();
+	}
 
       continue;
     }
+
+    // make sure a checkpointed matrix holds this cell and everything it reads
+    if (block > 0)
+      ensure_ends (max (0, env.subseq[subseq_idx].end() - reach),
+		   min (env.seqlen, env.subseq[subseq_idx].end() + reach));
 
     // get subseq & state info
     const Subseq_coords& subseq = env.subseq[subseq_idx];
@@ -2123,7 +2155,7 @@ ECFG_cell_score_map ECFG_CYK_matrix::traceback()
       CL << "CYK traceback: at subsequence (" << subseq.start << ',' << subseq.end() << ") state " << info.name << '\n';
 
     // set up traceback score vars
-    const Loge traceback_ll = cell (subseq_idx, traceback_state);
+    const Loge traceback_ll = cell_at (subseq_idx, traceback_state);
     Loge test_ll, best_ll = -InfinityLoge;
 
     // annotate
@@ -2138,7 +2170,7 @@ ECFG_cell_score_map ECFG_CYK_matrix::traceback()
 
 	env.get_bif_in (subseq, bif_in);
 	for_const_contents (vector<Subseq::Bifurc_in>, bif_in, b)
-	  if ((test_ll = NatsPMul (cell (b->l, l), cell (b->r, r))) > best_ll)
+	  if ((test_ll = NatsPMul (cell_at (b->l, l), cell_at (b->r, r))) > best_ll)
 	    {
 	      best_l_idx = b->l;
 	      best_r_idx = b->r;
@@ -2148,10 +2180,20 @@ ECFG_cell_score_map ECFG_CYK_matrix::traceback()
 	if (best_l_idx < 0)
 	  THROWEXPR ("ECFG traceback failed: couldn't find bifurcation at subseq #" << subseq_idx << ", state #" << traceback_state);
 
-	subseq_idx_stack.push (best_r_idx);
-	subseq_idx = best_l_idx;
-	state_stack.push (r);
-	traceback_state = l;
+	if (block > 0)
+	  {
+	    // take the child that ends later first
+	    pending.push (make_pair (env.subseq[best_l_idx].end(), make_pair (best_l_idx, l)));
+	    pending.push (make_pair (env.subseq[best_r_idx].end(), make_pair (best_r_idx, r)));
+	    traceback_state = End;  // move on to the next cell in the queue
+	  }
+	else
+	  {
+	    subseq_idx_stack.push (best_r_idx);
+	    subseq_idx = best_l_idx;
+	    state_stack.push (r);
+	    traceback_state = l;
+	  }
 
       }
     else  // not a bifurcation
@@ -2176,7 +2218,7 @@ ECFG_cell_score_map ECFG_CYK_matrix::traceback()
 
 	    // loop over outgoing transitions
 	    for_const_contents (vector<int>, outgoing[traceback_state], d)
-	      if ((test_ll = NatsPMul3 (cell (dest_subseq_idx, *d),
+	      if ((test_ll = NatsPMul3 (cell_at (dest_subseq_idx, *d),
 					 trans_ll (traceback_state, *d),
 					 emit_ll)) > best_ll)
 		  {

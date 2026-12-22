@@ -258,7 +258,53 @@ struct ECFG_EM_matrix : ECFG_matrix
   vector<Subseq::Bifurc_in> bif_in;  // scratch, used to store bifurcation list returned by envelope during DP
 
   // constructor
-  ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = false, int groups = 0, int pinned = 0, bool spine = false);
+  // Checkpointing (Grice, Hughey & Speck's idea, adapted to the band; see
+  // doc/memory.md). The Inside and CYK recursions at end position e read only
+  // the end positions in [e-max_subseq_len,e], so a run of max_subseq_len
+  // consecutive end positions is enough to restart either of them. With
+  // checkpoints that far apart every `block` end positions, the forward fill can
+  // throw away all but a window of the matrix, and whatever reads the matrix
+  // backwards afterwards -- the Outside fill, or the CYK traceback -- can have
+  // any end position back by recomputing the block it is in.
+  int block;                 // end positions between checkpoints, 0 if not checkpointing
+  int reach;                 // end positions a checkpoint holds; how far either side of an
+                             // end position the backward pass reads the matrix
+  int lowest_block;          // the lowest block that has been recomputed into the window
+  vector<Loge> checkpoint;   // checkpoint[((b*reach + i)*win_group_rows + j)*states() + s]
+
+  // Works out how far either side of an end position the backward pass reads
+  // this matrix, how many end positions to put between checkpoints, how many the
+  // window therefore has to hold, and how many to pin at the top of the
+  // alignment; `block` and `groups` come back as 0 if checkpointing is not worth
+  // it, or not possible.
+  static void checkpoint_plan (const ECFG_scores& ecfg, const ECFG_envelope& env, bool want,
+			       int& groups, int& block, int& reach, int& pinned);
+
+  // Makes sure the window holds every end position in [lo,hi], recomputing
+  // blocks from their checkpoints if it has to.
+  void ensure_ends (int lo, int hi);
+
+  // fills one subsequence's cells: Inside sums, CYK maximizes
+  virtual void fill_subseq_states (int subseq_idx) { THROWEXPR ("fill_subseq_states not implemented"); }
+
+  // fills the matrix a window at a time, keeping checkpoints
+  void fill_checkpointed();
+  // fills the subsequences longer than max_subseq_len whose end is the end of
+  // the alignment, longest last
+  void fill_suffixes();
+  // fills the band's rows for the end positions in [lo,hi], which must already be
+  // in the window, and whose own reads must be in it too
+  void fill_ends (int lo, int hi);
+  // recomputes block b from its checkpoint, keeping the end positions up to hi
+  void materialize_block (int b, int hi);
+  // copies one end position's band rows to and from checkpoint b
+  void checkpoint_save (int b, int end);
+  void checkpoint_load (int b, int end);
+  // the lowest end position of block b, and the block an end position is in
+  inline int block_start (int b) const { return b * block; }
+  inline int block_of (int end) const { return end / block; }
+
+  ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = false, int groups = 0, int block = 0, int reach = 0, int pinned = 0);
 
   // EM methods
   inline bool calc_annot_emit_ll (int subseq_idx, int state_idx, Loge& annot_emit_ll);  // calculates likelihood due to probabilistic/deterministic annotation tracks, places in annot_emit_ll, returns true if annot_emit_ll > -InfinityLoge
@@ -342,33 +388,13 @@ struct ECFG_trainer
 // In this matrix, cell(SUBSEQ,STATE) is the sum-of-scores for all parse subtrees rooted in STATE and emitting SUBSEQ
 struct ECFG_inside_matrix : ECFG_EM_matrix, ECFG_inside_calculator
 {
-  // Checkpointing (Grice, Hughey & Speck's idea, adapted to the band; see
-  // doc/memory.md). The Inside recursion at end position e reads only the end
-  // positions in [e-max_subseq_len,e], so a run of max_subseq_len consecutive
-  // end positions is enough to restart it. With checkpoints that far apart
-  // every `block` end positions, the forward fill can throw away all but a
-  // window of the matrix, and the Outside fill, which runs backwards, can have
-  // any end position back by recomputing the block it is in.
-  int block;                 // end positions between checkpoints, 0 if not checkpointing
-  int reach;                 // end positions a checkpoint holds; how far either side of an
-                             // end position the Outside fill reads the Inside matrix
-  int lowest_block;          // the lowest block that has been recomputed into the window
-  vector<Loge> checkpoint;   // checkpoint[((b*reach + i)*win_group_rows + j)*states() + s]
-
-  // Works out how far either side of an end position the Outside fill reads
-  // this matrix, how many end positions to put between checkpoints, and how
-  // many the window therefore has to hold; `block` and `groups` come back as 0
-  // if checkpointing is not worth it, or not possible.
-  static void checkpoint_plan (const ECFG_scores& ecfg, const ECFG_envelope& env, bool want,
-			       int& groups, int& block, int& reach, int& pinned);
-
-  // constructor. `groups` is passed to ECFG_matrix; `block` and `reach` turn on
-  // checkpointing, which needs a window.
+  // constructor. `groups` and `pinned` are passed to ECFG_matrix; `block` and
+  // `reach` turn on checkpointing, which needs a window.
   ECFG_inside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = false, int groups = 0, int block = 0, int reach = 0, int pinned = 0);
-  // fills the suffixes, longest last; see fill_checkpointed()
-  void fill_suffixes();
   // build method
   void fill();
+  void fill_subseq_states (int subseq_idx);
+
   // virtual ECFG_inside_calculator method
   Loge state_inside_ll (int state, const Subseq_coords& subseq) const;
 
@@ -381,27 +407,8 @@ struct ECFG_inside_matrix : ECFG_EM_matrix, ECFG_inside_calculator
   bool state_inside_ll_remembered;  // if true, state_inside_ll() reads the table
   void remember_state_inside_ll (int state, int subseq_idx);
 
-  // Makes sure the window holds every end position in [lo,hi], recomputing
-  // blocks from their checkpoints if it has to. Only call this with hi no
-  // greater than the highest end position the window has reached, and with lo
-  // descending: the fill goes forwards and the recomputation backwards, so an
-  // end position that has been passed twice is gone for good.
-  void ensure_ends (int lo, int hi);
-
 private:
   void fill_whole();
-  void fill_checkpointed();
-  // fills the band's rows for the end positions in [lo,hi], which must already
-  // be in the window, and whose own reads must be in it too
-  void fill_ends (int lo, int hi);
-  // recomputes block b from its checkpoint, keeping the end positions up to hi
-  void materialize_block (int b, int hi);
-  // copies one end position's band rows to and from checkpoint b
-  void checkpoint_save (int b, int end);
-  void checkpoint_load (int b, int end);
-  // the lowest end position of block b, and the block an end position is in
-  inline int block_start (int b) const { return b * block; }
-  inline int block_of (int end) const { return end / block; }
 };
 
 // Something that wants the posterior probabilities of a subsequence.
@@ -622,14 +629,24 @@ struct ECFG_CYK_matrix : ECFG_EM_matrix
   // data
   int final_state;  // state of final cell, for traceback
 
-  // constructor
-  ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = true);
+  // constructor. `groups` and `pinned` are passed to ECFG_matrix; `block` and
+  // `reach` turn on checkpointing, which needs a window.
+  ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = true, int groups = 0, int block = 0, int reach = 0, int pinned = 0);
 
   // build method
   void fill();
+  void fill_subseq_states (int subseq_idx);
 
-  // Traceback/annotation method
+  // Traceback/annotation method. With a checkpointed matrix the traceback takes
+  // the cells of the parse tree in order of descending end position -- a child
+  // of a cell ends no later than the cell does, so that order still reaches a
+  // parent before its children -- and walks the window back as it goes. The
+  // parse tree, and so the result, is the same either way: only the order in
+  // which its cells are visited changes.
   ECFG_cell_score_map traceback();  // automatically annotates Stockholm alignment
+
+private:
+  void fill_whole();
 };
 
 
@@ -929,7 +946,7 @@ void ECFG_EM_matrix::fill_max_state (int source_subseq_idx, int source_state_idx
 	  const int r = info.rdest;
 
 	  for_const_contents (vector<Subseq::Bifurc_in>, bif_in, b)
-	    ll = max (ll, NatsPMul (cell (b->l, l), cell (b->r, r)));
+	    ll = max (ll, NatsPMul (cell_at (b->l, l), cell_at (b->r, r)));
 	}
       else
 	{
@@ -946,7 +963,7 @@ void ECFG_EM_matrix::fill_max_state (int source_subseq_idx, int source_state_idx
 	      for (int outgoing_idx = 0; outgoing_idx < (int) outgoing_s.size(); ++outgoing_idx)
 		{
 		  const int d = outgoing_s[outgoing_idx];
-		  ll = max (ll, NatsPMul (cell (dest_subseq_idx, d), outgoing_ll_s[outgoing_idx]));
+		  ll = max (ll, NatsPMul (cell_at (dest_subseq_idx, d), outgoing_ll_s[outgoing_idx]));
 		}
 
 	      // add emit score (even if fill_up fails, in which case emit score might be -inf)
@@ -958,7 +975,7 @@ void ECFG_EM_matrix::fill_max_state (int source_subseq_idx, int source_state_idx
     }
 
   // store
-  cell (source_subseq_idx, source_state_idx) = ll;
+  cell_ref (source_subseq_idx, source_state_idx) = ll;
 }
 
 Loge ECFG_matrix::trans_ll (int src_state, int dest_state) const
