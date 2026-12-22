@@ -3,7 +3,7 @@
 (grammar
  (name rev)
  (transient-meta
-  (training-info (unix-time 1797901484) (final-bits -132.838) (alignment-filename tests/data/tree.stk)))
+  (training-info (unix-time 1797924025) (final-bits -132.787) (alignment-filename tests/data/tree.stk)))
  (update-rates 1)
  (update-rules 0)
 

@@ -323,9 +323,18 @@ Post-iteration log-likelihood = -137.519 bits
 Best log-likelihood: -137.517
 ```
 
-The trained grammar keeps the best parameters found. It also records when and
-on what it was trained, and the expected counts from the final round of EM
-(abbreviated):
+The trained grammar keeps the best parameters found. A round reports the
+log-likelihood of the parameters it started from, so the last round's
+maximisation step produces parameters no round has scored; the
+`Checking post-iteration log-likelihood` pass scores them, and they are kept if
+they are better and discarded for the best round's if they are not. That pass
+runs however EM ended, the round limit of `-mr` included, so `final-bits` below
+is always the log-likelihood of the parameters in the file. It is one inside
+fill rather than a full round, around a tenth of a round's cost, and it is
+skipped only for `-mr 0`, which runs no EM at all.
+
+The grammar also records when and on what it was trained, and the expected
+counts from the final round of EM (abbreviated):
 
 ```scheme
 (grammar

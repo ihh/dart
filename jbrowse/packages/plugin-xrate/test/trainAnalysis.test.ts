@@ -7,7 +7,7 @@ import { findAnalysis } from '../src/analyses'
 import { runAnalysis } from '../src/core/analysis'
 import { parseAlignment } from '../src/core/alignment'
 import { grammarParameters } from '../src/core/xrateOutput'
-import { DEFAULT_COLUMN_LIMIT, columnLimitProblems, superlinearCost } from '../src/analyses/training'
+import { DEFAULT_COLUMN_LIMIT, TRAINED, columnLimitProblems, superlinearCost } from '../src/analyses/training'
 import { trainingWithParameters } from '../src/core/training'
 import { read, recordingExecutor, xrateRunner } from './simulate'
 
@@ -79,6 +79,28 @@ describe('training a grammar', () => {
     expect(Number(item('Log-likelihood')!.value)).toBeLessThan(0)
     expect(item('Rounds')!.detail).toMatch(/stopping/)
     expect(Number(item('Rounds')!.value)).toBe(table(result, 'rounds').rows.length)
+  })
+
+  it('scores the last round’s parameters even when the round limit is what stopped it', async () => {
+    // A round reports the log-likelihood of the parameters it started from, so
+    // the last maximisation step is scored after the loop however the loop
+    // ended. The trained grammar's own (final-bits) is therefore always the
+    // score of the parameters in it.
+    const limited = await runAnalysis(
+      await analysis.load(),
+      { alignment, reference },
+      { grammar: read('grammars/hky85.eg'), maxRounds: 2, minIncrease: 0.001, forgive: 1 },
+      { run },
+    )
+    const rounds = limited.summary.find((x) => x.label === 'Rounds')!
+    expect(rounds.detail).toMatch(/hit 2 iterations/)
+    const bits = /\(\s*final-bits\s+(-?[\d.]+)\s*\)/.exec(limited.files![TRAINED]!)
+    expect(bits).not.toBeNull()
+    const reported = limited.summary.find((x) => x.label === 'Log-likelihood')!
+    expect(Number(bits![1])).toBeCloseTo(Number(reported.value), 2)
+    // an unscored last step would leave postIteration undefined, and the
+    // summary would say only "bits."
+    expect(reported.detail).toMatch(/scored|maximisation step/)
   })
 
   it('takes a protein alignment, because the alphabet comes from the grammar', async () => {

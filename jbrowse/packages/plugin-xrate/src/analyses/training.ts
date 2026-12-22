@@ -20,7 +20,7 @@ import type { Training } from '../core/training'
 import type { AnalysisResult, ResultTable, SummaryItem } from '../core/results'
 import type { AnalysisRun } from '../core/run'
 
-const TRAINED = 'trained.eg'
+export const TRAINED = 'trained.eg'
 const TRAINING_LOG = 'training-log.eg'
 
 // The default column limit for a grammar whose dynamic programming is not
@@ -85,11 +85,7 @@ export function columnLimitProblems(grammarText: string, columnCount: number, li
 // What trained.eg holds, in the words of how this run ended.
 export function whatTrainedHolds(result: Training): string {
   if (result.postIteration === undefined) {
-    return result.rounds.length
-      ? 'bits, for the best round. The run stopped at its round limit, so xrate did not score the parameters ' +
-          'the last round produced: the trained grammar holds those unscored parameters, not this round’s. ' +
-          'Allow more rounds to have them scored.'
-      : 'bits.'
+    return 'bits.'
   }
   if (result.best !== undefined && result.postIteration < result.best) {
     return (

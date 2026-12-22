@@ -3,7 +3,7 @@
 (grammar
  (name irrev)
  (transient-meta
-  (training-info (unix-time 1797892999) (final-bits -130.199) (alignment-filename tests/data/tree.stk)))
+  (training-info (unix-time 1797924025) (final-bits -129.746) (alignment-filename tests/data/tree.stk)))
  (update-rates 1)
  (update-rules 0)
 

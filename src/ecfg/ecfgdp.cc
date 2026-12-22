@@ -2363,6 +2363,7 @@ void ECFG_trainer::iterate_quick_EM (int forgive)
   PScores best_pscores, old_pscores;  // the parameter values, for ECFGs in which the transitions/chains are parametric
 
   bool reached_max_iter = false;
+  int iters_done = 0;
   for (int iter = 0; ; ++iter)
   {
     // check for max iterations
@@ -2401,6 +2402,7 @@ void ECFG_trainer::iterate_quick_EM (int forgive)
 
     // update ECFG
     counts.update_ecfg (ecfg);
+    ++iters_done;
 
     if (CTAGGING(5,ECFG_EM ECFG_COUNTS))
       counts.show (ecfg, CL);
@@ -2450,11 +2452,16 @@ void ECFG_trainer::iterate_quick_EM (int forgive)
     }	// end if (iter > 0)
   }	// end for (int iter = 0; ; ++iter)
 
-  // since we only update the best log-likelihood the round *after* the new params are calculated,
-  // we need to check for an increase one last time.
-  // However, if we've maxed out our total number of iterations, then we DON'T do this last DP run,
-  // because the user has waited long enough (this also keeps runtime down for the case when em_max_iter==0)
-  if (!reached_max_iter)
+  // The best log-likelihood is only updated the round *after* the parameters
+  // that scored it were calculated, so the last maximisation step's parameters
+  // have not been scored when the loop ends, however it ended. Score them, so
+  // that the grammar left in ecfg is one whose log-likelihood is known: EM's
+  // monotonicity guarantee does not cover this step, since pseudocounts and
+  // the clamping of negative expected counts can both lower the likelihood.
+  //
+  // With em_max_iter == 0 no maximisation step ran, so there is nothing to
+  // score and the grammar is returned as it came in.
+  if (iters_done > 0)
     {
       CTAG(6,ECFG_EM ECFG_EM_PROGRESS) << "Checking post-iteration log-likelihood\n";
       do_dp (false);
