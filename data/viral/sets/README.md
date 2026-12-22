@@ -14,6 +14,24 @@ figure in a paper.
 | `lentivirus` | 4 | 9,181–10,359 | the HIV-1 Rev response element and the *gag-pol* frameshift |
 | `dependoparvovirus` | 8 | 4,286–4,857 | the AAV2 inverted terminal repeats; the negative control |
 
+## Reading frames
+
+`gbk/` holds the GenBank flatfile of every accession, fetched by
+`tests/tools/fetch-viral-cds.sh`, one file per accession. These carry each
+member's own curated CDS features, and so its reading frames.
+
+They are what an inferred reading frame is scored against. The alignments in
+`../alignments/` cannot serve: an aligner produced them, so agreement with one
+measures agreement with that aligner rather than accuracy. The CDS features are
+independent of every aligner.
+
+Two kinds of annotated frameshift are in these records, both as a `join()`.
+Seven records join spans that skip exactly one base, which is how a deposited
+base outside the reading frame is recorded, among them every filovirus GP
+editing site. Nineteen join spans that overlap by one base, repeating it: the
+programmed ribosomal frameshift of every coronavirus ORF1ab and every
+lentivirus *gag-pol*. Anything reading these features needs to expect both.
+
 Each set spans a genus or a species group rather than strains of one virus.
 Strains are nearly identical and so carry almost no substitutions to learn
 from; these ranges are the ones over which the features above are reported to

@@ -1,0 +1,691 @@
+LOCUS       NC_038307               7399 bp ss-RNA     linear   VRL 24-AUG-2018
+DEFINITION  Coxsackievirus B3 mRNA, complete genome.
+ACCESSION   NC_038307
+VERSION     NC_038307.1
+DBLINK      BioProject: PRJNA485481
+KEYWORDS    RefSeq.
+SOURCE      Coxsackievirus B3
+  ORGANISM  Coxsackievirus B3
+            Viruses; Riboviria; Orthornavirae; Pisuviricota; Pisoniviricetes;
+            Picornavirales; Picornaviridae; Ensavirinae; Enterovirus;
+            Enterovirus betacoxsackie.
+REFERENCE   1  (bases 1 to 7399)
+  AUTHORS   Tracy,S., Chapman,N.M. and Tu,Z.
+  TITLE     Coxsackievirus B3 from an infectious cDNA copy of the genome is
+            cardiovirulent in mice
+  JOURNAL   Arch. Virol. 122 (3-4), 399-409 (1992)
+   PUBMED   1310000
+REFERENCE   2  (bases 1 to 7399)
+  AUTHORS   Klump,W.M., Bergmann,I., Muller,B.C., Ameis,D. and Kandolf,R.
+  TITLE     Complete nucleotide sequence of infectious Coxsackievirus B3 cDNA:
+            two initial 5' uridine residues are regained during plus-strand RNA
+            synthesis
+  JOURNAL   J. Virol. 64 (4), 1573-1583 (1990)
+   PUBMED   2157045
+REFERENCE   3  (bases 1 to 7399)
+  AUTHORS   Lindberg,A.M., Stalhandske,P.O. and Pettersson,U.
+  TITLE     Genome of coxsackievirus B3
+  JOURNAL   Virology 156 (1), 50-63 (1987)
+   PUBMED   3027968
+REFERENCE   4  (bases 1 to 7399)
+  CONSRTM   NCBI Genome Project
+  TITLE     Direct Submission
+  JOURNAL   Submitted (24-AUG-2018) National Center for Biotechnology
+            Information, NIH, Bethesda, MD 20894, USA
+COMMENT     PROVISIONAL REFSEQ: This record has not yet been subject to final
+            NCBI review. The reference sequence is identical to M88483.
+            COMPLETENESS: full length.
+FEATURES             Location/Qualifiers
+     source          1..7399
+                     /organism="Coxsackievirus B3"
+                     /mol_type="genomic RNA"
+                     /db_xref="taxon:12072"
+                     /lab_host="Homo sapiens"
+     5'UTR           1..742
+                     /note="putative"
+     misc_difference 35
+                     /note="'' in misc_difference; Nucleotide is not present in
+                     citations 2 and 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 274
+                     /note="'' in misc_difference; Nucleotide is not present in
+                     citation 2."
+                     /citation=[3]
+                     /replace=""
+     misc_difference 610
+                     /note="t in citation 1 and 2; c in citation 3.; 'c' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 647
+                     /note="'t' in misc_difference; c in citations 1 and 2; t
+                     in citation 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 667
+                     /note="t in citations 1 and 2; c in citation 3.; 'c' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     gene            743..7300
+                     /locus_tag="D1P32_gp1"
+                     /db_xref="GeneID:37616476"
+     CDS             743..7300
+                     /locus_tag="D1P32_gp1"
+                     /note="putative"
+                     /codon_start=1
+                     /product="polyprotein"
+                     /protein_id="YP_009505604.1"
+                     /db_xref="GeneID:37616476"
+                     /translation="MGAQVSTQKTGAHETRLNASGNSIIHYTNINYYKDAASNSANRQ
+                     DFTQDPGKFTEPVKDIMIKSLPALNSPTVEECGYSDRVRSITLGNSTITTQECANVVV
+                     GYGVWPDYLKDSEATAEDQPTQPDVATCRFYTLDSVQWQKTSPGWWWKLPDALSNLGL
+                     FGQNMQYHYLGRTGYTVHVQCNASKFHQGCLLVVCVPEAEMGCATLDNTPSSAELLGG
+                     DSAKEFADKPVASGSNKLVQRVVYNAGMGVGVGNLTIFPHQWINLRTNNSATIVMPYT
+                     NSVPMDNMFRHNNVTLMVIPFVPLDYCPGSTTYVPITVTIAPMCAEYNGLRLAGHQGL
+                     PTMNTPGSCQFLTSDDFQSPSAMPQYDVTPEMRIPGEVKNLMEIAEVDSVVPVQNVGE
+                     KVNSMEAYQIPVRSNEGSGTQVFGFPLQPGYSSVFSRTLLGEILNYYTHWSGSIKLTF
+                     MFCGSAMATGKFLLAYSPPGAGAPTKRVDAMLGTHVVWDVGLQSSCVLCIPWISQTHY
+                     RFVASDEYTAGGFITCWYQTNIVVPADAQSSCYIMCFVSACNDFSVRLLKDTPFISQQ
+                     NFFQGPVEDAITAAIGRVADTVGTGPTNSEAIPALTAAETGHTSQVVPGDTMQTRHVK
+                     NYHSRSESTIENFLCRSACVYFTEYKNSGAKRYAEWVLTPRQAAQLRRKLEFFTYVRF
+                     DLELTFVITSTQQPSTTQNQDAQILTHQIMYVPPGGPVPDKVDSYVWQTSTNPSVFWT
+                     EGNAPPRMSIPFLSIGNAYSNFYDGWSEFSRNGVYGINTLNNMGTLYARHVNAGSTGP
+                     IKSTIRIYFKPKHVKAWIPRPPRLCQYEKAKNVNFRPSGVTTTRQSITTMTNTGAFGQ
+                     QSGAVYVGNYRVVNRHLATSADWQNCVWESYNRDLLVSTTTTHGCDIIARCQCTTGVY
+                     FCASKNKHYPISFEGPGLVEVQESEYYPRRYQSHVLLAAGFSEPGDCGGILRCEHGVI
+                     GIVTMGGEGVVGFADIRDLLWLEDDAMEQGVKDYVEQLGNALGSGFTNQICEQVNLLK
+                     ESLVGQDSILEKSLKALVKIISALVIVVRNHDDLITVTATLALIGCTSSPWRWLKQKV
+                     SQYYGIPMAERQNNSWLKKFTEMTNACKGMEWIAVKIQKFIEWLKVKILPEVREKHEF
+                     LNRLKQLPLLESQIATIEQSAPSQSDQEQLFSNVQYFAHYCRKYAPLYAAEAKRVFSL
+                     EKKMSNYIQFKSKCRIEPVCLLLHGSPGAGKSVATNLIGRSLAEKLNSSVYSLPPDPD
+                     HFDGYKQQAVVIMDDLCQNPDGKDVSLFCQMVSSVDFVPPMAALEEKGILFTSPFVLA
+                     STNAGSINAPTVSDSRALARRFHFDMNIEVISMYSQNGKINMPMSVKTCDDECCPVNF
+                     KKCCPLVCGKAIQFIDRRTQVRYSLDMLVTEMFREYNHRHSVGTTLEALFQGPPVYRE
+                     IKISVAPETPPPPAIADLLKSVDSEAVREYCKEKGWLVPEINSTLQIEKHVSRAFICL
+                     QALTTFVSVAGIIYIIYKLFAGFQGAYTGVPNQKPRVPTLRQAKVQGPAFEFAVAMMK
+                     RNSSRVKTEYGEFTMLGIYDRWAVLPRHAKPGPTILMNDQEVGVLDAKELVDKDGTNL
+                     ELTLLKLNRNEKFRDIRGFLAKEEVEVNEAVLAINTSKFPNMYIPVGQVTEYGFLNLG
+                     GTPTKRMLMYNFPTRAGQCGGVLMSTGKVLGIHVGGNGHQGFSAALLKHYFNDEQGEI
+                     EFIESSKDAGFPVINTPSKTKLEPSVFHQVFEGNKEPAVLRSGDPRLKANFEEAIFSK
+                     YIGNVNTHVDEYMLEAVDHYAGQLATLDISTEPMKLEDAVYGTEGLEALDLTTSAGYP
+                     YVALGIKKRDILSKKTKDLTKLKECMDKYGLNLPMVTYVKDELRSIEKVAKGKSRLIE
+                     ASSLNDSVAMRQTFGNLYKTFHLNPGVVTGSAVGCDPDLFWSKIPVMLDGHLIAFDYS
+                     GYDASLSPVWFACLKMLLEKLGYTHKETNYIDYLCNSHHLYRDKHYFVRGGMPSGCSG
+                     TSIFNSMINNIIIRTLMLKVYKGIDLDQFRMIAYGDDVIASYPWPIDASLLAEAGKGY
+                     GLIMTPADKGECFNEVTWTNVTFLKRYFRADEQYPFLVHPVMPMKDIHESIRWTKDPK
+                     NTQDHVRSLCLLAWHNGEHEYEEFIRKIRSVPVGRCLTLPAFSTLRRKWLDSF"
+     misc_difference 788
+                     /locus_tag="D1P32_gp1"
+                     /note="a in citations 1 and 3; g in citation 2.; 'g' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 913
+                     /locus_tag="D1P32_gp1"
+                     /note="a in citations 1 and 2; g in citation 3.; 'g' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 987
+                     /locus_tag="D1P32_gp1"
+                     /note="c in citations 2 and 3.; 'c' in misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 1272..1273
+                     /locus_tag="D1P32_gp1"
+                     /note="'at' in misc_difference; ta in citations 1 and 3;
+                     at in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 1401..1402
+                     /locus_tag="D1P32_gp1"
+                     /note="cg in citations 1, 2, and 3; correct CVB3-20
+                     sequence is gc.; 'cg' in misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 1408
+                     /locus_tag="D1P32_gp1"
+                     /note="a in citations 1 and 2; g in citation 3.; 'g' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 1963
+                     /locus_tag="D1P32_gp1"
+                     /note="t in citations 1 and 2; c in citation 3.; 'c' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2148
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; c in citations 1 and 3; t
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2182
+                     /locus_tag="D1P32_gp1"
+                     /note="c in citations 1 and 2; t in citation 3.; 't' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2201
+                     /locus_tag="D1P32_gp1"
+                     /note="g in citations 1 and 2; a in citation 3.; 'a' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2271
+                     /locus_tag="D1P32_gp1"
+                     /note="t in citations 1 and 3; a in citation 2.; 'a' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2289
+                     /locus_tag="D1P32_gp1"
+                     /note="a in citations 1 and 3; g in citation 2.; 'g' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2438
+                     /locus_tag="D1P32_gp1"
+                     /note="c in citations 1 and 3; g in citation 2.; 'g' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2520
+                     /locus_tag="D1P32_gp1"
+                     /note="c in citations 1 and 3; a in citation 2.; 'a' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2560
+                     /locus_tag="D1P32_gp1"
+                     /note="a in citations 1 and 2; g in citation 3.; 'g' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2593
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; c in citations 1 and 2; t
+                     in citation 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2632
+                     /locus_tag="D1P32_gp1"
+                     /note="c in citations 2 and 3.; 'c' in misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2690
+                     /locus_tag="D1P32_gp1"
+                     /note="'g' in misc_difference; a in citations 1 and 3; g
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2851
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; c in citations 1 and 2; t
+                     in citation 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 2881
+                     /locus_tag="D1P32_gp1"
+                     /note="t in citations 2 and 3.; 't' in misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 3243
+                     /locus_tag="D1P32_gp1"
+                     /note="a in citations 2 and 3.; 'a' in misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 3302
+                     /locus_tag="D1P32_gp1"
+                     /note="t in citations 1 and 3; at in citation 2.; 'at' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 3336
+                     /locus_tag="D1P32_gp1"
+                     /note="Nucleotide not present in citation 2.; '' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 3346
+                     /locus_tag="D1P32_gp1"
+                     /note="a in citations 1 and 2; g in citation 3.; 'g' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 3358..3360
+                     /locus_tag="D1P32_gp1"
+                     /note="tct in citations 1 and 3; ctc in citation 2.; 'ctc'
+                     in misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 3434
+                     /locus_tag="D1P32_gp1"
+                     /note="'g' in misc_difference; g in citations 2 and 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 3782
+                     /locus_tag="D1P32_gp1"
+                     /note="t in citations 2 and 3.; 't' in misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 3913
+                     /locus_tag="D1P32_gp1"
+                     /note="g in citations 1 and 3; a in citation 2.; 'a' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 4031
+                     /locus_tag="D1P32_gp1"
+                     /note="g in citations 1 and 3; c in citation 2.; 'c' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 4078
+                     /locus_tag="D1P32_gp1"
+                     /note="g in citations 1 and 2; a in citation 3.; 'a' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 4165
+                     /locus_tag="D1P32_gp1"
+                     /note="g in citations 1 and 2; a in citation 3.; 'a' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 4177
+                     /locus_tag="D1P32_gp1"
+                     /note="a in citations 1 and 2; g in citation 3.; 'g' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 4582
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; g in citations 1 and 3; t
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 4585
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; t in citations 2 and 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 4948
+                     /locus_tag="D1P32_gp1"
+                     /note="'g' in misc_difference; t in citations 1 and 3; g
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5051
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; a in citations 1 and 3; t
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5249
+                     /locus_tag="D1P32_gp1"
+                     /note="'a' in misc_difference; g in citations 1 and 3; a
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5383
+                     /locus_tag="D1P32_gp1"
+                     /note="'c' in misc_difference; c in citations 2 and 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5412
+                     /locus_tag="D1P32_gp1"
+                     /note="'c' in misc_difference; c in citations 2 and 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5560
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; c in citations 1 and 3; t
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5588
+                     /locus_tag="D1P32_gp1"
+                     /note="'g' in misc_difference; a in citations 1 and 3; g
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5612
+                     /locus_tag="D1P32_gp1"
+                     /note="'g' in misc_difference; a in citations 1 and 3; g
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5621
+                     /locus_tag="D1P32_gp1"
+                     /note="'g' in misc_difference; a in citations 1 and 3; g
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5630
+                     /locus_tag="D1P32_gp1"
+                     /note="'g' in misc_difference; t in citations 1 and 3; g
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5735
+                     /locus_tag="D1P32_gp1"
+                     /note="'c' in misc_difference; c in citations 2 and 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5894
+                     /locus_tag="D1P32_gp1"
+                     /note="'a' in misc_difference; t in citations 1 and 3; a
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 5943
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; a in citations 1 and 3; t
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 6007
+                     /locus_tag="D1P32_gp1"
+                     /note="'a' in misc_difference; g in citations 1 and 3; a
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 6015
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; a in citations 1 and 3; t
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 6055
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; a in citations 1 and 3; t
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 6142
+                     /locus_tag="D1P32_gp1"
+                     /note="'g' in misc_difference; a in citations 1 and 3; g
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 6212..6213
+                     /locus_tag="D1P32_gp1"
+                     /note="'ag' in misc_difference; gt in citations 1 and 3;
+                     ag in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 6247
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; a in citations 1 and 3; t
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 6341
+                     /locus_tag="D1P32_gp1"
+                     /note="'c' in misc_difference; t in citations 1 and 3; c
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 6380
+                     /locus_tag="D1P32_gp1"
+                     /note="'c' in misc_difference; t in citations 1 and 3; c
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 6743
+                     /locus_tag="D1P32_gp1"
+                     /note="'a' in misc_difference; g in citations 1 and 3; a
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 7026
+                     /locus_tag="D1P32_gp1"
+                     /note="'c' in misc_difference; t in citations 1 and 2; c
+                     in citation 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 7073
+                     /locus_tag="D1P32_gp1"
+                     /note="'t' in misc_difference; c in citations 1 and 3; t
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 7086..7087
+                     /locus_tag="D1P32_gp1"
+                     /note="'cc' in misc_difference; tt in citations 1 and 3;
+                     cc in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 7265
+                     /locus_tag="D1P32_gp1"
+                     /note="t in citations 1 and 3; a in citation 2.; 'a' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 7274
+                     /locus_tag="D1P32_gp1"
+                     /note="c in citations 1 and 3; g in citation 2.; 'g' in
+                     misc_difference"
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     3'UTR           7301..7399
+     misc_difference 7314
+                     /note="'' in misc_difference; t in citations 1 and 3;
+                     nucleotide not present in citation2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 7319
+                     /note="'c' in misc_difference; t in citations 1 and 3; c
+                     in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 7333..7334
+                     /note="'ac' in misc_difference; tt in citations 1 and 3;
+                     ac in citation 2."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+     misc_difference 7399
+                     /note="'gg' in misc_difference; g in citations 1 and 2; gg
+                     in citation 3."
+                     /citation=[2]
+                     /citation=[3]
+                     /replace=""
+ORIGIN      
+        1 ttaaaacagc ctgtgggttg atcccaccca cagggcccat tgggcgctag cactctggta
+       61 tcacggtacc tttgtgcgcc tgttttatac cccctccccc aactgtaact tagaagtaac
+      121 acacaccgat caacagtcag cgtggcacac cagccacgtt ttgatcaagc acttctgtta
+      181 ccccggactg agtatcaata gactgctcac gcggttgaag gagaaagcgt tcgttatccg
+      241 gccaactact tcgaaaaacc tagtaacacc gtggaagttg cagagtgttt cgctcagcac
+      301 taccccagtg tagatcaggt cgatgagtca ccgcattccc cacgggcgac cgtggcggtg
+      361 gctgcgttgg cggcctgccc atggggaaac ccatgggacg ctctaataca gacatggtgc
+      421 gaagagtcta ttgagctagt tggtagtcct ccggcccctg aatgcggcta atcctaactg
+      481 cggagcacac accctcaagc cagagggcag tgtgtcgtaa cgggcaactc tgcagcggaa
+      541 ccgactactt tgggtgtccg tgtttcattt tattcctata ctggctgctt atggtgacaa
+      601 ttgagagatt gttaccatat agctattgga ttggccatcc ggtgaccaat agagctatta
+      661 tatatctctt tgttgggttt ataccactta gcttgaaaga ggttaaaaca ttacaattca
+      721 ttgttaagtt gaatacagca aaatgggagc tcaagtatca acgcaaaaga ctggggcaca
+      781 tgagaccagg ctgaatgcta gcggcaattc catcattcac tacacaaata ttaattatta
+      841 caaggatgcc gcatccaact cagccaatcg gcaggatttc actcaagacc cgggcaagtt
+      901 cacagaacca gtaaaagata tcatgattaa atcactacca gctctcaact cccccacagt
+      961 agaggagtgc ggatacagtg acagggtgag atcaatcaca ttaggtaact ccaccataac
+     1021 gactcaggaa tgcgccaacg tggtggtggg ctatggagta tggccagatt atctaaagga
+     1081 tagtgaggca acagcagagg accaaccgac ccaaccagac gttgccacat gtaggttcta
+     1141 tacccttgac tctgtgcaat ggcagaaaac ctcaccagga tggtggtgga agctgcccga
+     1201 tgctttgtcg aacttaggac tgtttgggca gaacatgcag taccactact taggccgaac
+     1261 tgggtatacc gtacatgtgc agtgcaatgc atctaagttc caccaaggat gcttgctagt
+     1321 agtgtgtgta ccggaagctg agatgggttg cgcaacgcta gacaacaccc catccagtgc
+     1381 agaattgctg gggggcgata gcgcaaaaga gtttgcggac aaaccggtcg catccgggtc
+     1441 caacaagttg gtacagaggg tggtgtataa tgcaggcatg ggggtgggtg ttggaaacct
+     1501 caccattttc ccccaccaat ggatcaacct acgcaccaat aatagtgcta caattgtgat
+     1561 gccatacacc aacagtgtac ctatggataa catgtttagg cataacaacg tcaccctaat
+     1621 ggttatccca tttgtaccgc tagattactg ccctgggtcc accacgtacg tcccaattac
+     1681 ggtcacgata gccccaatgt gtgccgagta caatgggtta cgtttagcag ggcaccaggg
+     1741 cttaccaacc atgaatactc cggggagctg tcaatttctg acatcagacg acttccaatc
+     1801 accatccgcc atgccgcaat atgacgtcac accagagatg aggatacctg gtgaggtgaa
+     1861 aaacttgatg gaaatagctg aggttgactc agttgtccca gtccaaaatg ttggagagaa
+     1921 ggtcaactct atggaagcat accagatacc tgtgagatcc aatgaaggat ctggaacgca
+     1981 agtattcggc tttccactgc aaccagggta ctcgagtgtt tttagtcgga cgctcctagg
+     2041 agagatcttg aactattata cacattggtc aggcagcata aagcttacgt ttatgttctg
+     2101 tggttcggcc atggctactg gaaaattcct tttggcatac tcaccaccag gtgctggagc
+     2161 tcctacaaaa agggttgatg ccatgcttgg tactcatgta gtttgggacg tggggctaca
+     2221 atcaagttgc gtgctgtgta taccctggat aagccaaaca cactaccggt ttgttgcttc
+     2281 agatgagtat accgcagggg gttttattac gtgctggtat caaacaaaca tagtggtccc
+     2341 agcggatgcc caaagctcct gttacatcat gtgtttcgtg tcagcatgca atgacttctc
+     2401 tgtcaggcta ttgaaggaca ctcctttcat ttcgcagcaa aactttttcc agggcccagt
+     2461 ggaagacgcg ataacagccg ctatagggag agttgcggat accgtgggta cagggccaac
+     2521 caactcagaa gctataccag cactcactgc tgctgagaca ggtcacacgt cacaagtagt
+     2581 gccgggtgac accatgcaga cacgccacgt taagaactac cattcaaggt ctgagtcaac
+     2641 catagagaac ttcctatgta ggtcagcatg cgtgtacttt acggagtata aaaactcagg
+     2701 tgccaagcgg tatgctgaat gggtattaac accacgacaa gcagcacaac ttaggagaaa
+     2761 gctagaattc tttacctacg tccggttcga cctggagctg acgtttgtca taacaagtac
+     2821 tcaacagccc tcaaccacac agaaccaaga cgcacagatc ctaacacacc aaattatgta
+     2881 cgtaccacca ggtggacctg taccagataa agttgattca tacgtgtggc aaacatctac
+     2941 gaatcccagt gtgttttgga ccgagggaaa cgccccgccg cgcatgtcca taccgttttt
+     3001 gagcattggc aacgcctatt caaatttcta tgacggatgg tctgaatttt ccaggaacgg
+     3061 agtttacggc atcaacacgc taaacaacat gggcacgcta tatgcaagac atgtcaacgc
+     3121 tggaagcacg ggtccaataa aaagcaccat tagaatctac ttcaaaccga agcatgtcaa
+     3181 agcgtggata cctagaccac ctagactctg ccaatacgag aaggcaaaga acgtgaactt
+     3241 ccgacccagc ggagttacca ctactaggca aagcatcact acaatgacaa atacgggcgc
+     3301 atttggacaa caatcagggg cagtgtatgt ggggaactac agggtagtaa atagacatct
+     3361 agctaccagt gctgactggc aaaactgtgt gtgggaaagt tacaacagag acctcttagt
+     3421 gagcacgacc acaacacatg gatgtgatat tatagccaga tgtcagtgca caacgggagt
+     3481 gtacttttgt gcgtccaaaa acaagcacta cccaatttcg tttgaaggac caggtctagt
+     3541 agaggtccaa gagagtgaat actaccccag gagataccaa tcccatgtgc ttttagcagc
+     3601 tggattttcc gaaccaggtg actgtggcgg tatcctaagg tgtgagcatg gtgtcattgg
+     3661 cattgtgacc atggggggtg aaggcgtggt cggctttgca gacatccgtg atctcctgtg
+     3721 gctggaagat gatgcaatgg aacagggagt gaaggactat gtggaacagc ttggaaatgc
+     3781 actcggctcc ggctttacta accaaatatg tgagcaagtc aacctcctga aagaatcact
+     3841 agtgggtcaa gactccatct tagagaaatc tctaaaagcc ttagttaaga taatatcagc
+     3901 cttagtaatt gtggtgagga accacgatga cctgatcact gtgactgcca cactagccct
+     3961 tatcggttgt acctcgtccc cgtggcggtg gctcaaacag aaggtgtcac aatattacgg
+     4021 aatccctatg gctgaacgcc aaaacaatag ctggcttaag aaatttactg aaatgacgaa
+     4081 tgcttgcaag ggtatggaat ggatagctgt caaaattcag aaattcattg aatggctcaa
+     4141 agtaaaaatt ttgccagagg tcagggaaaa acacgaattc ctgaacagac ttaaacaact
+     4201 ccccttatta gaaagtcaga tcgccacaat cgagcagagc gcgccatccc aaagtgacca
+     4261 ggaacaatta ttttccaatg tccaatactt tgcccactat tgcagaaagt acgctcccct
+     4321 ctacgcagct gaagcaaaga gggtgttctc ccttgagaag aagatgagca attacataca
+     4381 gttcaagtcc aaatgccgta ttgaacctgt atgtttgctc ctgcacggga gccctggtgc
+     4441 cggcaagtcg gtggcaacaa acttaattgg aaggtcgctt gctgagaaac tcaacagctc
+     4501 agtgtactca ctaccgccag acccagatca cttcgacgga tacaaacagc aggccgtggt
+     4561 gattatggac gatctatgcc agaaccctga tgggaaagac gtctccttgt tctgccaaat
+     4621 ggtttccagt gtagattttg taccacccat ggctgcccta gaagagaaag gcattctgtt
+     4681 cacctcaccg tttgtcttgg catcgaccaa tgcaggatct attaatgctc caaccgtgtc
+     4741 agatagcaga gccttggcaa ggagatttca ctttgacatg aacatcgagg ttatttccat
+     4801 gtacagtcag aatggcaaga taaacatgcc catgtcagtc aagacttgtg acgatgagtg
+     4861 ttgcccggtc aattttaaaa agtgctgccc tcttgtgtgt gggaaggcta tacaattcat
+     4921 tgatagaaga acacaggtca gatactctct agacatgcta gtcaccgaga tgtttaggga
+     4981 gtacaatcat agacatagcg tggggaccac gcttgaggca ctgttccagg gaccaccagt
+     5041 atacagagag atcaaaatta gcgttgcacc agagacacca ccaccgcccg ccattgcgga
+     5101 cctgctcaaa tcggtagaca gtgaggctgt gagggagtac tgcaaagaaa aaggatggtt
+     5161 ggttcctgag atcaactcca ccctccaaat tgagaaacat gtcagtcggg ctttcatttg
+     5221 cttacaggca ttgaccacat ttgtgtcagt ggctggaatc atatatataa tatataagct
+     5281 ctttgcgggt tttcaaggtg cttatacagg agtgcccaac cagaagccca gagtgcctac
+     5341 cctgaggcaa gcaaaagtgc aaggccctgc ctttgagttc gctgtcgcaa tgatgaaaag
+     5401 gaactcaagc agggtgaaaa ctgaatatgg cgagtttacc atgctgggca tctatgacag
+     5461 gtgggccgtt ttgccacgcc acgccaaacc tgggccaacc atcttgatga atgatcaaga
+     5521 ggttggtgtg ctagatgcca aggagctagt agacaaggac ggcaccaact tagaactgac
+     5581 actactcaaa ttgaaccgga atgagaagtt cagagacatc agaggcttct tagccaagga
+     5641 ggaagtggag gttaatgagg cagtgctagc aattaacacc agcaagtttc ccaacatgta
+     5701 cattccagta ggacaggtca cagaatacgg cttcttaaac ctaggtggca cacccaccaa
+     5761 gagaatgctt atgtacaact tccccacaag agcaggccag tgtggtggag tgctcatgtc
+     5821 caccggcaag gtactgggta tccatgttgg tggaaatggc catcagggct tctcagcagc
+     5881 actcctcaaa cactacttca atgatgagca aggtgaaata gaatttattg agagctcaaa
+     5941 ggacgccggg tttccagtca tcaacacacc aagtaaaaca aagttggagc ctagtgtttt
+     6001 ccaccaggtc tttgagggga acaaagaacc agcagtactc aggagtgggg atccacgtct
+     6061 caaggccaat tttgaagagg ctatattttc caagtatata ggaaatgtca acacacacgt
+     6121 ggatgagtac atgctggaag cagtggacca ctacgcaggc caactagcca ccctagatat
+     6181 cagcactgaa ccaatgaaac tggaggacgc agtgtacggt accgagggtc ttgaggcgct
+     6241 tgatctaaca acgagtgccg gttacccata tgttgcactg ggtatcaaga agagggacat
+     6301 cctctctaag aagactaagg acctaacaaa gttaaaggaa tgtatggaca agtatggcct
+     6361 gaacctacca atggtgactt atgtaaaaga tgagctcagg tccatagaga aggtagcgaa
+     6421 aggaaagtct aggctgattg aggcgtccag tttgaatgat tcagtggcga tgagacagac
+     6481 atttggtaat ctgtacaaaa ctttccacct aaacccaggg gttgtgactg gtagtgctgt
+     6541 tgggtgtgac ccagacctct tttggagcaa gataccagtg atgttagatg gacatctcat
+     6601 agcatttgat tactctgggt acgatgctag cttaagccct gtctggtttg cttgcctaaa
+     6661 aatgttactt gagaagcttg gatacacgca caaagagaca aactacattg actacttgtg
+     6721 caactcccat cacctgtaca gggataaaca ttactttgtg aggggtggca tgccctcggg
+     6781 atgttctggt accagtattt tcaactcaat gattaacaat atcataatta ggacactaat
+     6841 gctaaaagtg tacaaaggga ttgacttgga ccaattcagg atgatcgcat atggtgatga
+     6901 tgtgatcgca tcgtacccat ggcctataga tgcatcttta ctcgctgaag ctggtaaggg
+     6961 ttacgggctg atcatgacac cagcagataa gggagagtgc tttaacgaag ttacctggac
+     7021 caacgtcact ttcctaaaga ggtattttag agcagatgaa cagtacccct tcctggtgca
+     7081 tcctgttatg cccatgaaag acatacacga atcaattaga tggaccaagg atccaaagaa
+     7141 cacccaagat cacgtgcgct cactgtgtct attagcttgg cataacgggg agcacgaata
+     7201 tgaggagttc atccgtaaaa ttagaagcgt cccagtcgga cgttgtttga ccctccccgc
+     7261 gttttcaact ctacgcagga agtggttgga ctccttttag attagagaca atttgaaata
+     7321 atttagattg gcttaaccct actgtgctaa ccgaaccaga taacggtaca gtaggggtaa
+     7381 attctccgca ttcggtgcg
+//
+
