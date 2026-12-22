@@ -1283,6 +1283,22 @@ back-transform. Clamping is a reasonable defence, but it introduces a
 positive bias in the affected entries and the message is at log level 4, so
 it is invisible by default. Worth promoting if a run clamps many.
 
+**Fixed.** A run that clamps at least three entries and more than a tenth of
+them now says so without a log tag. Measured over the test suite, the
+threshold separates the two regimes cleanly: nothing in it clamps between 3
+and 10%, `irreversible-train` clamps one or two of sixteen and stays quiet,
+and the grammars that do trip it trip it hard. Every codon chain does —
+`nielsen-yang-train`, `analysis-dnds-m0`, `analysis-dnds-classes` and the
+`analyses/dnds-*` pipelines all clamp around 1550 of 4096 statistics, 38% of
+them, on every M-step. That is not a surprise on fifteen codons, where most
+of the 61 × 61 transition counts are zero to within the cancellation, but it
+is worth knowing that more than a third of what those M-steps work from is
+clamped rather than computed, and it is another reason not to read
+`nielsen-yang-train`'s parameter values as estimates. The other grammar that
+trips it is `tests/data/bug1.eg`, whose trained rates are 10<sup>−70</sup>
+and smaller, and the `xrange` case named `No_substitution_information`, which
+clamps 5 of 16 — in both of which the warning is telling the truth.
+
 **`update_ecfg_rates` runs on parametric chains too.** The loop in
 `update_ecfg_rates` calls `quick_M` for every non-hybrid chain, including
 parametric ones, overwriting their rate matrix with the `rev` estimate. It is
@@ -1514,6 +1530,8 @@ In order of how much they matter.
    level 4 to a warning when more than a handful of entries are clamped
    (section 10). Two lines.
 
+   **Done**, at three entries and a tenth of them. It turns out to fire on
+   every codon chain in the test suite, which is informative.
 
 ## Reproducing the measurements
 

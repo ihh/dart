@@ -8,6 +8,8 @@
 #define Default_alphabet_name "HSM_alphabet"
 
 #define HSM_MINIMUM_WAIT_TIME    .0001 /* negative wait times are set to this value */
+#define HSM_CLAMP_WARNING_SHARE  .1 /* the share of a chain's statistics that may be clamped before it is reported without asking for a log tag */
+#define HSM_CLAMP_WARNING_COUNT   3 /* ... and the number, so that one bad entry in a four-state chain stays quiet */
 #define HSM_MINIMUM_NONZERO_RATE TINY  /* rates smaller than this value are treated as zero */
 
 typedef EM_matrix_base::Update_statistics Update_statistics;
@@ -429,11 +431,23 @@ void EM_matrix_base::Update_statistics::check_waits_transitions (const EM_matrix
         }
     }
 
-  // log
+  // log. Clamping is a reasonable defence against cancellation in the
+  // eigenvector back-transform, but it biases the entries it touches upwards,
+  // and at log level 5 that was invisible by default. A handful is routine; a
+  // large share of the statistics means the M-step is working from numbers
+  // that are partly made up, and the user should be told without having to
+  // ask for a log tag.
+  const int entries = C * A * (A + C - 1);
   if (zeroes == 0)
     CTAG(5,RATE_EM) << "Checked start counts, wait times and transition counts; no negative or nan values found\n";
   else
-    CTAG(5,RATE_EM) << "Checked start counts, wait times and transition counts; zeroed " << zeroes << " nan/negative value" << (zeroes > 1 ? "s" : "") << "\n";
+    {
+      CTAG(5,RATE_EM) << "Checked start counts, wait times and transition counts; zeroed " << zeroes << " nan/negative value" << (zeroes > 1 ? "s" : "") << "\n";
+      if (zeroes >= HSM_CLAMP_WARNING_COUNT && zeroes > HSM_CLAMP_WARNING_SHARE * entries)
+	CLOGERR << "Warning: " << zeroes << " of " << entries << " expected counts came out"
+		<< " negative or nan and were clamped; this M-step's estimates are"
+		<< " biased upwards by that much\n";
+    }
 }
 
 void EM_matrix_base::Update_statistics::transform (const EM_matrix_base& hsm, bool symmetrise)
