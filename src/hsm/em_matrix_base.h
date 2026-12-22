@@ -373,6 +373,12 @@ struct EM_matrix_base : Irrev_diagonalised_matrix_factory, EM_matrix_params, Pip
   virtual Update_statistics single_quick_EM (bool intra = TRUE, bool inter = TRUE, bool infer_class_labels = FALSE) = 0;  // does partial M-step only
   virtual void quick_M (const Update_statistics& stats, bool intra = TRUE, bool inter = TRUE) = 0;  // the M-step
 
+  // M-step diagnostics: every quick_M() brackets itself with these, so that
+  // -log RATE_EM_MSTEP reports the objective the M-step is maximizing, and
+  // complains if it went down. See doc/EM-audit.md.
+  Loge log_expected_log_likelihood_before_M (const Update_statistics& stats) const;
+  void log_expected_log_likelihood_after_M (const Update_statistics& stats, Loge before) const;
+
   void normalise_substitution_rate();
 
   // I/O methods

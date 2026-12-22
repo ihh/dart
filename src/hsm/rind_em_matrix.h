@@ -4,6 +4,11 @@
 #include "hsm/em_matrix.h"
 #include "ecfg/ecfgkeywords.h"
 
+// The RIND M-step alternates two closed-form conditional maximizations
+// (see doc/EM-audit.md, section 4); these bound the alternation.
+#define RIND_MAX_M_ROUNDS 200
+#define RIND_M_TOL        1e-12
+
 struct RIND_EM_matrix : EM_matrix
 {
   // constructor

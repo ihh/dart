@@ -148,6 +148,16 @@ void PCounts::show (ostream&o) const
       }
 }
 
+// PScores holds an FScore, a log-probability in base 2^.001 that is *not*
+// rounded, but Prob2Score truncates to an integer one, towards a score of
+// zero: that rounds a probability up and a rate towards 1, by up to one grid
+// step of 2^.001 = 1.000693, always in the same direction. Storing an M-step
+// result that way discards any move smaller than about 0.035% and leaves a
+// probability group summing to more than one, every iteration. Prob2FScore is
+// the same conversion without the cast, so the stored parameter is the M-step
+// result to double precision and a group sums to one. Function *values* are
+// still quantized where PFunc::eval_sc converts one to a Score; what this
+// stops is the parameters themselves drifting. See doc/EM-audit.md section 10.
 void PCounts::optimise_group (int group_idx, PScores& var_scores) const
 {
   assert_same_dimensions (var_scores);
@@ -159,13 +169,13 @@ void PCounts::optimise_group (int group_idx, PScores& var_scores) const
 	norm += group[group_idx][p];
       if (norm > 0.)
 	for (int p = 0; p < sz; ++p)
-	  var_scores.group[group_idx][p] = Prob2Score (group[group_idx][p] / norm);
+	  var_scores.group[group_idx][p] = Prob2FScore (group[group_idx][p] / norm);
       else
 	CLOGERR << "Warning: insufficient data to optimize probability variable group #" << group_idx << "\n";
     }
   else
     if (wait[group_idx] > 0.)
-      var_scores.group[group_idx][0] = Prob2Score (group[group_idx][0] / wait[group_idx]);
+      var_scores.group[group_idx][0] = Prob2FScore (group[group_idx][0] / wait[group_idx]);
     else
       CLOGERR << "Warning: insufficient data to optimize rate variable #" << group_idx << "\n";
 }

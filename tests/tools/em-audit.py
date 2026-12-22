@@ -232,7 +232,10 @@ def exact_f81_mstep(V, W, U, pi0, rounds=300):
 
 
 def xrate_rev_mstep(V, W, U):
-    """EM_matrix::quick_M in closed form: pi = W/W_total, Q = (U+U^T)/2W."""
+    """The pre-fix EM_matrix::quick_M in closed form: pi = W/W_total,
+    Q = (U+U^T)/2W.  Kept as the characterisation of what the rev policy used
+    to do; the fixed quick_M alternates exact_gtr_mstep's two updates instead,
+    so the experiments compare xrate's own output against both."""
     Wt = sum(W.values())
     return ({b: W[b] / Wt for b in B},
             {(i, j): (U[(i, j)] + U[(j, i)]) / (2 * W[i]) for i in B for j in B if i != j})
@@ -425,6 +428,8 @@ def one_step_table(r, rec, start_pi, start_Q, kind):
                  ell2(npi, nQ, {b: 0. for b in B}, W, U)))
         print("  exact      pi", ' '.join('%9.6f' % epi[b] for b in B))
         print("  xrate      pi", ' '.join('%9.6f' % xpi[b] for b in B))
+        print("  max |xrate - exact|:  rates %.3g   pi %.3g"
+              % (max(abs(xQ[k] - eQ[k]) for k in eQ), max(abs(xpi[b] - epi[b]) for b in B)))
     elif kind == 'rind':
         rho, epi, eQ = exact_f81_mstep(V, W, U, start_pi)
         print("  %-36s l2 = %14.4f  (%+.4f)"
@@ -548,11 +553,14 @@ def exp_exact_em_fixed_point(r, data, rounds=40):
     print("  l2(current parameters)   = %14.4f" % base)
     print("  l2(after exact   M-step) = %14.4f   (%+.4f)"
           % (ell2(epi, eQ, V, W, U), ell2(epi, eQ, V, W, U) - base))
-    print("  l2(after xrate's M-step) = %14.4f   (%+.4f)   <-- a proper M-step cannot do this"
+    print("  l2(after the old closed form) = %9.4f   (%+.4f)   <-- a proper M-step cannot do this"
           % (ell2(xpi, xQ, V, W, U), ell2(xpi, xQ, V, W, U) - base))
+    opi, oQ = rec['chains'][0]['initial'], rec['chains'][0]['mutate']
+    print("  l2(after xrate's M-step) = %14.4f   (%+.4f)"
+          % (ell2(opi, oQ, V, W, U), ell2(opi, oQ, V, W, U) - base))
     print()
     print("  pi at the exact-EM fixed point:", ' '.join('%.6f' % pi[b] for b in B))
-    print("  pi after one xrate M-step    :", ' '.join('%.6f' % xpi[b] for b in B))
+    print("  pi after the old closed form :", ' '.join('%.6f' % xpi[b] for b in B))
     print("  V/V_total                    :",
           ' '.join('%.6f' % (V[b] / sum(V.values())) for b in B))
     print("  W/W_total                    :",
@@ -595,13 +603,32 @@ def exp_pi(r):
         print("     exact  ", ' '.join('%9.6f' % epi[b] for b in B))
         print("     xrate  ", ' '.join('%9.6f' % rec['params'][PI[b]] for b in B))
         if with_self:
-            # the rate parameter: count / wait against the exact conditional
-            # maximiser U_total / sum_i W_i (1 - pi_i) at the starting pi
+            # The rate parameter: count / wait against the exact conditional
+            # maximiser U_total / sum_i W_i (1 - pi_i) at the starting pi.
+            #
+            # xrate's R will NOT be the reported count / wait here, and that is
+            # the sequential group update working as intended: the counts in
+            # the expected-counts block are filled once, before any group has
+            # moved, while R's own update is made from counts refilled after
+            # the frequency group moved. The two agree to six digits if the
+            # frequency group is made a const-pgroup, leaving one mutable
+            # group, which is the check that the rate update is exact.
             count, wait = rec['expected_counts']['R']
             cond = sum(U.values()) / sum(W[i] * (1 - pi[i]) for i in B)
-            print("     rate R: count %.4f / wait %.4f = %.6f;  xrate %.6f;"
-                  " exact conditional maximiser %.6f"
-                  % (count, wait, count / wait, rec['params']['R'], cond))
+            print("     rate R: reported count %.4f / wait %.4f = %.6f;"
+                  " exact conditional maximiser at the starting pi %.6f;"
+                  % (count, wait, count / wait, cond))
+            print("             xrate %.6f, from counts refilled after the"
+                  " frequency group moved" % rec['params']['R'])
+            g_const = r.path('pi-self-constpi.eg')
+            open(g_const, 'w').write(open(g).read()
+                                     .replace('\n (pgroup', '\n (const-pgroup'))
+            one = r.train(g_const, data, r.path('pi-self-constpi-out.eg'), 1)
+            c2, w2 = one['expected_counts']['R']
+            print("             with the frequencies held fixed, so that R is the"
+                  " only mutable group:")
+            print("             reported count %.4f / wait %.4f = %.6f;  xrate %.6f"
+                  % (c2, w2, c2 / w2, one['params']['R']))
     return data
 
 
@@ -633,7 +660,7 @@ def exp_groups(r, data):
 
 
 def exp_update_rates(r, data):
-    """(update-rates 0) on a parametric grammar collects no counts at all."""
+    """(update-rates 0) on a parametric grammar: it used to collect no counts."""
     head("(update-rates 0) with a parametric grammar")
     pi, _ = f81_truth()
     g = r.path('nur.eg')
@@ -643,10 +670,18 @@ def exp_update_rates(r, data):
     rec = r.train(g, data, r.path('nur-out.eg'), 6)
     print("  parameter counts after training:")
     for name, cw in sorted(rec['expected_counts'].items()):
-        print("    %-8s count %12.6g   wait %12.6g" % (name, cw[0], cw[1]))
+        print("    %-8s count %12.6g%s"
+              % (name, cw[0], "   wait %12.6g" % cw[1] if len(cw) > 1 else ""))
     print("  trained:", ' '.join("%s=%.6g" % (k, v) for k, v in sorted(rec['params'].items())))
     print("  log-likelihood (bits): %s"
           % ' '.join('%g' % x for x in r.trace(g, data, 4)))
+    g2 = r.path('ur.eg')
+    g_f81(g2, pi, 1.0, True, "UpdateRates")
+    rec2 = r.train(g2, data, r.path('ur-out.eg'), 6)
+    print("  the same grammar with update-rates left on, for comparison:")
+    print("  trained:", ' '.join("%s=%.6g" % (k, v) for k, v in sorted(rec2['params'].items())))
+    print("  log-likelihood (bits): %s"
+          % ' '.join('%g' % x for x in r.trace(g2, data, 4)))
 
 
 def exp_ell(r, data):

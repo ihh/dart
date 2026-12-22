@@ -43,6 +43,24 @@
   (mutate (from (t)) (to (a)) (rate ((piA / piT) ^ .5) * beta))
   (mutate (from (t)) (to (c)) (rate ((piC / piT) ^ .5) * alpha))
   (mutate (from (t)) (to (g)) (rate ((piG / piT) ^ .5) * beta))
+
+  ;; This chain has no self-substitutions, and cannot be given any.
+  ;;
+  ;; The M-step for a parametric equilibrium distribution sets each member of
+  ;; the group proportional to its counts, so the grammar has to supply the
+  ;; opportunity term -sum_s W_s sum_{d != s} Q_sd itself, as the entries
+  ;;     (mutate (from (x)) (to (x)) (rate f_xx))
+  ;; of grammars/hky85.eg do (see doc/EM-audit.md section 6). What f_xx has to
+  ;; satisfy is that d f_xx / d pi_a + d (sum_{d != x} Q_xd) / d pi_a comes to
+  ;; the same thing for every a. Here Q_xd = S_xd sqrt(pi_d / pi_x), so that
+  ;; second derivative is S_xa / (2 sqrt(pi_x pi_a)), and f_xx would have to be
+  ;;     h_x (piA + piC + piG + piT) - sum_{d != x} Q_xd
+  ;; which the grammar language cannot express: it has no subtraction, and the
+  ;; term being subtracted shares no factor with the first. So the base
+  ;; frequencies estimated from this grammar carry the bias towards the uniform
+  ;; distribution that section 6 measures; if that matters, hold them fixed
+  ;; with const-pgroup, or use grammars/hky85.eg, whose parameterization is
+  ;; Q_xd = S_xd pi_d and which does carry the self-substitutions.
  )  ;; end chain X
 )  ;; end grammar
 

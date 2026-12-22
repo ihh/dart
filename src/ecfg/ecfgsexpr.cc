@@ -1709,7 +1709,9 @@ void ECFG_builder::ecfg2stream (ostream& out, const Alphabet& alph, const ECFG_s
       out << "\n ;; Pseudocounts for probability and rate parameters\n\n";
       pcounts2stream (out, ecfg.pcounts, EG_PSEUDOCOUNTS, (const PCounts*) 0, true, false);
     }
-  if (counts && ecfg.update_rates)
+  // the chain counts are collected, and so worth reporting, whenever either the
+  // chain matrices or the parameters they are functions of are being updated
+  if (counts && (ecfg.update_rates || ecfg.has_parametric_functions()))
     {
       out << "\n ;; Expected counts and wait times for probability and rate parameters\n\n";
       pcounts2stream (out, counts->var_counts, EG_EXPECTED_COUNTS, ecfg.pcounts.groups() ? &ecfg.pcounts : (const PCounts*) 0, true, true);

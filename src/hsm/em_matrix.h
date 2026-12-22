@@ -6,6 +6,11 @@
 #include "util/vector_output.h"
 #include "ecfg/ecfgkeywords.h"
 
+// The reversible M-step alternates two closed-form conditional maximizations
+// (see doc/EM-audit.md, section 3); these bound the alternation.
+#define REV_MAX_M_ROUNDS 200
+#define REV_M_TOL        1e-12
+
 typedef EM_matrix_base::Update_statistics Update_statistics;
 typedef EM_matrix_base::Column_matrix Column_matrix;
 
@@ -51,7 +56,22 @@ struct EM_matrix : EM_matrix_base
 
   // reversible M-step hacks
   void equilibrate (Update_statistics& stats) const;  // adds s[] counts into w[] and u()
-  void update_pi (const Update_statistics& stats);	// pi M-step, specific to reversible matrices
+
+  // The reversible M-step. The exchangeabilities S_ij = Q_ij / pi_j and the
+  // equilibrium pi are coupled and have no joint closed form, so the two
+  // conditional maximizations below are alternated. See doc/EM-audit.md,
+  // section 3.
+  void update_S_pi (const Update_statistics& stats, bool intra, bool inter);
+
+  // One step of the equilibrium update: pi_b <- V'_b / (V_total + c_b), with
+  // c_b = sum_{a != b} S_ab W_a, rescaled to the simplex. Returns max |dpi|.
+  // rev_pair flags the (i,j) whose rate this M-step owns: those are the ones
+  // that vary with pi, so only they enter c_b and V'.
+  double update_pi (const Update_statistics& stats,
+		    const array2d<double>& S,
+		    const array2d<short>& rev_pair,
+		    const vector<double>& Vprime,
+		    double V_total);
 
   // Newton-Raphson EM
   Update_statistics single_EM (bool infer_class_labels = FALSE);

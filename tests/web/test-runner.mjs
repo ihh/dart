@@ -48,8 +48,24 @@ const again = await runner.run({
   args: ['-p', 'rev', '-t', 'trained.eg', 'alignment.stk'],
   files: { 'alignment.stk': alignment },
 });
-check('runs are independent and repeatable', again.stdout === train.stdout
-      && again.files['trained.eg'] === train.files['trained.eg']);
+// Two runs a second apart write different (unix-time N) stamps into
+// training-info, which made this check fail about once in 25 runs. Mask it,
+// the same way tests/tools/OutputCompare.pm does for the other suites.
+const unstamp = (text) => text.replace(/\(unix-time [0-9]+\)/g, '(unix-time *)');
+const firstDiff = (a, b) => {
+  if (a === b) return '';
+  const n = Math.min(a.length, b.length);
+  let i = 0;
+  while (i < n && a[i] === b[i]) ++i;
+  return `at offset ${i} of ${a.length}/${b.length}:\n`
+    + `  first run: ${JSON.stringify(a.slice(i, i + 120))}\n`
+    + `  again:     ${JSON.stringify(b.slice(i, i + 120))}\n`;
+};
+const trained = unstamp(train.files['trained.eg']);
+const trainedAgain = unstamp(again.files['trained.eg']);
+check('runs are independent and repeatable',
+      again.stdout === train.stdout && trainedAgain === trained,
+      firstDiff(train.stdout, again.stdout) + firstDiff(trained, trainedAgain));
 
 // A grammar from a file, in a subdirectory, that loads the Scheme standard library
 const ny = await runner.run({

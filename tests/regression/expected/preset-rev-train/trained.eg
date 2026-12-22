@@ -1,0 +1,110 @@
+;; Grammar rev
+;;
+(grammar
+ (name rev)
+ (transient-meta
+  (training-info (unix-time 1797901484) (final-bits -132.838) (alignment-filename tests/data/tree.stk)))
+ (update-rates 1)
+ (update-rules 0)
+
+ ;; Nonterminal declarations and modifiers
+
+ (nonterm (name Start))
+ (nonterm (name S))
+
+ ;; Transformation rules for grammar symbols
+
+ ;; Nonterminal Start
+ ;;
+ (transform (from (Start)) (to (S)) (prob 1))
+ (transform (from (Start)) (to ()) (prob 1))
+
+ ;; Nonterminal S
+ ;;
+ (transform (from (S)) (to (X S*)) (gaps-ok))
+ (transform (from (S*)) (to ()) (prob 1))
+ (transform (from (S*)) (to (S)) (prob 1))
+
+ ;; Expected counts and wait times for probability and rate parameters
+
+ (expected-counts
+  )  ;; end expected-counts
+
+ ;; Expected counts and wait time for Markov chain substitution models
+
+ (expected-chain-counts
+  ((term (X))
+   (initial (state (a)) (count 13))
+   (initial (state (c)) (count 10.2744))
+   (initial (state (g)) (count 12.0025))
+   (initial (state (t)) (count 10.7231))
+   (wait (state (a)) (time 11.9613))
+   (mutate (from (a)) (to (c)) (count 0.014167))
+   (mutate (from (a)) (to (g)) (count 1.00252))
+   (mutate (from (a)) (to (t)) (count 6.51143e-05))
+   (wait (state (c)) (time 8.80501))
+   (mutate (from (c)) (to (a)) (count 1.00241))
+   (mutate (from (c)) (to (g)) (count 0.000159882))
+   (mutate (from (c)) (to (t)) (count 2.91842))
+   (wait (state (g)) (time 11.1824))
+   (mutate (from (g)) (to (a)) (count 0.0135325))
+   (mutate (from (g)) (to (c)) (count 2.36243e-06))
+   (mutate (from (g)) (to (t)) (count 3.89841e-07))
+   (wait (state (t)) (time 10.3716))
+   (mutate (from (t)) (to (a)) (count 0.000742361))
+   (mutate (from (t)) (to (c)) (count 2.07313))
+   (mutate (from (t)) (to (g)) (count 2.7002e-06))
+  )  ;; end chain X
+ )  ;; end expected-chain-counts
+
+ ;; Markov chain substitution models
+
+ (chain
+  (update-policy rev)
+  (term (X))
+
+  ;; initial probability distribution
+  (initial (state (a)) (prob 0.282643))
+  (initial (state (c)) (prob 0.20377))
+  (initial (state (g)) (prob 0.271525))
+  (initial (state (t)) (prob 0.242062))
+
+  ;; mutation rates
+  (mutate (from (a)) (to (c)) (rate 0.0420517))
+  (mutate (from (a)) (to (g)) (rate 0.0430498))
+  (mutate (from (a)) (to (t)) (rate 3.35445e-05))
+  (mutate (from (c)) (to (a)) (rate 0.0583288))
+  (mutate (from (c)) (to (g)) (rate 9.43442e-06))
+  (mutate (from (c)) (to (t)) (rate 0.284647))
+  (mutate (from (g)) (to (a)) (rate 0.0448126))
+  (mutate (from (g)) (to (c)) (rate 7.0802e-06))
+  (mutate (from (g)) (to (t)) (rate 1.35431e-07))
+  (mutate (from (t)) (to (a)) (rate 3.91682e-05))
+  (mutate (from (t)) (to (c)) (rate 0.239618))
+  (mutate (from (t)) (to (g)) (rate 1.51914e-07))
+ )  ;; end chain X
+
+)  ;; end grammar rev
+
+;; Alphabet DNA
+;;
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (extend (to n) (from a) (from c) (from g) (from t))
+ (extend (to x) (from a) (from c) (from g) (from t))
+ (extend (to u) (from t))
+ (extend (to r) (from a) (from g))
+ (extend (to y) (from c) (from t))
+ (extend (to m) (from a) (from c))
+ (extend (to k) (from g) (from t))
+ (extend (to s) (from c) (from g))
+ (extend (to w) (from a) (from t))
+ (extend (to h) (from a) (from c) (from t))
+ (extend (to b) (from c) (from g) (from t))
+ (extend (to v) (from a) (from c) (from g))
+ (extend (to d) (from a) (from g) (from t))
+ (wildcard *)
+)  ;; end alphabet DNA
+

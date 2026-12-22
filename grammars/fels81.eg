@@ -46,10 +46,10 @@
   (mutate (from (t)) (to (g)) (rate piG * R))
 
   ;; "unobserved" mutations that are needed to accumulate probabilistic counts correctly
-  (mutate (from (a)) (to (a)) (rate piA * R))
-  (mutate (from (c)) (to (c)) (rate piC * R))
-  (mutate (from (g)) (to (g)) (rate piG * R))
-  (mutate (from (t)) (to (t)) (rate piT * R))
+  (mutate (from (a)) (to (a)) (rate piA * (const R)))
+  (mutate (from (c)) (to (c)) (rate piC * (const R)))
+  (mutate (from (g)) (to (g)) (rate piG * (const R)))
+  (mutate (from (t)) (to (t)) (rate piT * (const R)))
 
  )  ;; end chain X
 )  ;; end grammar

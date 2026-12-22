@@ -1606,13 +1606,15 @@ void ECFG_trainer::do_dp (bool do_outside)
       if (do_outside)
 	{
 	  ECFG_outside_matrix outside (inside, &counts);
-	  outside.want_substitution_counts = ecfg.update_rates;
+	  // the chain counts are also what a parametric grammar's parameters are
+	  // estimated from, so fill_down is needed whenever either is updated
+	  outside.want_substitution_counts = ecfg.update_rates || ecfg.has_parametric_functions();
 	  outside.fill();	// calls fill_up() and fill_down()
 	}
     }
 
   // warn if not all matrices filled down (e.g., short alignment)
-  if (do_outside && ecfg.update_rates)
+  if (do_outside && (ecfg.update_rates || ecfg.has_parametric_functions()))
     for (int i = 0; i < (int) counts.stats.size(); ++i)
       if (ecfg.matrix_set.chain[i].matrix && !counts.filled_down[i])
 	CLOGERR << "Warning: insufficient data to optimize rate matrix #" << i+1 << "\n";

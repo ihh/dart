@@ -15,6 +15,9 @@ preset-dinuc-score       | -p dinuc -s tests/data/small.stk
 # and so is left out of the trained grammar, depends on the compiler. Three
 # rounds of EM leave every rate above 1e-8.
 preset-irrev-train       | -p irrev -mr 3 -t $OUT/trained.eg -noa tests/data/tree.stk
+# The reversible M-step: the only shipped training runs are parametric, whose
+# chain matrices are rebuilt from the parameters and so hide what quick_M did.
+preset-rev-train         | -p rev -mr 3 -t $OUT/trained.eg -noa tests/data/tree.stk
 
 # Annotation with grammars
 pfold                    | -g grammars/pfold.eg -c -s data/xrate/Purine.stock
@@ -39,6 +42,11 @@ analysis-dnds-classes    | -g grammars/analyses/dnds-classes.eg -wig $OUT/tracks
 
 # Training
 hky85-train              | -g grammars/hky85.eg -t $OUT/trained.eg tests/data/tree.stk
+# The same grammar with (update-rates 0), which for a wholly parametric grammar
+# ought to train to exactly the same place, the chain matrix being rebuilt from
+# the parameters either way. It used to suppress fill_down, so no chain counts
+# were collected and the rate went to zero while the frequencies never moved.
+parametric-no-update-rates | -g tests/data/hky85-no-update-rates.eg -t $OUT/trained.eg tests/data/tree.stk
 # A grammar with an annotation row for each branch: the trained grammar must
 # give each rule only the rows it annotates (it once gained an empty
 # "(annotate (row ROW))" for every other row, which could not be read back)

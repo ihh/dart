@@ -3,7 +3,7 @@
 (grammar
  (name DLESS_Doppelganger)
  (transient-meta
-  (training-info (unix-time 1797894190) (final-bits -142.128) (alignment-filename tests/data/tree.stk)))
+  (training-info (unix-time 1797905020) (final-bits -142.159) (alignment-filename tests/data/tree.stk)))
  (parametric)
  (update-rates 1)
  (update-rules 1)
@@ -125,17 +125,17 @@
  ;; Probability and rate parameters
 
  (pgroup
-  ((pa 0.268687)
-   (pc 0.230846)
-   (pg 0.249654)
-   (pu 0.251216))
-  ((stayProb 0.944747)
-   (leaveProb 0.0555142))
+  ((pa 0.269976)
+   (pc 0.229128)
+   (pg 0.250023)
+   (pu 0.250873))
+  ((stayProb 0.944506)
+   (leaveProb 0.0554936))
   )  ;; end pgroup
 
  (rate
-  (regular_rate 0.243501)
-  (rescaled_rate 0.00121233)
+  (regular_rate 0.243531)
+  (rescaled_rate 0.00120898)
   )  ;; end rate
 
  ;; Pseudocounts for probability and rate parameters
@@ -154,62 +154,62 @@
  ;; Expected counts and wait times for probability and rate parameters
 
  (expected-counts
-  (pa 14.0288)
-  (pc 12.0531)
-  (pg 13.0295)
-  (pu 13.1121)
-  (stayProb 42.5021)
-  (leaveProb 2.49706)
-  (regular_rate 6.27247 25.7669)
-  (rescaled_rate 0.00712857 5.88072)
+  (pa 14.6746)
+  (pc 12.4543)
+  (pg 13.5901)
+  (pu 13.6362)
+  (stayProb 42.5234)
+  (leaveProb 2.49842)
+  (regular_rate 6.27536 25.7681)
+  (rescaled_rate 0.00711105 5.88175)
   )  ;; end expected-counts
 
  ;; Expected counts and wait time for Markov chain substitution models
 
  (expected-chain-counts
   ((term (regular_chain))
-   (initial (state (a)) (count 12.9912))
-   (initial (state (c)) (count 10.1655))
-   (initial (state (g)) (count 11.9948))
-   (initial (state (u)) (count 10.7924))
-   (wait (state (a)) (time 9.72634))
-   (mutate (from (a)) (to (c)) (count 0.0325542))
-   (mutate (from (a)) (to (g)) (count 0.985733))
-   (mutate (from (a)) (to (u)) (count 0.030547))
-   (wait (state (c)) (time 7.09099))
-   (mutate (from (c)) (to (a)) (count 0.990665))
-   (mutate (from (c)) (to (g)) (count 0.0281008))
-   (mutate (from (c)) (to (u)) (count 2.26628))
-   (wait (state (g)) (time 9.11555))
-   (mutate (from (g)) (to (a)) (count 0.0247275))
-   (mutate (from (g)) (to (c)) (count 0.0165557))
-   (mutate (from (g)) (to (u)) (count 0.020427))
-   (wait (state (u)) (time 8.48118))
-   (mutate (from (u)) (to (a)) (count 0.0206726))
-   (mutate (from (u)) (to (c)) (count 1.83674))
-   (mutate (from (u)) (to (g)) (count 0.019468))
+   (initial (state (a)) (count 12.9979))
+   (initial (state (c)) (count 10.1711))
+   (initial (state (g)) (count 12.0006))
+   (initial (state (u)) (count 10.7981))
+   (wait (state (a)) (time 9.73132))
+   (mutate (from (a)) (to (c)) (count 0.0324921))
+   (mutate (from (a)) (to (g)) (count 0.986463))
+   (mutate (from (a)) (to (u)) (count 0.0306443))
+   (wait (state (c)) (time 7.09497))
+   (mutate (from (c)) (to (a)) (count 0.99106))
+   (mutate (from (c)) (to (g)) (count 0.0280507))
+   (mutate (from (c)) (to (u)) (count 2.26724))
+   (wait (state (g)) (time 9.12006))
+   (mutate (from (g)) (to (a)) (count 0.0248521))
+   (mutate (from (g)) (to (c)) (count 0.0165461))
+   (mutate (from (g)) (to (u)) (count 0.0204667))
+   (wait (state (u)) (time 8.48563))
+   (mutate (from (u)) (to (a)) (count 0.0207137))
+   (mutate (from (u)) (to (c)) (count 1.83736))
+   (mutate (from (u)) (to (g)) (count 0.0194762))
   )  ;; end chain regular_chain
   ((term (rescaled_chain))
    (initial (state (a)) (count 0))
    (initial (state (c)) (count 0))
    (initial (state (g)) (count 0))
    (initial (state (u)) (count 0))
-   (wait (state (a)) (time 2.21875))
-   (mutate (from (a)) (to (c)) (count 3.94952e-05))
-   (mutate (from (a)) (to (g)) (count 0.00133639))
-   (mutate (from (a)) (to (u)) (count 1.17499e-05))
-   (wait (state (c)) (time 1.61457))
-   (mutate (from (c)) (to (a)) (count 0.00151064))
-   (mutate (from (c)) (to (g)) (count 1.46541e-06))
-   (mutate (from (c)) (to (u)) (count 0.00240498))
-   (wait (state (g)) (time 2.05405))
-   (mutate (from (g)) (to (a)) (count 3.4606e-05))
-   (mutate (from (g)) (to (c)) (count 9.07277e-06))
-   (mutate (from (g)) (to (u)) (count 1.07545e-05))
-   (wait (state (u)) (time 1.967))
-   (mutate (from (u)) (to (a)) (count 1.70909e-06))
-   (mutate (from (u)) (to (c)) (count 0.0017667))
-   (mutate (from (u)) (to (g)) (count 1.00912e-06))
+   (wait (state (a)) (time 2.21987))
+   (mutate (from (a)) (to (c)) (count 3.91926e-05))
+   (mutate (from (a)) (to (g)) (count 0.00133306))
+   (mutate (from (a)) (to (u)) (count 1.17727e-05))
+   (wait (state (c)) (time 1.61546))
+   (mutate (from (c)) (to (a)) (count 0.00150805))
+   (mutate (from (c)) (to (g)) (count 1.45817e-06))
+   (mutate (from (c)) (to (u)) (count 0.00239946))
+   (wait (state (g)) (time 2.05497))
+   (mutate (from (g)) (to (a)) (count 3.47032e-05))
+   (mutate (from (g)) (to (c)) (count 9.04912e-06))
+   (mutate (from (g)) (to (u)) (count 1.07464e-05))
+   (wait (state (u)) (time 1.968))
+   (mutate (from (u)) (to (a)) (count 1.70705e-06))
+   (mutate (from (u)) (to (c)) (count 0.00176084))
+   (mutate (from (u)) (to (g)) (count 1.00612e-06))
   )  ;; end chain rescaled_chain
  )  ;; end expected-chain-counts
 
@@ -226,18 +226,22 @@
   (initial (state (u)) (prob pu))
 
   ;; mutation rates
+  (mutate (from (a)) (to (a)) (rate (const regular_rate) * pa))
   (mutate (from (a)) (to (c)) (rate regular_rate * pc))
   (mutate (from (a)) (to (g)) (rate regular_rate * pg))
   (mutate (from (a)) (to (u)) (rate regular_rate * pu))
   (mutate (from (c)) (to (a)) (rate regular_rate * pa))
+  (mutate (from (c)) (to (c)) (rate (const regular_rate) * pc))
   (mutate (from (c)) (to (g)) (rate regular_rate * pg))
   (mutate (from (c)) (to (u)) (rate regular_rate * pu))
   (mutate (from (g)) (to (a)) (rate regular_rate * pa))
   (mutate (from (g)) (to (c)) (rate regular_rate * pc))
+  (mutate (from (g)) (to (g)) (rate (const regular_rate) * pg))
   (mutate (from (g)) (to (u)) (rate regular_rate * pu))
   (mutate (from (u)) (to (a)) (rate regular_rate * pa))
   (mutate (from (u)) (to (c)) (rate regular_rate * pc))
   (mutate (from (u)) (to (g)) (rate regular_rate * pg))
+  (mutate (from (u)) (to (u)) (rate (const regular_rate) * pu))
  )  ;; end chain regular_chain
 
  (chain
@@ -251,18 +255,22 @@
   (initial (state (u)) (prob pu))
 
   ;; mutation rates
+  (mutate (from (a)) (to (a)) (rate (const rescaled_rate) * pa))
   (mutate (from (a)) (to (c)) (rate rescaled_rate * pc))
   (mutate (from (a)) (to (g)) (rate rescaled_rate * pg))
   (mutate (from (a)) (to (u)) (rate rescaled_rate * pu))
   (mutate (from (c)) (to (a)) (rate rescaled_rate * pa))
+  (mutate (from (c)) (to (c)) (rate (const rescaled_rate) * pc))
   (mutate (from (c)) (to (g)) (rate rescaled_rate * pg))
   (mutate (from (c)) (to (u)) (rate rescaled_rate * pu))
   (mutate (from (g)) (to (a)) (rate rescaled_rate * pa))
   (mutate (from (g)) (to (c)) (rate rescaled_rate * pc))
+  (mutate (from (g)) (to (g)) (rate (const rescaled_rate) * pg))
   (mutate (from (g)) (to (u)) (rate rescaled_rate * pu))
   (mutate (from (u)) (to (a)) (rate rescaled_rate * pa))
   (mutate (from (u)) (to (c)) (rate rescaled_rate * pc))
   (mutate (from (u)) (to (g)) (rate rescaled_rate * pg))
+  (mutate (from (u)) (to (u)) (rate (const rescaled_rate) * pu))
  )  ;; end chain rescaled_chain
 
  (hybrid-chain
