@@ -212,10 +212,12 @@ and the track metadata). Stockholm and Newick are the interchange formats,
 so any tool, in the browser or remote, can be a source.
 
 The near-term path and the research path are separate, deliberately. The
-analyses are demonstrated on alignments precomputed with VIRULIGN (4), which
-is a published codon-correct aligner and therefore also the baseline any new
-aligner has to beat. The pair HMM of (2) is a research project on its own
-clock, and nothing that has to ship depends on it.
+analyses are demonstrated on alignments precomputed with Nextclade (3),
+which aligns 41 of the 42 sequences of `data/viral/sets/` against one
+reference per clade at 66-83% nucleotide identity, needs only a reference
+FASTA, and is MIT. VIRULIGN (4) is the published codon-correct comparator
+any new aligner has to beat. The pair HMM of (2) is a research project on
+its own clock, and nothing that has to ship depends on it.
 
 In order of value for the effort:
 
@@ -277,6 +279,35 @@ In order of value for the effort:
 
    Where a Nextclade dataset exists for the virus, its reference tree also
    gives a placement for each sequence.
+
+   Measured here, on the five comparative sets, one reference per clade and
+   no dataset — only `--input-ref`:
+
+   | set | aligned | identity | gap fraction |
+   |---|---|---|---|
+   | `betacoronavirus` | 10 of 10 | 68.5-81.2% | 0.0-14.0% |
+   | `dependoparvovirus` | 8 of 8 | 71.7-83.4% | 0.0-15.0% |
+   | `enterovirus` | 9 of 10 | 65.9-71.7% | 0.0-9.7% |
+   | `filovirus` | 10 of 10 | 68.4-73.8% | 0.0-19.2% |
+   | `lentivirus` | 4 of 4 | 70.4-71.1% | 5.5-13.4% |
+
+   **`--min-seed-cover` has to be lowered.** Its default of 0.33 is set for
+   variation within a lineage; across a genus the seeds cover 0.5-3% of the
+   query, so the default rejects almost everything. At 0.01 the sets align
+   36 of 42, and at 0.001 all but `rhinovirus-C`, whose seeds cover 0.56% of
+   poliovirus. Identity does not fall as the threshold does — `hcov-oc43`
+   aligns at 69.2% once admitted — so the threshold gates whether a sequence
+   is attempted, not whether the result is sound.
+
+   The aligner is also the part worth extracting rather than shipping whole.
+   `packages/nextclade/src/align/` is about 4 200 lines, and its only
+   non-test dependencies inside the crate are the data-model modules
+   `alphabet`, `gene`, `coord`, `translate` and `utils`, about 11 200 lines
+   together, of 38 000 in the crate; the two imports reaching the
+   orchestration layer are inside `#[cfg(test)]`. The CLI reads its
+   dataset-server URL at compile time through `dotenvy_macro::dotenv!`, so
+   it needs a `.env` (the repository ships `.env.example`) to build at all
+   — a packaging detail of the CLI that the aligner module does not share.
 4. **VIRULIGN, compiled.** [VIRULIGN](https://doi.org/10.1093/bioinformatics/btz128)
    is a C++ codon-correct aligner written for viruses, and it is the
    closest in spirit to what these analyses want. **The build is easy and
