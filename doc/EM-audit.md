@@ -667,6 +667,18 @@ conditional maximizer of 1.000354 — the difference being the default
 pseudocounts (`-pm 0`, `-pt 1e-4`). `xrate` then stores 1.000000, for the
 reason in [Smaller things](#10-smaller-things).
 
+Both halves of that last sentence have since changed, and the comparison now
+needs reading with care. The stored value is no longer rounded (`6179447`),
+but it is also no longer the ratio of the counts `xrate` *reports*, because
+the groups are now updated in sequence (`f27abbd`) and the reported
+`expected-counts` block is filled once, before any group has moved, while the
+rate group's own update is made from counts refilled after the frequency
+group moved. On the same chain the block says 6111.70/6114.04 = 0.999617 and
+`xrate` stores 1.002040. Making the frequency group a `const-pgroup`, which
+leaves the rate as the only mutable group and so removes the refill, gives
+0.999617 against a stored 0.999616 — which is the check that this update is
+exact, and `em-audit.py` now runs it.
+
 A parameter entering with exponent *a* (the `POW` opcode) is a different
 story. The update becomes a fixed-point iteration with the *same* fixed point
 but a log-error multiplier of 1 − *a*: convergent for *a* = 1, period-2

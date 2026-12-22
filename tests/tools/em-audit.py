@@ -603,13 +603,32 @@ def exp_pi(r):
         print("     exact  ", ' '.join('%9.6f' % epi[b] for b in B))
         print("     xrate  ", ' '.join('%9.6f' % rec['params'][PI[b]] for b in B))
         if with_self:
-            # the rate parameter: count / wait against the exact conditional
-            # maximiser U_total / sum_i W_i (1 - pi_i) at the starting pi
+            # The rate parameter: count / wait against the exact conditional
+            # maximiser U_total / sum_i W_i (1 - pi_i) at the starting pi.
+            #
+            # xrate's R will NOT be the reported count / wait here, and that is
+            # the sequential group update working as intended: the counts in
+            # the expected-counts block are filled once, before any group has
+            # moved, while R's own update is made from counts refilled after
+            # the frequency group moved. The two agree to six digits if the
+            # frequency group is made a const-pgroup, leaving one mutable
+            # group, which is the check that the rate update is exact.
             count, wait = rec['expected_counts']['R']
             cond = sum(U.values()) / sum(W[i] * (1 - pi[i]) for i in B)
-            print("     rate R: count %.4f / wait %.4f = %.6f;  xrate %.6f;"
-                  " exact conditional maximiser %.6f"
-                  % (count, wait, count / wait, rec['params']['R'], cond))
+            print("     rate R: reported count %.4f / wait %.4f = %.6f;"
+                  " exact conditional maximiser at the starting pi %.6f;"
+                  % (count, wait, count / wait, cond))
+            print("             xrate %.6f, from counts refilled after the"
+                  " frequency group moved" % rec['params']['R'])
+            g_const = r.path('pi-self-constpi.eg')
+            open(g_const, 'w').write(open(g).read()
+                                     .replace('\n (pgroup', '\n (const-pgroup'))
+            one = r.train(g_const, data, r.path('pi-self-constpi-out.eg'), 1)
+            c2, w2 = one['expected_counts']['R']
+            print("             with the frequencies held fixed, so that R is the"
+                  " only mutable group:")
+            print("             reported count %.4f / wait %.4f = %.6f;  xrate %.6f"
+                  % (c2, w2, c2 / w2, one['params']['R']))
     return data
 
 
