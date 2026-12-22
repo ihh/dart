@@ -846,9 +846,14 @@ deployments have; separate workers do not).
    inline result tracks, steps, the summary panel.
 4. **Conserved and accelerated regions, lineage-specific acceleration,
    dN/dS (global ω and ω classes)**, each with a test on a small alignment
-   whose answer is known (a simulated alignment where possible).
+   whose answer is known (a simulated alignment where possible). *Done:
+   `analyses/conservation.ts`, `analyses/lineage.ts`, `analyses/dnds.ts`,
+   each tested against an alignment simulated from its own grammar with
+   `xrate -sim`, as `tests/tools/validate-analysis.pl` does natively, and
+   each checked end to end in JBrowse Web.*
 5. **Windows, the worker pool and caching**; RNA structure prediction
-   (Pfold) as the first windowed analysis.
+   (Pfold) as the first windowed analysis. *Done, and the overlap is now
+   worked out from the grammar: see [Windows](#windows).*
 6. **XDecoder**: the outputs above, training, validation on viral
    alignments.
 7. **Alignment sources**: the extension point, MAF tracks through
@@ -856,7 +861,11 @@ deployments have; separate workers do not).
    Nextclade's aligner and FastTree, then VIRULIGN; spliced CDSs for
    dN/dS; msaview interoperation.
 8. **General training and selected regions**, and the two xrate extensions
-   (`--constrain`, `--params`).
+   (`--constrain`, `--params`). The seam for `--params` is in
+   `analyses/neutralModel.ts`: "a model fitted elsewhere" is already a
+   choice on the three phylo-HMM analyses, `validate` refuses it with a
+   message naming the option that is missing, and `loadNeutralModel` is the
+   one function to write when the option lands.
 9. **JBrowse 5**: move the plugins to the released API.
 
 ## Decisions and open questions
