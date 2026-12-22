@@ -357,15 +357,15 @@ ECFG_EM_matrix::ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock,
 				const Aligned_score_profile& asp, const ECFG_envelope& env,
 				bool use_fast_prune, int groups, int block, int reach, int pinned)
   : ECFG_matrix (ecfg, stock, env, groups, pinned, block > 0),
-    block (windowed() ? block : 0),
-    reach (windowed() ? reach : 0),
-    lowest_block (0),
     asp (asp),
     ll_row (ecfg.states()),
     prob_row (ecfg.states()),
     use_fast_prune (use_fast_prune),
     fast_prune (ecfg.matrix_set.chain.size()),
-    fill_up_flag (true)
+    fill_up_flag (true),
+    block (windowed() ? block : 0),
+    reach (windowed() ? reach : 0),
+    lowest_block (0)
 
 {
   // one checkpoint for every block but the lowest, which needs none
@@ -1751,7 +1751,6 @@ void ECFG_inside_outside_matrix::annotate_post_prob (GFF_list& gff_list, const s
 
 void ECFG_inside_outside_matrix::push_post_prob_gff (GFF_list& gff_list, const sstring& seqname, int state, const Subseq_coords& subseq, Loge inout_ll, Loge inside_ll, const map<sstring,sstring>* extra_annotations) const
 {
-  const int subseq_idx = inside.env.find_subseq_idx (subseq.start, subseq.len);
   const Log2 inout_lg = Nats2Bits (inout_ll);
   const Log2 inside_lg = Nats2Bits (inside_ll);
 

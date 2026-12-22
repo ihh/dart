@@ -197,8 +197,12 @@ sub codon_frequencies {
 	next if $stop{"$x$y$z"};
 	$pi{"pi_$x$y$z"} = $freq[0]{$x} * $freq[1]{$y} * $freq[2]{$z};
     } } }
+    # Sum in sorted key order: Perl randomizes hash order per process, and
+    # floating-point addition is not associative, so summing over values
+    # directly makes the normalized frequencies differ in the last place
+    # between runs and the suite useless as a bit-exactness oracle.
     my $total = 0;
-    $total += $_ for values %pi;
+    $total += $pi{$_} for sort keys %pi;
     $_ /= $total for values %pi;
     return \%pi;
 }
