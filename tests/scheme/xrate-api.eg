@@ -93,6 +93,8 @@
  (check-error "gamma-density: bad shape" (gamma-density 1 -2 1) "alpha")
 
  ;; logging
+ (check-true "xrate-log" (xrate-log "6"))
+ ;; dart-log is the deprecated alias; it still works, and warns once
  (check-true "dart-log" (dart-log "6"))
 
  (check-summary))

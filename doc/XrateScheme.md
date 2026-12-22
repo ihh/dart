@@ -273,7 +273,7 @@ rate-class models.
 
 | Procedure | Effect |
 | --- | --- |
-| `(dart-log DIRECTIVE)` | turns on logging, as the `-log` option does: `(dart-log "SCHEME")` |
+| `(xrate-log DIRECTIVE)` | turns on logging, as the `-log` option does: `(xrate-log "SCHEME")`. `(dart-log ...)` is a deprecated alias that warns once |
 | `(gc)` | runs the garbage collector; returns the number of bytes freed |
 
 ## The xrate standard library

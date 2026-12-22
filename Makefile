@@ -86,9 +86,10 @@ endif
 BUILD    := build/$(VARIANT)
 BINDIR   := bin
 
-# DARTDIR_DEFAULT is where xrate looks for its data files when the DARTDIR
-# environment variable is unset.
-DARTDIR_DEFAULT ?= $(CURDIR)
+# XRATEDIR_DEFAULT is where xrate looks for its data files when the XRATEDIR
+# environment variable is unset. (DARTDIR is still read, as a deprecated
+# synonym; see src/util/unixenv.h.)
+XRATEDIR_DEFAULT ?= $(CURDIR)
 
 CHIBI_DIR      := third_party/chibi-scheme
 # Build chibi without dynamic loading, its module system or green threads:
@@ -96,7 +97,7 @@ CHIBI_DIR      := third_party/chibi-scheme
 CHIBI_CPPFLAGS := -I$(CHIBI_DIR)/include -DSEXP_USE_DL=0 -DSEXP_USE_MODULES=0 -DSEXP_USE_GREEN_THREADS=0
 CHIBI_CFLAGS   ?= $(CHIBI_OPTFLAGS) -w
 
-CPPFLAGS += -Isrc $(CHIBI_CPPFLAGS) -DDARTDIR_DEFAULT='"$(DARTDIR_DEFAULT)"'
+CPPFLAGS += -Isrc $(CHIBI_CPPFLAGS) -DXRATEDIR_DEFAULT='"$(XRATEDIR_DEFAULT)"'
 CXXFLAGS += -std=c++17 $(OPTFLAGS) -Wall
 LDLIBS   += -lm
 
