@@ -87,10 +87,10 @@
 
   ;; The following mutations-to-self are needed to obtain unbiased EM updates, because of the following constraint:
   ;;   accept1 + reject1 = 1
-  (mutate (from (a 1)) (to (a 1)) (rate reject1 * (a2c + a2g + a2t)))
-  (mutate (from (c 1)) (to (c 1)) (rate reject1 * (c2a + c2g + c2t)))
-  (mutate (from (g 1)) (to (g 1)) (rate reject1 * (g2a + g2c + g2t)))
-  (mutate (from (t 1)) (to (t 1)) (rate reject1 * (t2a + t2c + t2g)))
+  (mutate (from (a 1)) (to (a 1)) (rate reject1 * ((const a2c) + (const a2g) + (const a2t))))
+  (mutate (from (c 1)) (to (c 1)) (rate reject1 * ((const c2a) + (const c2g) + (const c2t))))
+  (mutate (from (g 1)) (to (g 1)) (rate reject1 * ((const g2a) + (const g2c) + (const g2t))))
+  (mutate (from (t 1)) (to (t 1)) (rate reject1 * ((const t2a) + (const t2c) + (const t2g))))
 
   ;; class 2
   ;; Mutations in this class are always "accepted".
@@ -117,32 +117,32 @@
   ;;   p1 + p2 = 1
 
   ;; nucleotide a
-  (mutate (from (a 1)) (to (a 1)) (rate p1 * rate_shift))  ;; mutation-to-self
+  (mutate (from (a 1)) (to (a 1)) (rate p1 * (const rate_shift)))  ;; mutation-to-self
   (mutate (from (a 1)) (to (a 2)) (rate p2 * rate_shift))
 
   (mutate (from (a 2)) (to (a 1)) (rate p1 * rate_shift))
-  (mutate (from (a 2)) (to (a 2)) (rate p2 * rate_shift))  ;; mutation-to-self
+  (mutate (from (a 2)) (to (a 2)) (rate p2 * (const rate_shift)))  ;; mutation-to-self
 
   ;; nucleotide c
-  (mutate (from (c 1)) (to (c 1)) (rate p1 * rate_shift))  ;; mutation-to-self
+  (mutate (from (c 1)) (to (c 1)) (rate p1 * (const rate_shift)))  ;; mutation-to-self
   (mutate (from (c 1)) (to (c 2)) (rate p2 * rate_shift))
 
   (mutate (from (c 2)) (to (c 1)) (rate p1 * rate_shift))
-  (mutate (from (c 2)) (to (c 2)) (rate p2 * rate_shift))  ;; mutation-to-self
+  (mutate (from (c 2)) (to (c 2)) (rate p2 * (const rate_shift)))  ;; mutation-to-self
 
   ;; nucleotide g
-  (mutate (from (g 1)) (to (g 1)) (rate p1 * rate_shift))  ;; mutation-to-self
+  (mutate (from (g 1)) (to (g 1)) (rate p1 * (const rate_shift)))  ;; mutation-to-self
   (mutate (from (g 1)) (to (g 2)) (rate p2 * rate_shift))
 
   (mutate (from (g 2)) (to (g 1)) (rate p1 * rate_shift))
-  (mutate (from (g 2)) (to (g 2)) (rate p2 * rate_shift))  ;; mutation-to-self
+  (mutate (from (g 2)) (to (g 2)) (rate p2 * (const rate_shift)))  ;; mutation-to-self
 
   ;; nucleotide t
-  (mutate (from (t 1)) (to (t 1)) (rate p1 * rate_shift))  ;; mutation-to-self
+  (mutate (from (t 1)) (to (t 1)) (rate p1 * (const rate_shift)))  ;; mutation-to-self
   (mutate (from (t 1)) (to (t 2)) (rate p2 * rate_shift))
 
   (mutate (from (t 2)) (to (t 1)) (rate p1 * rate_shift))
-  (mutate (from (t 2)) (to (t 2)) (rate p2 * rate_shift))  ;; mutation-to-self
+  (mutate (from (t 2)) (to (t 2)) (rate p2 * (const rate_shift)))  ;; mutation-to-self
 
  )  ;; end chain X
 

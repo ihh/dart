@@ -43,6 +43,17 @@
   (mutate (from (t)) (to (a)) (rate piA * beta))
   (mutate (from (t)) (to (c)) (rate piC))
   (mutate (from (t)) (to (g)) (rate piG * beta))
+
+  ;; Self-substitutions: the rejected substitution attempts of
+  ;; Bruno (1996), without which training drives the base frequencies towards uniform
+  ;; which the M-step for the equilibrium distribution is derived from.
+  ;; They are left out of the rate matrix and out of the rate parameters'
+  ;; own counts; see doc/grammar-format.md and doc/EM-audit.md section 6.
+  ;; h = 1 + beta
+  (mutate (from (a)) (to (a)) (rate (piC + piT) + (1 + (const beta)) * piA + (const beta) * piG))
+  (mutate (from (c)) (to (c)) (rate (piA + piG) + (1 + (const beta)) * piC + (const beta) * piT))
+  (mutate (from (g)) (to (g)) (rate (piC + piT) + (const beta) * piA + (1 + (const beta)) * piG))
+  (mutate (from (t)) (to (t)) (rate (piA + piG) + (const beta) * piC + (1 + (const beta)) * piT))
  )  ;; end chain X
 )  ;; end grammar
 

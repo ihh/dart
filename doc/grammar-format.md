@@ -327,10 +327,22 @@ In one formulation of the Felsenstein (1981) model, replacement events occur at 
 and the unobserved one is
 
 ```scheme
-  (mutate (from (a)) (to (a)) (rate piA * R))
+  (mutate (from (a)) (to (a)) (rate piA * (const R)))
 ```
 
-The self-mutation does not affect the likelihood, but it does contribute to the expected counts for `piA`, which EM needs (particularly with sparse data). See [grammars/fels81.eg](../grammars/fels81.eg), [grammars/hky85.eg](../grammars/hky85.eg) and [grammars/jukescantor-parametric.eg](../grammars/jukescantor-parametric.eg).
+The self-mutation does not affect the likelihood — `xrate` sets the diagonal of the rate matrix to minus the sum of the off-diagonal entries, whatever the diagonal function says — but it does contribute to the expected counts for `piA`, which EM needs. Leaving it out does not merely weaken the estimate on sparse data: it changes which estimator is being computed, biasing the frequencies towards the uniform distribution by an amount that does not go away as data accumulate.
+
+What the self-mutation has to be is fixed by the M-step. `xrate` updates a probability group by setting each member proportional to its counts, so the grammar has to supply the term that says how much opportunity each state had to mutate. Writing *Q<sub>sd</sub>* for the rate from *s* to *d* and θ for a member of the group, the entry `(rate f_ss)` has to make
+
+> ∂*f<sub>ss</sub>*/∂θ + ∂(Σ<sub>*d*≠*s*</sub>*Q<sub>sd</sub>*)/∂θ
+
+come to the same value for every θ in the group. Where the rates factorize as *Q<sub>sd</sub>* = *S<sub>sd</sub>*π<sub>*d*</sub>, which is the usual case, this says
+
+> ∂*f<sub>ss</sub>*/∂π<sub>*a*</sub> = *h<sub>s</sub>* − *S<sub>sa</sub>*,  with *S<sub>ss</sub>* taken to be zero
+
+for an *h<sub>s</sub>* that does not involve π, and so *f<sub>ss</sub>* = Σ<sub>*a*</sub>π<sub>*a*</sub>(*h<sub>s</sub>* − *S<sub>sa</sub>*). Any *h<sub>s</sub>* at least as large as every *S<sub>sa</sub>* will do, and the sum of the distinct exchangeabilities the chain uses is a convenient choice; it needs to be at least that large only so that the fictitious rate is not negative. In the F81 case every *S<sub>sa</sub>* is *R*, so *h* = *R* and the sum collapses to π<sub>*X*</sub>*R*, which is the entry above. The sum runs over the destinations a replacement could propose, which is not always the same as the states of the chain: a codon chain whose equilibrium distribution is a product of positional base frequencies has to include the stop codons, as [grammars/akaksgc.eg](../grammars/akaksgc.eg) does, even though they are not states, because a replacement can propose one and be rejected.
+
+Two tools in `tests/tools` work with these entries: `add-self-subs.py` derives the block for a chain whose rates factorize, and `check-self-subs.py` tests the condition above on a macro-expanded grammar. Not every parameterization can satisfy it; [grammars/sqrt.eg](../grammars/sqrt.eg) explains one that cannot. See [EM-audit.md](EM-audit.md) section 6, [grammars/fels81.eg](../grammars/fels81.eg), [grammars/hky85.eg](../grammars/hky85.eg) and [grammars/jukescantor-parametric.eg](../grammars/jukescantor-parametric.eg).
 
 #### The const operator
 

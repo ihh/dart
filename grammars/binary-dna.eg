@@ -55,46 +55,46 @@
   ;;   pA + pC + pG + pT = 1
 
   ;; class 1
-  (mutate (from (a 1)) (to (a 1)) (rate pA * slow_substitution))  ;; mutation-to-self
+  (mutate (from (a 1)) (to (a 1)) (rate pA * (const slow_substitution)))  ;; mutation-to-self
   (mutate (from (a 1)) (to (c 1)) (rate pC * slow_substitution))
   (mutate (from (a 1)) (to (g 1)) (rate pG * slow_substitution))
   (mutate (from (a 1)) (to (t 1)) (rate pT * slow_substitution))
 
   (mutate (from (c 1)) (to (a 1)) (rate pA * slow_substitution))
-  (mutate (from (c 1)) (to (c 1)) (rate pC * slow_substitution))  ;; mutation-to-self
+  (mutate (from (c 1)) (to (c 1)) (rate pC * (const slow_substitution)))  ;; mutation-to-self
   (mutate (from (c 1)) (to (g 1)) (rate pG * slow_substitution))
   (mutate (from (c 1)) (to (t 1)) (rate pT * slow_substitution))
 
   (mutate (from (g 1)) (to (a 1)) (rate pA * slow_substitution))
   (mutate (from (g 1)) (to (c 1)) (rate pC * slow_substitution))
-  (mutate (from (g 1)) (to (g 1)) (rate pG * slow_substitution))  ;; mutation-to-self
+  (mutate (from (g 1)) (to (g 1)) (rate pG * (const slow_substitution)))  ;; mutation-to-self
   (mutate (from (g 1)) (to (t 1)) (rate pT * slow_substitution))
 
   (mutate (from (t 1)) (to (a 1)) (rate pA * slow_substitution))
   (mutate (from (t 1)) (to (c 1)) (rate pC * slow_substitution))
   (mutate (from (t 1)) (to (g 1)) (rate pG * slow_substitution))
-  (mutate (from (t 1)) (to (t 1)) (rate pT * slow_substitution))  ;; mutation-to-self
+  (mutate (from (t 1)) (to (t 1)) (rate pT * (const slow_substitution)))  ;; mutation-to-self
 
   ;; class 2
-  (mutate (from (a 2)) (to (a 2)) (rate pA * fast_substitution))  ;; mutation-to-self
+  (mutate (from (a 2)) (to (a 2)) (rate pA * (const fast_substitution)))  ;; mutation-to-self
   (mutate (from (a 2)) (to (c 2)) (rate pC * fast_substitution))
   (mutate (from (a 2)) (to (g 2)) (rate pG * fast_substitution))
   (mutate (from (a 2)) (to (t 2)) (rate pT * fast_substitution))
 
   (mutate (from (c 2)) (to (a 2)) (rate pA * fast_substitution))
-  (mutate (from (c 2)) (to (c 2)) (rate pC * fast_substitution))  ;; mutation-to-self
+  (mutate (from (c 2)) (to (c 2)) (rate pC * (const fast_substitution)))  ;; mutation-to-self
   (mutate (from (c 2)) (to (g 2)) (rate pG * fast_substitution))
   (mutate (from (c 2)) (to (t 2)) (rate pT * fast_substitution))
 
   (mutate (from (g 2)) (to (a 2)) (rate pA * fast_substitution))
   (mutate (from (g 2)) (to (c 2)) (rate pC * fast_substitution))
-  (mutate (from (g 2)) (to (g 2)) (rate pG * fast_substitution))  ;; mutation-to-self
+  (mutate (from (g 2)) (to (g 2)) (rate pG * (const fast_substitution)))  ;; mutation-to-self
   (mutate (from (g 2)) (to (t 2)) (rate pT * fast_substitution))
 
   (mutate (from (t 2)) (to (a 2)) (rate pA * fast_substitution))
   (mutate (from (t 2)) (to (c 2)) (rate pC * fast_substitution))
   (mutate (from (t 2)) (to (g 2)) (rate pG * fast_substitution))
-  (mutate (from (t 2)) (to (t 2)) (rate pT * fast_substitution))  ;; mutation-to-self
+  (mutate (from (t 2)) (to (t 2)) (rate pT * (const fast_substitution)))  ;; mutation-to-self
 
 
   ;; Substitutions of the hidden part of the state.
@@ -102,32 +102,32 @@
   ;;   p1 + p2 = 1
 
   ;; nucleotide a
-  (mutate (from (a 1)) (to (a 1)) (rate p1 * rate_shift))  ;; mutation-to-self
+  (mutate (from (a 1)) (to (a 1)) (rate p1 * (const rate_shift)))  ;; mutation-to-self
   (mutate (from (a 1)) (to (a 2)) (rate p2 * rate_shift))
 
   (mutate (from (a 2)) (to (a 1)) (rate p1 * rate_shift))
-  (mutate (from (a 2)) (to (a 2)) (rate p2 * rate_shift))  ;; mutation-to-self
+  (mutate (from (a 2)) (to (a 2)) (rate p2 * (const rate_shift)))  ;; mutation-to-self
 
   ;; nucleotide c
-  (mutate (from (c 1)) (to (c 1)) (rate p1 * rate_shift))  ;; mutation-to-self
+  (mutate (from (c 1)) (to (c 1)) (rate p1 * (const rate_shift)))  ;; mutation-to-self
   (mutate (from (c 1)) (to (c 2)) (rate p2 * rate_shift))
 
   (mutate (from (c 2)) (to (c 1)) (rate p1 * rate_shift))
-  (mutate (from (c 2)) (to (c 2)) (rate p2 * rate_shift))  ;; mutation-to-self
+  (mutate (from (c 2)) (to (c 2)) (rate p2 * (const rate_shift)))  ;; mutation-to-self
 
   ;; nucleotide g
-  (mutate (from (g 1)) (to (g 1)) (rate p1 * rate_shift))  ;; mutation-to-self
+  (mutate (from (g 1)) (to (g 1)) (rate p1 * (const rate_shift)))  ;; mutation-to-self
   (mutate (from (g 1)) (to (g 2)) (rate p2 * rate_shift))
 
   (mutate (from (g 2)) (to (g 1)) (rate p1 * rate_shift))
-  (mutate (from (g 2)) (to (g 2)) (rate p2 * rate_shift))  ;; mutation-to-self
+  (mutate (from (g 2)) (to (g 2)) (rate p2 * (const rate_shift)))  ;; mutation-to-self
 
   ;; nucleotide t
-  (mutate (from (t 1)) (to (t 1)) (rate p1 * rate_shift))  ;; mutation-to-self
+  (mutate (from (t 1)) (to (t 1)) (rate p1 * (const rate_shift)))  ;; mutation-to-self
   (mutate (from (t 1)) (to (t 2)) (rate p2 * rate_shift))
 
   (mutate (from (t 2)) (to (t 1)) (rate p1 * rate_shift))
-  (mutate (from (t 2)) (to (t 2)) (rate p2 * rate_shift))  ;; mutation-to-self
+  (mutate (from (t 2)) (to (t 2)) (rate p2 * (const rate_shift)))  ;; mutation-to-self
 
  )  ;; end chain X
 

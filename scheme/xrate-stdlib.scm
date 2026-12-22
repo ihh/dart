@@ -173,6 +173,90 @@
 ;; helper function to test for zero/empty values
 (define iszero? (lambda (x) (or (equal? x 0) (equal? x #f) (equal? x '()))))
 
+;; (xrate-infix op (e1 e2 ... eN)) = (e1 op e2 op ... op eN)
+(define xrate-infix
+  (lambda (op exprs)
+    (if (null? exprs)
+	'()
+	(cons (car exprs)
+	      (perl-map (lambda (e) (list op e)) (cdr exprs))))))
+
+;; a product, dropping any factor that is the literal 1
+(define xrate-product
+  (lambda (factors)
+    (let ((nontrivial (grep-not (lambda (f) (equal? f 1)) factors)))
+      (cond ((null? nontrivial) 1)
+	    ((null? (cdr nontrivial)) (car nontrivial))
+	    (else (xrate-infix '* nontrivial))))))
+
+;; a sum, dropping any term that is the literal 0
+(define xrate-sum
+  (lambda (terms)
+    (let ((nonzero (grep-not iszero? terms)))
+      (cond ((null? nonzero) 0)
+	    ((null? (cdr nonzero)) (car nonzero))
+	    (else (xrate-infix '+ nonzero))))))
+
+;; Wrap each parameter of a rate factor in (const ...), making its derivative
+;; zero. The self-substitutions below are fictitious events, introduced for
+;; the sake of the equilibrium distribution alone, so they must contribute to
+;; no rate parameter's counts.
+(define xrate-const
+  (lambda (factor)
+    (cond ((number? factor) factor)
+	  ((pair? factor) (map xrate-const factor))
+	  (else (list 'const factor)))))
+
+;; (xrate-group-by keyfun items) partitions items by the value of (keyfun item),
+;; returning a list of (key item ...).
+(define xrate-group-into
+  (lambda (key item groups)
+    (cond ((null? groups) (list (cons key (list item))))
+	  ((equal? (car (car groups)) key)
+	   (cons (cons key (cons item (cdr (car groups)))) (cdr groups)))
+	  (else (cons (car groups) (xrate-group-into key item (cdr groups)))))))
+
+(define xrate-group-by
+  (lambda (keyfun items)
+    (xrate-fold (lambda (item groups) (xrate-group-into (keyfun item) item groups))
+		items)))
+
+;; Self-substitutions, after Bruno (1996): where the rate from s to d factorizes
+;; as S_sd * pi_d, an entry
+;;
+;;    (mutate (from (s)) (to (s)) (rate f_ss))
+;;
+;; adds the expected number of substitution attempts out of s that were rejected
+;; because the state they proposed was the one already there. xrate ignores such
+;; an entry when it builds the rate matrix, so it changes no likelihood; what it
+;; does is complete the counts the equilibrium M-step is derived from. For that
+;; M-step to be the exact maximizer of the expected complete-data log-likelihood,
+;; f_ss has to satisfy
+;;
+;;    d f_ss / d pi_a  =  h_s - S_sa          (with S_ss taken to be zero)
+;;
+;; for some h_s that does not depend on pi and is no smaller than any S_sa,
+;; which is to say f_ss = sum_a pi_a (h_s - S_sa). Without it, the M-step for a
+;; parametric equilibrium distribution reduces to pi proportional to the counts
+;; of each state, which pulls the estimate towards the uniform distribution
+;; whenever the rates out of a state depend on which state it is. See
+;; doc/EM-audit.md section 6 and doc/grammar-format.md.
+;;
+;; (xrate-self-rate states initfun coeffun src) builds f_ss, where
+;; (coeffun src dest) returns the coefficient of pi_dest, that is h_src - S_src,dest,
+;; written as a sum of non-negative terms because the grammar language has no
+;; subtraction. Destinations that share a coefficient are collected, so the
+;; result stays a sum over the distinct values of S rather than over the states.
+(define xrate-self-rate
+  (lambda (states initfun coeffun src)
+    (xrate-sum
+     (map (lambda (group)
+	    (let ((coeff (car group))
+		  (eqm (xrate-sum (map initfun (cdr group)))))
+	      (if (equal? coeff 1) eqm (list coeff '* eqm))))
+	  (grep-not (lambda (group) (iszero? (car group)))
+		    (xrate-group-by (lambda (dest) (coeffun src dest)) states))))))
+
 ;; function to build an xrate chain
 ;; (initfun x) should return initial probability of x
 ;; (mutfun x y) should return x->y mutation rate
@@ -200,23 +284,52 @@
     (xrate-chain terminals (all-sense-codons) initfun mutfun)))
 
 ;; Simple parametric codon chain (single-substitution, transition/transversion, synonymous/nonsynonymous, c.f. Nielsen-Yang)
+;;
+;; The exchangeability of a one-mismatch pair is one of the four products
+;; (transition or transversion) x (synonymous or nonsynonymous), and is zero
+;; for every other pair, so h_s = (transition + transversion) x (synonymous +
+;; nonsynonymous) serves for every state: it does not depend on pi and it is no
+;; smaller than any of the four. The coefficient of pi_dest in the
+;; self-substitution rate is then h minus whichever of the four products
+;; applies, i.e. the sum of the other three, and h itself for a destination
+;; that is more than one substitution away.
 (define xrate-simple-codon-chain
   (lambda (terminals initfun transition-rate transversion-rate syn-rate nonsyn-rate)
-    (xrate-codon-chain
-     terminals
-     initfun
-     (lambda (src dest)
-       (if (any-one-mismatch? src dest)
-	   (let ((syn-factor (if (synonymous? src dest) syn-rate nonsyn-rate))
-		 (trans-factor (if (transition? src dest) transition-rate transversion-rate))
-		 (dest-factor (initfun dest)))
+    (let* ((ti-syn (xrate-product (xrate-const (list transition-rate syn-rate))))
+	   (ti-non (xrate-product (xrate-const (list transition-rate nonsyn-rate))))
+	   (tv-syn (xrate-product (xrate-const (list transversion-rate syn-rate))))
+	   (tv-non (xrate-product (xrate-const (list transversion-rate nonsyn-rate))))
+	   (not-ti-syn (xrate-sum (list ti-non tv-syn tv-non)))
+	   (not-ti-non (xrate-sum (list ti-syn tv-syn tv-non)))
+	   (not-tv-syn (xrate-sum (list ti-syn ti-non tv-non)))
+	   (not-tv-non (xrate-sum (list ti-syn ti-non tv-syn)))
+	   (all-four (xrate-sum (list ti-syn ti-non tv-syn tv-non))))
+      (xrate-codon-chain
+       terminals
+       initfun
+       (lambda (src dest)
+	 (cond ((any-one-mismatch? src dest)
+		(let ((syn-factor (if (synonymous? src dest) syn-rate nonsyn-rate))
+		      (trans-factor (if (transition? src dest) transition-rate transversion-rate))
+		      (dest-factor (initfun dest)))
 ;; Uncomment to show multiplication signs explicitly
-	     (quasiquote ((unquote trans-factor)
-;;			  *
-			  (unquote syn-factor)
-;;			  *
-			  (unquote dest-factor))))
-	   #f)))))
+		  (quasiquote ((unquote trans-factor)
+;;			       *
+			       (unquote syn-factor)
+;;			       *
+			       (unquote dest-factor)))))
+	       ((equal? src dest)
+		(xrate-self-rate
+		 (all-sense-codons)
+		 initfun
+		 (lambda (s d)
+		   (if (any-one-mismatch? s d)
+		       (if (transition? s d)
+			   (if (synonymous? s d) not-ti-syn not-ti-non)
+			   (if (synonymous? s d) not-tv-syn not-tv-non))
+		       all-four))
+		 src))
+	       (else #f)))))))
 
 ;; codon-indexed parameters
 (define xrate-codon-param

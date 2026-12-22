@@ -60,7 +60,14 @@
      DEST
      (&?
       (&= SRC DEST)
-      ()
+      ;; A self-substitution: the rejected attempts, whose proposed state was
+      ;; the one already there, which the M-step for the equilibrium
+      ;; distribution is derived from. It is left out of the rate matrix and,
+      ;; through const, out of the rate parameter's own counts. Every
+      ;; exchangeability of this chain is the same, so h is that rate and
+      ;; f_ss = sum_a pi_a (h - S_sa) collapses to pi_s h. See
+      ;; doc/EM-audit.md section 6 and doc/grammar-format.md.
+      (mutate (from (SRC)) (to (DEST)) (rate ((const (&. TYPE _ rate)) * (&. p DEST))))
       (mutate (from (SRC)) (to (DEST)) (rate (((&. TYPE _ rate) * (&. p DEST)))))
       )
      )
