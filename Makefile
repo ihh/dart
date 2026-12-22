@@ -34,6 +34,7 @@
 # Toolchain and flags
 
 PERL     ?= perl
+PYTHON   ?= python3
 
 # Optimization. The historical default for DART is -O3 -ffast-math.
 # -fno-finite-math-only keeps the IEEE semantics of infinities and NaNs, which
@@ -169,7 +170,7 @@ SCHEME_EMBEDDED_SRC := src/util/scheme_embedded.cc
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries web jbrowse test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated clean
+.PHONY: all wasm wasm-binaries web jbrowse test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated doc-pdf check-doc-latex clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -191,7 +192,7 @@ $(WASM_WEB): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
 
 # Tests. TESTS selects some of them (see tests/run-tests.pl), e.g.
 #   make test TESTS=scheme
-test: $(XRATE) $(UNIT_TEST) check-generated
+test: $(XRATE) $(UNIT_TEST) check-generated check-doc-latex
 	$(UNIT_TEST)
 	$(PERL) tests/tools/test-chaindat.pl
 	$(PERL) tests/run-tests.pl --xrate $(XRATE) $(TESTS)
@@ -225,6 +226,21 @@ test-web: web
 	$(NODE) tests/web/test-bubbles.mjs
 	$(NODE) tests/web/test-site.mjs $(WEBDIR)
 	$(NODE) tests/web/test-browser.mjs $(WEBDIR)
+
+# doc/EM-theory.tex, as a PDF. Needs a LaTeX toolchain, which nothing else in
+# the build does, so this is not a prerequisite of all or test. check-doc-latex
+# needs only Python and runs without LaTeX.
+DOC_TEX := doc/EM-theory.tex
+
+doc-pdf: $(DOC_TEX)
+	@command -v pdflatex >/dev/null || { echo "pdflatex not found: install a LaTeX distribution (e.g. 'apt-get install texlive-latex-recommended') to build $(DOC_TEX)" >&2; exit 1; }
+	@mkdir -p build/doc
+	cd build/doc && pdflatex -interaction=nonstopmode -halt-on-error ../../$(DOC_TEX)
+	cd build/doc && pdflatex -interaction=nonstopmode -halt-on-error ../../$(DOC_TEX)
+	@echo "Built build/doc/$(notdir $(DOC_TEX:.tex=.pdf))"
+
+check-doc-latex:
+	$(PYTHON) tests/tools/check-latex.py $(DOC_TEX)
 
 # The GC stress test builds chibi-scheme with tools/chibi-gc-stress.patch
 # (into build/gcstress), then runs the unit tests and the Scheme tests with a

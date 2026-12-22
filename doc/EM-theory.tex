@@ -1,0 +1,2880 @@
+% EM-theory.tex -- The expected complete-data likelihood for continuous-time
+% Markov chains on a phylogeny.
+%
+% Part of the xrate documentation (doc/README.md). Standalone: compile with
+%   pdflatex EM-theory && pdflatex EM-theory
+% (twice, for the cross-references). The companion document doc/EM-audit.md
+% checks xrate's code against the results derived here.
+
+\documentclass[11pt]{article}
+
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Notation. These macro names are those of the source documents, so that
+% the equations below can be compared with them line by line. See
+% Appendix A for the reconciliation of the sources' differing conventions.
+
+\newcommand{\alphabet}{\mathcal{A}}          % the alphabet
+\newcommand{\revsub}{Q}                      % the generator
+\newcommand{\symsub}{\widetilde{\revsub}}    % symmetrized generator
+\newcommand{\exch}{S}                        % GTR exchangeabilities
+\newcommand{\eqm}{\pi}                       % equilibrium / root distribution
+\newcommand{\evoltime}{t}                    % branch length
+\newcommand{\expect}{\mathbb{E}}             % expectation
+\newcommand{\xpath}{X}                       % a trajectory
+\newcommand{\emcount}{\mathcal{C}}           % bridge expectation of a statistic
+\newcommand{\eigmat}{\Psi}                   % right-eigenvector matrix (irreversible)
+\newcommand{\mult}{\lambda}                  % Lagrange multiplier
+\newcommand{\insrate}{\lambda_{\mathrm{ins}}}% TKF91 insertion rate
+\newcommand{\delrate}{\mu_{\mathrm{del}}}    % TKF91 deletion rate
+\newcommand{\simplex}{\Delta}                % probability simplex
+\newcommand{\Ical}{\mathcal{I}}              % contracted time convolution
+\newcommand{\onevec}{\mathbf{1}}
+\newcommand{\Rplus}{\mathbb{R}_{>0}}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{lemma}[proposition]{Lemma}
+\newtheorem{corollary}[proposition]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[proposition]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[proposition]{Remark}
+\newtheorem{interp}[proposition]{Interpolation}
+
+\title{The Expected Complete-Data Likelihood for\\
+       Continuous-Time Markov Chains on a Phylogeny}
+\author{Derivations collected for the \texttt{xrate} documentation}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document collects, into one self-contained derivation, the
+expected-complete-data-likelihood (EM) treatment of parameter estimation for
+a continuous-time Markov chain evolving down a phylogenetic tree. It states
+the complete data and the objective $\ell_2$ they define, derives the
+sufficient statistics and the endpoint-conditioned (Holmes--Rubin) integrals
+that the E-step must evaluate, and then works through the M-step for the
+cases that arise in practice: the unconstrained irreversible matrix, the
+reversible (GTR) matrix and the coupling between its two parameter blocks,
+the rate-independent and classical DNA parameterizations, pooled and shared
+parameters, mixtures, branch lengths, and rate matrices whose entries are
+arbitrary functions of named parameters. Where a closed-form maximizer
+exists it is derived; where none exists, the document says what to do
+instead, and proves why maximizing one parameter group at a time ascends
+the objective while updating all groups at once from the same statistics
+does not.
+
+The companion document \texttt{doc/EM-audit.md} audits \texttt{xrate}'s
+source code against these results. This document is the theory; that one is
+the code review. Section~\ref{sec:program} is the bridge between them.
+\end{abstract}
+
+\tableofcontents
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{What this document is}
+
+Phylogenetic substitution models are continuous-time Markov chains (CTMCs)
+on a tree. We observe the states of the chain at the leaves; everything
+else --- the states at internal nodes, and the entire substitution history
+along every branch --- is hidden. Maximizing the observed-data likelihood
+directly is awkward because the parameters enter it through matrix
+exponentials $e^{\revsub\evoltime}$ summed over all assignments of internal
+states. Expectation maximization replaces that problem with a sequence of
+easier ones: at each iteration we write down the expected log-likelihood of
+the \emph{complete} data --- the full substitution history --- under the
+posterior given the observations, and maximize that instead.
+
+The complete-data log-likelihood of a CTMC is an exponential family, linear
+in two sufficient statistics: the time spent in each state and the number of
+substitutions of each type. This is why the approach works: the awkward
+matrix exponentials are confined to the E-step, which computes those two
+statistics, and the M-step sees only a pair of count arrays. For many
+parameterizations the M-step then has a one-line closed form.
+
+Everything below is a maximization of that one objective,
+written $\ell_2$ throughout. The discipline of deriving every update as a
+maximization of $\ell_2$ is the point of the document: an update that is
+\emph{not} such a maximization has no monotonicity guarantee, and can and
+does lower both $\ell_2$ and the observed-data likelihood.
+
+\subsection{Sources, and how their notation has been reconciled}
+\label{sec:sources}
+
+The mathematics is drawn from four documents:
+
+\begin{itemize}
+\item \textbf{[P]} the preprint \emph{Variational inference in coupled
+  models of amino acid substitution} \cite{LargeHolmes}, whose
+  Section~2.1 is the core statement of the single-site theory, and whose
+  Section~2.2 supplies the flux/orbit treatment of constrained models;
+\item \textbf{[M]} the substitution M-step appendix, which specializes the
+  general M-step to JC69, K80, F81, HKY85, GTR and GY94, and develops the
+  mixture, rate-rescaling, joint $(\sigma,\eqm)$ and tied-equilibrium
+  regimes;
+\item \textbf{[I]} the note on irreversible models, which gives the
+  complex-arithmetic form of the bridge integrals and the ECM scheme that
+  the irreversible case requires;
+\item \textbf{[T]} the TKF91 note, which contains the general CTMC
+  sufficient statistics, the spectral form of the bridge integrals, the
+  joint indel/substitution objective, and the catalogue of practical
+  alternatives for the coupled $(\exch,\eqm)$ solve.
+\end{itemize}
+
+Each result below is attributed to its source in the text. Where a gap in
+the sources had to be filled, the step is marked as an
+\emph{Interpolation} and repeated in Appendix~\ref{app:interp}, so that
+nothing of this document's own is left looking like the sources'. The four
+documents do not use one notation; Appendix~\ref{app:notation} tabulates
+every disagreement and the choice made here. The two substantive ones are
+worth stating up front:
+
+\begin{itemize}
+\item \textbf{Dwell time.} [P] writes $T_x$; [M], [T] and the audit write
+  $W_i$. This document writes $W_i$.
+\item \textbf{The Lagrange multiplier.} [T] writes the stationarity
+  condition for $\eqm$ with a multiplier $\eta$ entering as
+  $\eqm_i = V'_i/(c_i - \eta)$; [M] writes the same condition as
+  $\eqm_i = V'_i/(\mult + c_i)$. So $\eta = -\mult$. This document uses
+  $\mult$, as [M] and the audit do.
+\end{itemize}
+
+One further clash matters for reading [T] alongside this document:
+[T] uses $\lambda$ and $\mu$ for the TKF91 insertion and deletion rates,
+which collide with the Lagrange multiplier. Here the indel rates, which
+appear only in Section~\ref{sec:scope}, are written $\insrate$ and
+$\delrate$.
+
+\subsection{Scope}
+\label{sec:scope}
+
+The subject is the substitution process. In a model that also has an indel
+process --- TKF91 \cite{ThorneKishinoFelsenstein1991} and its relatives ---
+the expected complete-data log-likelihood splits into two pieces that share
+no sufficient statistics,
+\begin{equation}
+\label{eq:split}
+\ell_1(\insrate,\delrate) \;+\; \ell_2(\exch,\eqm),
+\end{equation}
+so the two M-steps are independent and may be done in either order [T].
+(The subscript on $\ell_2$ is [T]'s, and is why the objective of this
+document carries one: $\ell_1$ is the indel half. [T] writes the sum
+\eqref{eq:split} as $\ell(\theta)$; this document reserves $\ell$ for the
+\emph{observed}-data log-likelihood of Section~\ref{sec:why-em}, so the sum
+is left unnamed.) [T] derives $\ell_1$ and reduces its
+stationarity conditions to a single quadratic in $\kappa =
+\insrate/\delrate$; we take that as given and treat only $\ell_2$. Two
+things from the indel side are nonetheless relevant here and are flagged
+where they arise: the genealogical correction terms that an exact treatment
+of $\ell_2$ would need when lineages are born and die inside a branch
+(Section~\ref{sec:genealogical}), and the ECM structure
+(Section~\ref{sec:ecm}) that both halves share.
+
+We treat a single site evolving independently of its neighbours. [P]
+Sections 2.2--2.3 extend all of this to coupled pairs and to clusters of
+$L$ coupled sites --- where the same E-step statistics are used, only the
+M-step changes, and for large clusters the branch likelihood is replaced by
+a variational lower bound in the manner of \cite{CohnEtAl2010}.
+Section~\ref{sec:pooling} of this document derives the
+general pooled M-step those models use, and
+Section~\ref{sec:constrained-flux} the constrained version that lumpability
+forces, but the pair-model theory itself is not reproduced.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{The setup}
+\label{sec:setup}
+
+\subsection{The chain}
+
+A site takes values in a finite alphabet $\alphabet$, of size
+$A = |\alphabet|$ ($A = 4$ for nucleotides, $20$ for amino acids, $61$ for
+sense codons). It evolves as a time-homogeneous CTMC with generator
+(rate matrix) $\revsub$, whose off-diagonal entries
+$\revsub_{ij} \ge 0$ give the instantaneous rate of substitution from $i$
+to $j$ and whose diagonal is fixed by the requirement that rows sum to
+zero,
+\begin{equation}
+\label{eq:generator}
+\revsub_{ii} \;=\; -\sum_{j \neq i} \revsub_{ij}.
+\end{equation}
+We write $q_i := -\revsub_{ii}$ for the \emph{exit rate} from $i$. The
+transition probabilities over an interval of length $\evoltime$ are the
+matrix exponential
+\begin{equation}
+\label{eq:matexp}
+M_{ij}(\evoltime) \;:=\; \bigl(e^{\revsub\evoltime}\bigr)_{ij}
+ \;=\; P\bigl(X(\evoltime) = j \mid X(0) = i,\,\revsub\bigr).
+\end{equation}
+A distribution $\eqm$ with $\eqm\revsub = 0$ and $\sum_i \eqm_i = 1$ is
+stationary. The chain is \emph{reversible} with respect to $\eqm$ if
+detailed balance holds,
+\begin{equation}
+\label{eq:detbal}
+\eqm_i\revsub_{ij} \;=\; \eqm_j\revsub_{ji}
+\qquad\text{for all } i,j,
+\end{equation}
+which is the case precisely when $\revsub$ can be written in the
+generalized time-reversible (GTR) form \cite{Tavare1986}
+\begin{equation}
+\label{eq:gtr}
+\revsub_{ij} \;=\; \exch_{ij}\,\eqm_j \quad (i \neq j),
+\qquad \exch_{ij} = \exch_{ji} \ge 0,
+\end{equation}
+with $\exch$ the symmetric \emph{exchangeability} matrix (LG08
+\cite{LeGascuel2008} is one such $\exch$ for amino acids). The common value
+$F_{ij} := \eqm_i\revsub_{ij} = \eqm_j\revsub_{ji}$ of the two sides of
+\eqref{eq:detbal} is the stationary \emph{flux} along the edge $\{i,j\}$;
+in GTR form $F_{ij} = \exch_{ij}\eqm_i\eqm_j$. A reversible chain is
+therefore described equivalently by $(\revsub)$, by $(\exch,\eqm)$, or by
+$(F,\eqm)$ with $F$ symmetric. We will use all three: the GTR form for
+most of the M-step, and the flux form in
+Sections~\ref{sec:pooling}--\ref{sec:constrained-flux}, where it is the
+natural coordinate for symmetry-constrained models \cite{LargeHolmes}.
+
+\subsection{The tree, and what is observed}
+
+Let the phylogeny be a rooted tree with node set $\mathcal{N}$, a branch
+(edge)
+$e$ of length $\evoltime_e$ above every non-root node, and leaves
+$\mathcal{L} \subseteq \mathcal{N}$. The state at the root is drawn from a
+distribution $\eqm$; along each branch the chain runs independently for
+time $\evoltime_e$ starting from its parent's state. For $N$ independent
+sites (alignment columns) indexed by $n$, the observed data are the leaf
+states $y^{(n)} = \{y^{(n)}_v\}_{v \in \mathcal{L}}$, and the observed-data
+likelihood is
+\begin{equation}
+\label{eq:obslik}
+P\bigl(y^{(n)} \mid \theta\bigr)
+ \;=\; \sum_{\text{states at internal nodes}}
+   \eqm_{x_{\mathrm{root}}}
+   \prod_{e} M_{x_{\mathrm{pa}(e)}\,x_{\mathrm{ch}(e)}}(\evoltime_e),
+\end{equation}
+evaluated in $O(|\mathcal{N}|A^2)$ by Felsenstein's pruning recursion
+\cite{Felsenstein1981} rather than by the exponentially large sum. Write
+$\theta$ for whatever parameters are being estimated --- some
+parameterization of $\revsub$, possibly $\eqm$, possibly the
+$\{\evoltime_e\}$ --- and
+$\ell(\theta) = \sum_n \log P(y^{(n)} \mid \theta)$ for the observed-data
+log-likelihood.
+
+\begin{remark}
+In a phylo-HMM or phylo-grammar the columns are not independent: the model
+emits columns from a hidden state sequence or parse, and
+\eqref{eq:obslik} is one factor of a larger inside--outside recursion. That
+changes the posterior weights with which the per-branch statistics below are
+accumulated, but it changes nothing in Sections~\ref{sec:ell2}--\ref{sec:mstep}:
+the complete-data log-likelihood of the substitution process still has the
+form \eqref{eq:ell2-irrev}, and the grammar contributes a separate additive
+term in its own rule probabilities (Section~\ref{sec:rules}).
+\end{remark}
+
+\subsection{The complete data}
+\label{sec:complete-data}
+
+Two augmentations of the observed data are used below, and the distinction
+between them matters.
+
+\begin{definition}[Trajectory augmentation]
+\label{def:traj}
+The complete data are the full sample paths: for every site $n$ and every
+branch $b$, the entire trajectory
+$\xpath = \{X(u)\}_{0 \le u \le \evoltime_e}$, which is a right-continuous
+step function recording the state at every instant, i.e.\ the sequence of
+substitutions and the times at which they occurred.
+\end{definition}
+
+\begin{definition}[Node-state augmentation]
+\label{def:nodes}
+The complete data are the states at all nodes of the tree, internal nodes
+included, but not the histories along the branches.
+\end{definition}
+
+The trajectory augmentation refines the node-state augmentation, and both
+are valid choices of complete data for EM. The trajectory augmentation is
+the one that makes the substitution parameters easy, because it turns the
+likelihood into an exponential family (Section~\ref{sec:ell2}); but it
+cannot be used to estimate branch lengths, because under it the length of a
+branch is a \emph{function of the complete data} (the total dwell time on
+that branch is $\evoltime_e$ per site) rather than a parameter to be
+maximized over. Branch lengths therefore require the coarser node-state
+augmentation, as Section~\ref{sec:branch-lengths} shows. This is the one
+place in the document where the choice of complete data is forced by which
+parameter is being estimated.
+
+\subsection{Why EM}
+\label{sec:why-em}
+
+Fix an augmentation and write $Z$ for the hidden part of the complete data,
+so the observed-data likelihood is
+$P(y \mid \theta) = \int P(y, Z \mid \theta)\,dZ$. Given a current estimate
+$\theta^{(m)}$, define
+\begin{equation}
+\label{eq:ell2-def}
+\ell_2\bigl(\theta \mid \theta^{(m)}\bigr)
+ \;:=\; \expect_{Z \sim P(\cdot \mid y,\,\theta^{(m)})}
+   \bigl[\log P(y, Z \mid \theta)\bigr],
+\end{equation}
+the \emph{expected complete-data log-likelihood}. We suppress the
+conditioning on $\theta^{(m)}$ and write $\ell_2(\theta)$ when no confusion
+can arise. The basic fact \cite{DempsterLairdRubin1977} is that increasing
+$\ell_2$ cannot decrease $\ell$.
+
+\begin{proposition}[The EM inequality]
+\label{prop:em}
+For any $\theta$,
+\begin{equation}
+\label{eq:em-ineq}
+\ell(\theta) - \ell\bigl(\theta^{(m)}\bigr)
+ \;\ge\; \ell_2(\theta) - \ell_2\bigl(\theta^{(m)}\bigr).
+\end{equation}
+In particular, if $\ell_2(\theta^{(m+1)}) \ge \ell_2(\theta^{(m)})$ then
+$\ell(\theta^{(m+1)}) \ge \ell(\theta^{(m)})$.
+\end{proposition}
+
+\begin{proof}
+Write $q(Z) = P(Z \mid y, \theta^{(m)})$. For any $\theta$, by Jensen's
+inequality applied to the concave logarithm,
+\[
+\log P(y \mid \theta)
+ \;=\; \log \int q(Z)\,\frac{P(y,Z \mid \theta)}{q(Z)}\,dZ
+ \;\ge\; \int q(Z)\log\frac{P(y,Z \mid \theta)}{q(Z)}\,dZ
+ \;=\; \ell_2(\theta) + H(q),
+\]
+with $H(q) = -\int q\log q$ not depending on $\theta$. The gap is exactly
+the Kullback--Leibler divergence
+$\mathrm{KL}\bigl(q \,\|\, P(\cdot \mid y,\theta)\bigr) \ge 0$, which
+vanishes at $\theta = \theta^{(m)}$ because there
+$P(\cdot \mid y,\theta) = q$. So
+$\ell(\theta^{(m)}) = \ell_2(\theta^{(m)}) + H(q)$ exactly, while
+$\ell(\theta) \ge \ell_2(\theta) + H(q)$. Subtracting gives
+\eqref{eq:em-ineq}.
+\end{proof}
+
+Proposition~\ref{prop:em} is the reason for the discipline announced in
+Section~\ref{sec:intro}. It requires only that $\ell_2$ not decrease; it
+does \emph{not} require that $\ell_2$ be maximized. An algorithm that
+merely increases $\ell_2$ at every step is a \emph{generalized} EM (GEM)
+algorithm and inherits monotonicity of $\ell$. An algorithm that moves the
+parameters to a point where $\ell_2$ happens to be lower has no guarantee
+at all, and in practice can move the observed-data likelihood either way.
+The ascent property, not the exactness of the maximization, is what has to
+be preserved; Section~\ref{sec:noclosed} is about how to preserve it when
+no closed-form maximizer exists.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{\texorpdfstring{$\ell_2$}{l2} and its sufficient statistics}
+\label{sec:ell2}
+
+\subsection{One trajectory}
+
+\begin{proposition}[Complete-data log-likelihood of a CTMC path]
+\label{prop:path}
+Let $\xpath = \{X(u)\}_{0 \le u \le \evoltime}$ be a trajectory of the CTMC
+with generator $\revsub$, and let
+\begin{equation}
+\label{eq:suffstats}
+W_i(\xpath) \;=\; \int_0^{\evoltime} \mathbf{1}[X(u) = i]\,du,
+\qquad
+U_{ij}(\xpath) \;=\; \#\{\text{jumps } i \to j \text{ in } \xpath\}
+\end{equation}
+be the dwell time in each state and the usage count of each transition.
+Then
+\begin{equation}
+\label{eq:ctmc-complete}
+\log P\bigl(\xpath \mid X(0),\,\revsub\bigr)
+ \;=\; \sum_{i \neq j} U_{ij}\log \revsub_{ij}
+     \;+\; \sum_i W_i\,\revsub_{ii}
+ \;=\; \sum_{i \neq j} U_{ij}\log \revsub_{ij}
+     \;-\; \sum_i W_i \sum_{j \neq i} \revsub_{ij}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Let the jumps occur at times $0 < u_1 < \cdots < u_K < \evoltime$, taking
+the chain through states $i_0 \to i_1 \to \cdots \to i_K$, with
+$\tau_k = u_{k+1} - u_k$ the holding time in $i_k$ (and
+$\tau_K = \evoltime - u_K$ the final, censored, holding time). The density
+of the path factorizes into a holding-time density and a jump probability
+at each step:
+\[
+P(\xpath \mid X(0) = i_0)
+ \;=\; \Biggl[\prod_{k=0}^{K-1} q_{i_k}e^{-q_{i_k}\tau_k}
+   \cdot \frac{\revsub_{i_k i_{k+1}}}{q_{i_k}}\Biggr]
+   \cdot e^{-q_{i_K}\tau_K},
+\]
+the last factor being the probability that no jump occurs out of $i_K$
+before time $\evoltime$. The factors $q_{i_k}$ from the exponential
+densities cancel against the normalizers $q_{i_k}$ of the jump
+probabilities --- this is why \eqref{eq:ctmc-complete} contains no
+$\log q_i$ term. What remains is
+$\prod_{k=0}^{K-1}\revsub_{i_ki_{k+1}} \cdot \exp(-\sum_k q_{i_k}\tau_k)$.
+Collecting equal transitions gives
+$\prod_{i\neq j}\revsub_{ij}^{U_{ij}}$, and
+$\sum_k q_{i_k}\tau_k = \sum_i q_i W_i$ by the definition of $W_i$. Taking
+logarithms gives \eqref{eq:ctmc-complete}.
+\end{proof}
+
+Equation \eqref{eq:ctmc-complete} is an exponential family in disguise: it
+is linear in the statistics $(U_{ij}, W_i)$, with natural parameters
+$\log\revsub_{ij}$ and $\revsub_{ii}$ [T], [P]~(2). Two
+consequences drive everything that follows. First, the expectation in
+\eqref{eq:ell2-def} passes straight through to the statistics: we need only
+their posterior expectations, not the posterior over paths. Second, those
+expectations are \emph{additive} over branches and over sites, so the
+M-step's cost does not grow with the size of the data.
+
+\subsection{Summing over the tree, and the root term}
+\label{sec:root-term}
+
+Let $U_{ij}$ and $W_i$ now denote the posterior expectations of the
+statistics \eqref{eq:suffstats} \emph{accumulated over every branch and
+every site}, and let
+\begin{equation}
+\label{eq:Vdef}
+V_i \;=\; \expect\bigl[\#\{\text{sites whose root state is } i\}\bigr]
+\end{equation}
+be the expected root-state count. (We follow [P], [M] and [T] in reusing
+the symbols $W, U, V$ for the accumulated expectations as well as for the
+per-path statistics; the context always disambiguates, and the audit adopts
+the same convention.) The root contributes a factor $\eqm_{x_{\mathrm{root}}}$
+to the complete-data likelihood of each site, and the branches contribute
+\eqref{eq:ctmc-complete}, so summing:
+\begin{equation}
+\label{eq:ell2-irrev}
+\boxed{\;
+\ell_2(\revsub,\eqm)
+ \;=\; \sum_i V_i \log \eqm_i
+   \;+\; \sum_{i \neq j} U_{ij}\log \revsub_{ij}
+   \;-\; \sum_i W_i \sum_{j \neq i} \revsub_{ij}.
+\;}
+\end{equation}
+This is the objective. Everything in Section~\ref{sec:mstep} is a
+maximization of \eqref{eq:ell2-irrev} over some parameterization of
+$(\revsub,\eqm)$.
+
+The three terms have names worth keeping. The first is the \emph{root
+term}; it is present only when $\eqm$ is a parameter of the model, which it
+is whenever the root distribution is not held fixed. The second is the
+\emph{substitution term}. The third is the \emph{exposure} (or
+\emph{opportunity}): $W_i$ is how long the chain was at risk of leaving
+$i$, and $\sum_{j \neq i}\revsub_{ij}$ is the rate at which it was at risk.
+A great many of the mistakes an implementation can make consist of dropping
+or mis-weighting the exposure term, and most of the rest consist of
+dropping the root term.
+
+\begin{remark}[Three statistics, not two]
+\label{rem:three}
+The sufficient statistics of $\ell_2$ are $(V, W, U)$, not $(W, U)$. [P]
+equation~(2) and \eqref{eq:ctmc-complete} give the conditional likelihood
+$P(\xpath \mid X(0))$, in which $V$ does not appear; the root term appears
+as soon as the joint $P(\xpath, X(0))$ is wanted, which is [P]
+equation~(5). A program that accumulates only $W$ and $U$ cannot perform
+the reversible M-step of Section~\ref{sec:mstep-gtr} at all.
+\end{remark}
+
+\subsection{The GTR form, and why \texorpdfstring{$V$}{V} becomes
+            \texorpdfstring{$V'$}{V'}}
+\label{sec:Vprime}
+
+Substituting the GTR parameterization \eqref{eq:gtr} into
+\eqref{eq:ell2-irrev} regroups the terms in a way that is worth doing
+slowly, because the result --- [P] equation~(5), [T] equation~($\ell_2$) ---
+is the form in which most of the M-step is done.
+
+The substitution term splits:
+\begin{equation}
+\label{eq:split-subst}
+\sum_{i\neq j} U_{ij}\log\revsub_{ij}
+ \;=\; \sum_{i\neq j} U_{ij}\log \exch_{ij}
+   \;+\; \sum_{i\neq j} U_{ij}\log \eqm_j
+ \;=\; \sum_{j>i}\bigl(U_{ij}+U_{ji}\bigr)\log \exch_{ij}
+   \;+\; \sum_j \Bigl(\sum_{i \neq j} U_{ij}\Bigr)\log \eqm_j,
+\end{equation}
+where the first sum has been folded onto unordered pairs using
+$\exch_{ij} = \exch_{ji}$. The second sum is a further contribution of the
+form $(\text{count})\times\log\eqm$: under GTR, \emph{every substitution
+into $j$ is also an observation of $\eqm_j$}, because the destination of a
+substitution is drawn with probability proportional to $\eqm_j$. Adding it
+to the root term defines
+\begin{equation}
+\label{eq:Vprime}
+V'_i \;:=\; V_i + \sum_{j \neq i} U_{ji},
+\end{equation}
+``every entry into $i$, root included'' \cite{LargeHolmes}. The exposure
+term likewise folds onto unordered pairs,
+\begin{equation}
+\label{eq:exposure-fold}
+\sum_i W_i\sum_{j\neq i}\exch_{ij}\eqm_j
+ \;=\; \sum_{i \neq j} \exch_{ij}W_i\eqm_j
+ \;=\; \sum_{j>i} \exch_{ij}\bigl(W_i\eqm_j + W_j\eqm_i\bigr),
+\end{equation}
+and we arrive at
+\begin{equation}
+\label{eq:ell2-gtr}
+\boxed{\;
+\ell_2(\exch,\eqm)
+ \;=\; \sum_i V'_i \log \eqm_i
+   \;+\; \sum_{j>i}\bigl(U_{ij}+U_{ji}\bigr)\log \exch_{ij}
+   \;-\; \sum_{j>i} \exch_{ij}\bigl(W_i\eqm_j + W_j\eqm_i\bigr).
+\;}
+\end{equation}
+Two contractions of \eqref{eq:ell2-gtr} recur often enough to name. Writing
+\begin{equation}
+\label{eq:cdef}
+c_i \;:=\; \sum_{j \neq i}\exch_{ij}W_j \;=\; (\exch W)_i,
+\qquad
+U_\bullet \;:=\; \sum_{i \neq j} U_{ij},
+\qquad
+V_\bullet \;:=\; \sum_i V_i,
+\qquad
+W_\bullet \;:=\; \sum_i W_i,
+\end{equation}
+the exposure term is exactly $\sum_i \eqm_i c_i$ (expand
+\eqref{eq:exposure-fold} and relabel), so
+\begin{equation}
+\label{eq:ell2-gtr-c}
+\ell_2(\exch,\eqm)
+ \;=\; \sum_i V'_i\log\eqm_i
+   + \sum_{j>i}(U_{ij}+U_{ji})\log\exch_{ij}
+   - \eqm^{\!\top} c(\exch),
+\end{equation}
+which exposes the structure that matters: $\ell_2$ is \emph{linear} in
+$\eqm$ apart from the logarithms, and linear in $\exch$ apart from the
+logarithms, but the product $\eqm^{\!\top}c(\exch)$ is bilinear and couples
+the two blocks. That bilinear coupling is the single reason the reversible
+M-step has no closed form (Section~\ref{sec:mstep-gtr}).
+
+Note also, for later, that $V'_\bullet := \sum_i V'_i = V_\bullet +
+U_\bullet$: every substitution contributes one unit to $V'$, as does every
+root.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{The E-step}
+\label{sec:estep}
+
+The E-step must produce $(V, W, U)$. The root count $V$ is immediate from
+Felsenstein pruning: it is the posterior marginal of the root state, summed
+over sites. The work is in $W$ and $U$, which require the expected dwell
+times and transition counts of a CTMC \emph{bridge} --- a trajectory
+conditioned on both of its endpoints.
+
+\subsection{Endpoint-conditioned expectations}
+\label{sec:bridge}
+
+\begin{proposition}[Holmes--Rubin bridge statistics]
+\label{prop:hr}
+For a branch of length $\evoltime$ with $X(0) = a$ and $X(\evoltime) = b$,
+\begin{equation}
+\label{eq:em-dwell-counts}
+\emcount^W_i(a,b,\evoltime) \;:=\; \expect[W_i \mid a,b]
+  \;=\; \frac{I^{ab}_{ii}(\evoltime)}{M_{ab}(\evoltime)},
+\qquad
+\emcount^U_{ij}(a,b,\evoltime) \;:=\; \expect[U_{ij} \mid a,b]
+  \;=\; \frac{\revsub_{ij}\,I^{ab}_{ij}(\evoltime)}{M_{ab}(\evoltime)},
+\end{equation}
+where $I^{ab}_{ij}$ is the time convolution of the matrix exponential with
+itself,
+\begin{equation}
+\label{eq:em-integral}
+I^{ab}_{ij}(\evoltime)
+ \;=\; \int_0^{\evoltime} M_{ai}(u)\,M_{jb}(\evoltime-u)\,du .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Both statements are the same computation. For the dwell time, Fubini and
+the Markov property give
+\[
+\expect\bigl[W_i\,\mathbf{1}[X(\evoltime)=b] \,\big|\, X(0)=a\bigr]
+ \;=\; \int_0^{\evoltime}
+   P\bigl(X(u) = i \mid X(0)=a\bigr)\,
+   P\bigl(X(\evoltime) = b \mid X(u)=i\bigr)\,du
+ \;=\; \int_0^{\evoltime} M_{ai}(u) M_{ib}(\evoltime-u)\,du,
+\]
+which is $I^{ab}_{ii}(\evoltime)$; dividing by
+$P(X(\evoltime)=b \mid X(0)=a) = M_{ab}(\evoltime)$ gives the conditional
+expectation. For the transition count, the expected number of $i \to j$
+jumps in $[u, u+du)$ is $P(X(u)=i)\,\revsub_{ij}\,du$ to first order, and
+conditioning the remainder of the path on landing at $b$ multiplies by
+$M_{jb}(\evoltime - u)$; integrating over $u$ and normalizing gives the
+second formula. The interchange of expectation and integration is justified
+because the integrands are bounded by $1$ on a bounded interval.
+\end{proof}
+
+These are the expressions of \cite{HolmesRubin2002}, also derived by
+\cite{HobolthJensen2005,HobolthJensen2011,TataruHobolth2011}; they are
+[P] equation~(3) and [T] equations~(em-dwell)--(em-integral). Note the
+asymmetry between the two: $\emcount^U$ carries an explicit factor
+$\revsub_{ij}$ and $\emcount^W$ does not. A useful check on any
+implementation is the identity
+\begin{equation}
+\label{eq:trace-check}
+\sum_i I^{ab}_{ii}(\evoltime) \;=\; \evoltime\,M_{ab}(\evoltime),
+\end{equation}
+which follows from \eqref{eq:em-integral} and Chapman--Kolmogorov
+($\sum_i M_{ai}(u)M_{ib}(\evoltime-u) = M_{ab}(\evoltime)$ for every $u$)
+and says simply that the total dwell time on the branch is $\evoltime$.
+
+\subsection{Spectral evaluation: the divided-difference kernel}
+\label{sec:spectral}
+
+Equation \eqref{eq:em-integral} is evaluated in closed form by
+diagonalizing $\revsub$. In the reversible case the diagonalization can be
+made orthogonal. Detailed balance \eqref{eq:detbal} says that the
+\emph{symmetrized} generator
+\begin{equation}
+\label{eq:symsub}
+\symsub_{ij} \;:=\; \revsub_{ij}\sqrt{\eqm_i/\eqm_j},
+\qquad\text{equivalently}\qquad
+\symsub \;=\; D_{\sqrt{\eqm}}\,\revsub\,D_{\sqrt{\eqm}}^{-1}
+\quad\text{with } D_{\sqrt{\eqm}} = \diag(\sqrt{\eqm_i}),
+\end{equation}
+is real symmetric: $\symsub_{ij} = \eqm_i\revsub_{ij}/\sqrt{\eqm_i\eqm_j} =
+F_{ij}/\sqrt{\eqm_i\eqm_j} = \symsub_{ji}$. In GTR coordinates
+$\symsub_{ij} = \exch_{ij}\sqrt{\eqm_i\eqm_j}$. Being symmetric it has a
+real spectral decomposition
+\begin{equation}
+\label{eq:spectral}
+\symsub \;=\; \sum_k \xi^{(k)}\,v^{(k)}{v^{(k)}}^{\!\top},
+\qquad \xi^{(k)} \le 0,\quad
+{v^{(k)}}^{\!\top}v^{(l)} = \delta_{kl},
+\end{equation}
+with $\xi^{(0)} = 0$ and $v^{(0)} = \sqrt{\eqm}$ (so that the chain has the
+stationary distribution it was built from), and all other $\xi^{(k)} < 0$
+for an irreducible chain. Conjugating back with \eqref{eq:symsub},
+\begin{equation}
+\label{eq:matexp-spectral}
+M_{ij}(\evoltime) \;=\; \sqrt{\eqm_j/\eqm_i}\,
+  \sum_k e^{\xi^{(k)}\evoltime}\,v^{(k)}_i v^{(k)}_j ,
+\end{equation}
+which is [P] equation~(1). Substituting \eqref{eq:matexp-spectral} twice
+into \eqref{eq:em-integral}, the $u$-dependence collapses onto a scalar
+integral:
+\[
+\int_0^{\evoltime} e^{\xi^{(k)}u}\,e^{\xi^{(l)}(\evoltime-u)}\,du
+ \;=\; e^{\xi^{(l)}\evoltime}\int_0^{\evoltime}e^{(\xi^{(k)}-\xi^{(l)})u}du
+ \;=\; J^{kl}(\evoltime),
+\]
+where
+\begin{equation}
+\label{eq:em-Jkl-def}
+J^{kl}(\evoltime) \;=\;
+\begin{cases}
+\dfrac{e^{\xi^{(k)}\evoltime} - e^{\xi^{(l)}\evoltime}}
+      {\xi^{(k)} - \xi^{(l)}}, & \xi^{(k)} \neq \xi^{(l)},\\[2.2ex]
+\evoltime\,e^{\xi^{(k)}\evoltime}, & \xi^{(k)} = \xi^{(l)} .
+\end{cases}
+\end{equation}
+This is the \emph{exponential divided-difference kernel}: $J^{kl}$ is the
+first divided difference of the function $z \mapsto e^{z\evoltime}$ at the
+nodes $\xi^{(k)}, \xi^{(l)}$, and the second line is its confluent limit.
+It appears as $D_{kl}(\evoltime)$ in [P] equation~(4) and as
+$J^{kl}(\evoltime)$ in [M] and [T]; this document uses $J^{kl}$.
+Collecting the $\eqm$ prefactors from the two copies of
+\eqref{eq:matexp-spectral} gives [T] equation~(em-Jkl),
+\begin{equation}
+\label{eq:em-Jkl}
+I^{ab}_{ij}(\evoltime)
+ \;=\; \sqrt{\frac{\eqm_i\,\eqm_b}{\eqm_a\,\eqm_j}}\;
+   \sum_k v^{(k)}_a v^{(k)}_i
+   \sum_l v^{(l)}_j v^{(l)}_b \; J^{kl}(\evoltime).
+\end{equation}
+Applying \eqref{eq:trace-check} to \eqref{eq:em-Jkl} and using
+orthonormality recovers $\sum_k v^{(k)}_av^{(k)}_bJ^{kk} =
+\evoltime\sum_k e^{\xi^{(k)}\evoltime}v^{(k)}_av^{(k)}_b$, consistent with
+\eqref{eq:matexp-spectral}: the confluent branch of \eqref{eq:em-Jkl-def}
+is exactly what makes the trace identity hold.
+
+\subsection{Degenerate eigenvalues}
+\label{sec:degenerate}
+
+The two branches of \eqref{eq:em-Jkl-def} are not two different formulas:
+the second is the limit of the first, since
+$(e^{\xi\evoltime}-e^{\xi'\evoltime})/(\xi-\xi') \to \evoltime
+e^{\xi\evoltime}$ as $\xi' \to \xi$ (differentiate the numerator and
+denominator with respect to $\xi'$, or expand the numerator about $\xi$).
+The singularity at $\xi^{(k)} = \xi^{(l)}$ is removable, and the diagonal
+$k = l$ is \emph{always} in that case. Models with symmetry have further
+degeneracies off the diagonal, which reduce the number of distinct $J$
+values to be computed but require the limit to be taken [M]:
+
+\begin{itemize}
+\item \textbf{JC69.} $\symsub = (\rho/3)\onevec\onevec^{\!\top} -
+  (4\rho/3)I$ for the standard scaling $\exch_{ij} = 4\rho/3$,
+  $\eqm_i = 1/4$. Eigenvalues $0$ (once, eigenvector $\onevec/2$) and
+  $-4\rho/3$ (triply degenerate). Two distinct diagonal values of $J$,
+  namely $\evoltime$ and $\evoltime e^{-4\rho\evoltime/3}$, and one
+  off-diagonal value $(1 - e^{-4\rho\evoltime/3})/(4\rho/3)$.
+\item \textbf{K80.} Eigenvalues $0$, $-(\kappa_s+1)/2$ (doubly degenerate:
+  the within-purine and within-pyrimidine contrasts), and $-1$ (the
+  purine-versus-pyrimidine contrast).
+\item \textbf{F81.} $\symsub = \rho\bigl(\sqrt{\eqm}\sqrt{\eqm}^{\!\top} -
+  I\bigr)$, with eigenvalues $0$ (once) and $-\rho$ with multiplicity
+  $A-1$: the same two-value structure as JC69, for any $\eqm$.
+\item \textbf{HKY85.} Writing $\eqm_R = \eqm_A+\eqm_G$ and
+  $\eqm_Y = \eqm_C+\eqm_T$, the eigenvalues are $0$,
+  $-(\eqm_R+\kappa_s\eqm_Y)$, $-(\eqm_Y+\kappa_s\eqm_R)$ and $-1$:
+  generically four distinct values, the two middle ones merging to
+  $-(\kappa_s+1)/2$ when $\eqm_R = \eqm_Y = 1/2$, which is K80.
+\end{itemize}
+
+\begin{interp}[Floating-point form of the kernel]
+\label{int:kernel}
+The sources state the removable singularity but not how to evaluate
+\eqref{eq:em-Jkl-def} near it. In floating-point arithmetic the difference
+quotient loses precision well \emph{before} the eigenvalues coincide:
+with $\delta = \xi^{(k)}-\xi^{(l)}$ the numerator suffers catastrophic
+cancellation once $|\delta|\evoltime$ approaches the machine epsilon
+$\varepsilon$. The numerically stable form is the symmetric one
+\[
+J^{kl}(\evoltime)
+ \;=\; \evoltime\,e^{\bar\xi\evoltime}\,
+   \frac{\sinh(\delta\evoltime/2)}{\delta\evoltime/2},
+ \qquad \bar\xi = \tfrac{1}{2}(\xi^{(k)}+\xi^{(l)}),
+ \quad \delta = \xi^{(k)}-\xi^{(l)},
+\]
+whose factor $\sinh(z)/z$ is evaluated by its series $1 + z^2/6 + \cdots$
+for small $z$; switching to the confluent branch when
+$|\delta|\evoltime < \varepsilon^{1/3}$ keeps the relative error at
+$O(\varepsilon^{2/3})$ rather than $O(\varepsilon/(|\delta|\evoltime))$.
+This paragraph is not in the sources; it is included because the
+alternative --- testing $\xi^{(k)} = \xi^{(l)}$ for exact equality --- is
+wrong for the near-degenerate case that arises whenever a symmetric model
+is perturbed slightly, and the equality test is what the naive reading of
+\eqref{eq:em-Jkl-def} suggests.
+\end{interp}
+
+\subsection{The irreversible case}
+\label{sec:irrev-estep}
+
+Nothing in Proposition~\ref{prop:hr} used reversibility; only the spectral
+evaluation \eqref{eq:em-Jkl} did, and only to obtain real eigenvalues and
+an orthogonal eigenbasis. In the irreversible case $\revsub$ is a general
+rate matrix with no detailed balance, and, assuming it is diagonalizable,
+\begin{equation}
+\label{eq:irrev-diag}
+\revsub \;=\; \eigmat\,\diag(d)\,\eigmat^{-1},
+\end{equation}
+where the columns of $\eigmat$ are right eigenvectors and the eigenvalues
+$d_k$ may be complex. The spectral formula carries over with
+$\eigmat^{-1}$ in place of $\eigmat^{\!\top}$, no $\eqm$ prefactors, and
+complex arithmetic throughout [I]:
+\begin{equation}
+\label{eq:irrev-I}
+I^{ab}_{ij}(\evoltime)
+ \;=\; \sum_{k,l} \eigmat_{ak}\,\eigmat^{-1}_{ki}\,
+   \frac{e^{d_k\evoltime} - e^{d_l\evoltime}}{d_k - d_l}\,
+   \eigmat_{jl}\,\eigmat^{-1}_{lb},
+\end{equation}
+with the same convention
+$(e^{d_k\evoltime}-e^{d_l\evoltime})/(d_k-d_l) = \evoltime e^{d_k\evoltime}$
+when $d_k = d_l$. The derivation is \eqref{eq:em-integral} with
+$M(u) = \eigmat e^{\diag(d)u}\eigmat^{-1}$ substituted twice; the index
+pairing to watch is that each $\eigmat_{ak}$ goes with $\eigmat^{-1}_{ki}$
+(the eigenvalue index is contracted \emph{through} the inverse, not through
+the transpose). The result is real because the non-real eigenvalues of a
+real matrix come in conjugate pairs, and the corresponding terms of
+\eqref{eq:irrev-I} are conjugates of one another [I].
+
+\begin{remark}[Notation clash in the irreversible note]
+\label{rem:V-clash}
+[I] writes the eigenvector matrix as $V$, which collides with the
+root-state count $V_i$ of \eqref{eq:Vdef}. This document writes $\eigmat$
+for the eigenvector matrix and reserves $V$ for the count.
+\end{remark}
+
+\begin{remark}[Diagonalizability]
+\label{rem:diag}
+[I] states the assumption that $\revsub$ is diagonalizable, and we keep it.
+A defective rate matrix would require the Jordan form, in which
+\eqref{eq:em-integral} picks up polynomial-in-$\evoltime$ factors; this is
+a measure-zero situation that is not treated in the sources and is not
+treated here.
+\end{remark}
+
+\subsection{Assembling the tree-wide statistics}
+\label{sec:assemble}
+
+For each branch $e$, Felsenstein pruning (run in both directions: the
+``inside'' and ``outside'', or ``up'' and ``down'', passes) yields the
+posterior distribution over that branch's endpoint pair, summed over sites,
+\begin{equation}
+\label{eq:Nab}
+N^{e}_{ab} \;=\; \sum_n
+  P\bigl(X_{\mathrm{pa}(e)} = a,\; X_{\mathrm{ch}(e)} = b \;\big|\;
+   y^{(n)},\,\theta\bigr),
+\end{equation}
+and the accumulated statistics are these weights contracted against the
+bridge expectations:
+\begin{equation}
+\label{eq:accumulate}
+W_i \;=\; \sum_{e}\sum_{a,b} N^{e}_{ab}\,
+   \emcount^W_i\bigl(a,b,\evoltime_e\bigr),
+\qquad
+U_{ij} \;=\; \sum_{e}\sum_{a,b} N^{e}_{ab}\,
+   \emcount^U_{ij}\bigl(a,b,\evoltime_e\bigr).
+\end{equation}
+In a mixture model the weights carry an additional component posterior; see
+Section~\ref{sec:mixture}. In a phylo-grammar they carry the inside--outside
+posterior of the emitting nonterminal.
+
+\begin{interp}[The contraction is $O(A^3)$ per branch]
+\label{int:contraction}
+Written as \eqref{eq:accumulate} with \eqref{eq:em-Jkl} substituted, the
+cost looks like $O(A^4)$ per endpoint pair and $O(A^6)$ per branch. It is
+not: the posterior weights can be pushed through the eigenbasis first,
+because the prefactor of \eqref{eq:em-Jkl} factorizes between the
+$(a,b)$ and $(i,j)$ index pairs. Define
+\[
+\widehat{N}_{ab} \;=\; \frac{N^e_{ab}}{M_{ab}(\evoltime_e)}
+  \sqrt{\eqm_{b}/\eqm_a},
+\qquad
+B \;=\; \eigmat^{\!\top}\widehat{N}\,\eigmat ,
+\qquad
+\Ical \;=\; D_{\sqrt{\eqm}}^{-1}\,
+   \eigmat\,\bigl(J \odot B\bigr)\,\eigmat^{\!\top}\,
+   D_{\sqrt{\eqm}},
+\]
+where $\eigmat = [v^{(0)} \cdots v^{(A-1)}]$ is the eigenvector matrix,
+$\odot$ is the entrywise product, and $J = J(\evoltime_e)$. Then
+$\Ical_{ij} = \sum_{a,b} (N^e_{ab}/M_{ab})I^{ab}_{ij}$, so by
+\eqref{eq:em-dwell-counts} the branch's contribution to the statistics is
+\[
+W_i \mathrel{+}= \Ical_{ii},
+\qquad
+U_{ij} \mathrel{+}= \revsub_{ij}\,\Ical_{ij}.
+\]
+Three $A \times A$ matrix products and one entrywise product: $O(A^3)$ per
+branch per distinct branch length, after one $O(A^3)$ eigendecomposition
+per M-step, and \emph{independent of the number of sites}, since the sites
+have already been summed into $N^e$. This observation is not in the
+sources; it is the reason an implementation can afford the full
+$61\times 61$ codon E-step, and it is what one should expect to find in the
+code (Section~\ref{sec:program}).
+\end{interp}
+
+\subsection{Genealogical corrections}
+\label{sec:genealogical}
+
+One honest qualification, from [T]. When the model has insertions and
+deletions, a residue's lineage need not span the whole branch: it may be
+deleted before time $\evoltime$, inserted after time $0$, or both born and
+deleted inside $(0,\evoltime)$. The exact statistics then carry correction
+terms,
+\begin{equation}
+\label{eq:genealogical}
+\expect[W_i \mid x, y] \;=\;
+  \sum_{a,b}\hat{e}^{\,\mathrm{match}}_{(a,b)}\,
+    \emcount^W_i(a,b,\evoltime) + \Delta^W_i(x,y),
+\qquad
+\expect[U_{ij} \mid x, y] \;=\;
+  \sum_{a,b}\hat{e}^{\,\mathrm{match}}_{(a,b)}\,
+    \emcount^U_{ij}(a,b,\evoltime) + \Delta^U_{ij}(x,y),
+\end{equation}
+whose evaluation would need the birth and death times of the latent
+birth--death history. [T] drops them, which amounts to ``optimizing the
+endpoint alignment likelihood rather than the complete-data likelihood of
+the full birth-death-substitution process'': the reduced $\exch$ update
+retains only matched-lineage bridge contributions, while the $\eqm$ update
+additionally retains observable endpoint composition counts from insertion
+and deletion columns. Everything in Section~\ref{sec:mstep} is exact for a
+substitution-only model, and is this stated approximation for an indel
+model.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{The M-step}
+\label{sec:mstep}
+
+With $(V, W, U)$ in hand, the M-step maximizes \eqref{eq:ell2-irrev} over
+whatever parameterization the model specifies. This section works case by
+case. Section~\ref{sec:mstep-irrev} is the unconstrained case, which is the
+only one with a complete closed form; everything afterwards is a constraint
+on it.
+
+\subsection{The general (irreversible) matrix}
+\label{sec:mstep-irrev}
+
+\begin{proposition}[Unconstrained M-step]
+\label{prop:irrev}
+If the free parameters are the off-diagonal entries $\revsub_{ij} > 0$
+($i \neq j$) and the root distribution $\eqm \in \simplex^{A-1}$, with no
+relation imposed between them, then \eqref{eq:ell2-irrev} is maximized
+uniquely at
+\begin{equation}
+\label{eq:irrev-mstep}
+\hat{\revsub}_{ij} \;=\; \frac{U_{ij}}{W_i}\quad (i \neq j),
+\qquad\qquad
+\hat{\eqm}_i \;=\; \frac{V_i}{V_\bullet}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The terms of \eqref{eq:ell2-irrev} separate completely. Each
+$\revsub_{ij}$ appears in exactly two places --- once inside a logarithm
+with coefficient $U_{ij}$, once linearly with coefficient $-W_i$ --- and in
+no term involving any other parameter, so
+\[
+\frac{\partial \ell_2}{\partial \revsub_{ij}}
+ \;=\; \frac{U_{ij}}{\revsub_{ij}} - W_i \;=\; 0
+ \quad\Longrightarrow\quad \revsub_{ij} = U_{ij}/W_i,
+\]
+and $\partial^2\ell_2/\partial\revsub_{ij}^2 = -U_{ij}/\revsub_{ij}^2 < 0$
+with no cross terms, so the Hessian is diagonal and negative definite and
+the stationary point is the unique global maximum on $\Rplus^{A(A-1)}$.
+The $\eqm$ block is the maximization of $\sum_i V_i\log\eqm_i$ on the
+simplex, whose solution is $\eqm \propto V$ (Gibbs' inequality, or a
+Lagrange multiplier: $V_i/\eqm_i = \mult$ for all $i$ forces
+$\eqm_i \propto V_i$ and then $\mult = V_\bullet$).
+\end{proof}
+
+This is the one case where the M-step is a one-line ratio with no
+iteration, no coupling, and no approximation: \emph{expected transitions
+divided by expected exposure}, and \emph{expected root states normalized}.
+It is the reference against which every constrained case below should be
+read, and it is worth being clear about why it is so easy. Two features of
+the unconstrained parameterization are responsible:
+\begin{enumerate}
+\item each rate enters one logarithm and one linear term, and no other
+  rate's terms; and
+\item $\eqm$ is a \emph{root distribution only} --- it is not required to
+  be the stationary distribution of $\revsub$, so it appears nowhere in the
+  substitution or exposure terms.
+\end{enumerate}
+Reversibility destroys both, which is the subject of
+Section~\ref{sec:mstep-gtr}.
+
+\begin{remark}[Stationarity of the root is what costs, not irreversibility]
+\label{rem:stationary-root}
+If one insists that the root distribution of an irreversible chain be the
+\emph{stationary} distribution of $\revsub$ --- a common modelling choice,
+and the usual one when the process is meant to have been running forever
+before the root --- then $\eqm$ is no longer a free parameter but the
+normalized left null vector of $\revsub$, and \eqref{eq:irrev-mstep} is no
+longer the maximizer: the root term becomes a function of $\revsub$. [I]
+handles this by recomputing $\eqm$ as the left eigenvector of
+eigenvalue $0$ after each $\revsub$ update, which makes the scheme
+expectation-conditional-maximization (ECM) \cite{MengRubin1993} rather than
+plain EM --- the $\revsub$ step maximizes $\ell_2$ with $\eqm$ held fixed,
+and the $\eqm$ step restores feasibility. See Section~\ref{sec:ecm} for
+what that does and does not guarantee.
+\end{remark}
+
+\subsection{The reversible (GTR) matrix}
+\label{sec:mstep-gtr}
+
+Under \eqref{eq:gtr} the objective is \eqref{eq:ell2-gtr}, whose two
+blocks are coupled through the bilinear exposure term
+$\eqm^{\!\top}c(\exch)$.
+
+\subsubsection{The exchangeability block at fixed \texorpdfstring{$\eqm$}{pi}}
+
+\begin{proposition}[GTR exchangeability update]
+\label{prop:S}
+At fixed $\eqm$ with all $\eqm_i > 0$, \eqref{eq:ell2-gtr} is maximized
+over $\exch$ uniquely at
+\begin{equation}
+\label{eq:gtr-S}
+\hat{\exch}_{ij}
+ \;=\; \frac{U_{ij} + U_{ji}}{W_i\eqm_j + W_j\eqm_i}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Each unordered pair $\{i,j\}$ appears in \eqref{eq:ell2-gtr} in exactly two
+terms and in no term shared with another pair, so
+\[
+\frac{\partial \ell_2}{\partial \exch_{ij}}
+ \;=\; \frac{U_{ij}+U_{ji}}{\exch_{ij}}
+     - \bigl(W_i\eqm_j + W_j\eqm_i\bigr) \;=\; 0,
+\]
+giving \eqref{eq:gtr-S}; the Hessian is again diagonal and negative
+definite.
+\end{proof}
+
+Compare \eqref{eq:gtr-S} with \eqref{eq:irrev-mstep}: the numerator pools
+the two directions of a pair, because reversibility ties them; the
+denominator is the exposure to the \emph{flux} along that pair,
+$W_i\eqm_j + W_j\eqm_i$, which includes $\eqm$. This is the first appearance
+of a pattern that will be stated in general in
+Section~\ref{sec:pooling}: a constrained rate parameter is
+\emph{pooled count over pooled opportunity}.
+
+\subsubsection{The equilibrium block at fixed \texorpdfstring{$\exch$}{S}}
+\label{sec:pi-block}
+
+\begin{proposition}[GTR equilibrium update]
+\label{prop:pi}
+At fixed $\exch$, with $V'_i > 0$ for all $i$, the restriction of
+\eqref{eq:ell2-gtr} to $\eqm \in \simplex^{A-1}$ is strictly concave and
+its unique maximizer is
+\begin{equation}
+\label{eq:gtr-pi}
+\hat{\eqm}_i \;=\; \frac{V'_i}{\mult + c_i},
+\qquad c_i = \sum_{j\neq i}\exch_{ij}W_j ,
+\end{equation}
+where $\mult$ is the unique root in
+$\bigl(-\min_i c_i,\,\infty\bigr)$ of
+\begin{equation}
+\label{eq:lambda-eq}
+h(\mult) \;:=\; \sum_i \frac{V'_i}{\mult + c_i} \;=\; 1,
+\end{equation}
+and $\mult$ satisfies the bracket
+\begin{equation}
+\label{eq:lambda-bracket}
+V'_\bullet - \max_i c_i \;\le\; \mult \;\le\; V'_\bullet - \min_i c_i .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+By \eqref{eq:ell2-gtr-c}, as a function of $\eqm$ the objective is
+$\sum_i V'_i\log\eqm_i - \sum_i \eqm_i c_i + \mathrm{const}$: a sum of
+concave logarithms and a linear term. Its Hessian is
+$-\diag(V'_i/\eqm_i^2)$, negative definite whenever every $V'_i > 0$, so
+the function is strictly concave on the (convex) simplex and has at most
+one maximizer. With the Lagrangian
+$\mathcal{L} = \ell_2 - \mult\bigl(\sum_i\eqm_i - 1\bigr)$, stationarity is
+\begin{equation}
+\label{eq:pi-foc}
+\frac{\partial\mathcal{L}}{\partial\eqm_i}
+ \;=\; \frac{V'_i}{\eqm_i} - c_i - \mult \;=\; 0,
+\end{equation}
+which rearranges to \eqref{eq:gtr-pi}; the derivative of the exposure term
+is $-c_i$ because $\eqm_i$ occurs in the pair terms $\{i,j\}$ for every
+$j \neq i$, contributing $-\exch_{ij}W_j$ from each (see
+\eqref{eq:exposure-fold}). Feasibility requires $\mult + c_i > 0$ for every
+$i$, i.e.\ $\mult > -\min_i c_i$. On that interval $h$ is continuous and
+strictly decreasing, with $h(\mult) \to +\infty$ as
+$\mult \downarrow -\min_i c_i$ and $h(\mult) \to 0$ as
+$\mult \to \infty$, so \eqref{eq:lambda-eq} has exactly one solution. For
+the bracket, substitute the bounds $\min_i c_i \le c_i \le \max_i c_i$ into
+\eqref{eq:lambda-eq}: $V'_\bullet/(\mult + \max_i c_i) \le 1$ gives the
+lower bound and $V'_\bullet/(\mult + \min_i c_i) \ge 1$ the upper.
+\end{proof}
+
+Equations \eqref{eq:gtr-pi}--\eqref{eq:lambda-eq} are [T]'s second
+alternative (written there with $\eta = -\mult$) and [M]'s
+equation~(tied-pi-pi-update); the monotonicity of $h$ makes them a
+one-dimensional bisection or Newton solve. The bracket
+\eqref{eq:lambda-bracket} is not in the sources and is noted here because
+it gives a bisection a finite starting interval at no cost.
+
+\subsubsection{The multiplier at a joint stationary point}
+\label{sec:lambda}
+
+The two blocks must be alternated, since neither update is valid at the
+other's old value. There is, however, a clean identity available at the
+\emph{joint} stationary point that removes the one-dimensional solve
+entirely.
+
+\begin{proposition}[The multiplier is the root count]
+\label{prop:lambda}
+At any point satisfying both \eqref{eq:gtr-S} and \eqref{eq:pi-foc}
+simultaneously,
+\begin{equation}
+\label{eq:lambda-is-V}
+\eqm^{\!\top}c \;=\; U_\bullet
+\qquad\text{and}\qquad
+\boxed{\;\mult \;=\; V_\bullet\;}
+\end{equation}
+so that the equilibrium update may be written without reference to
+$\mult$ at all,
+\begin{equation}
+\label{eq:pi-closed}
+\hat{\eqm}_i \;=\; \frac{V'_i}{V_\bullet + c_i}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Multiply \eqref{eq:pi-foc} by $\eqm_i$ and sum over $i$. Using
+$\sum_i\eqm_i = 1$,
+\[
+V'_\bullet \;=\; \sum_i \eqm_i c_i \;+\; \mult .
+\]
+By \eqref{eq:exposure-fold}, $\sum_i \eqm_i c_i =
+\sum_{j>i}\exch_{ij}(W_i\eqm_j + W_j\eqm_i)$, and substituting the
+exchangeability condition \eqref{eq:gtr-S} turns each summand into
+$U_{ij}+U_{ji}$, so $\sum_i\eqm_ic_i = \sum_{j>i}(U_{ij}+U_{ji}) =
+U_\bullet$. Hence $\mult = V'_\bullet - U_\bullet = V_\bullet$, by the
+identity $V'_\bullet = V_\bullet + U_\bullet$ noted after
+\eqref{eq:cdef}.
+\end{proof}
+
+\begin{interp}[Scope of the multiplier identity]
+\label{int:lambda}
+[M] derives $\mult = V_\bullet$ (its equation~(rescale-pi-lambda)) for the
+regime in which the exchangeability \emph{shape} is frozen and only a
+scalar multiplier $\sigma$ is free, where it follows from the
+$\sigma$-stationarity condition; and generalizes it to block-tied
+equilibria (its equation~(tpr-lambda)). The proof above is the same
+argument run with the full exchangeability condition \eqref{eq:gtr-S} in
+place of the $\sigma$-condition, and so holds for the unconstrained GTR
+matrix as well. The generalization is this document's, though the audit
+assumes it
+too; it has been checked numerically against an exact bisection solve, to
+which it agrees to machine precision at convergence.
+\end{interp}
+
+Two cautions about how \eqref{eq:pi-closed} may be used. It characterizes
+the \emph{fixed point}, not an individual step: away from the joint
+stationary point, $\sum_i V'_i/(V_\bullet + c_i) \ne 1$, so an update by
+\eqref{eq:pi-closed} must be renormalized, and after renormalization it is
+not the exact conditional maximizer of Proposition~\ref{prop:pi}. [M]
+accordingly describes the alternation
+\[
+\sigma \leftarrow U_\bullet/(\mathbf{r}^{\!\top}\eqm),
+\qquad
+\eqm_i \leftarrow V'_i/(V_\bullet + \sigma r_i)
+\]
+with ``a final renormalisation safety guard''. So there are two defensible
+schemes:
+\begin{itemize}
+\item \emph{Exact coordinate ascent}: alternate \eqref{eq:gtr-S} with
+  Proposition~\ref{prop:pi}, solving \eqref{eq:lambda-eq} by bisection
+  inside the bracket \eqref{eq:lambda-bracket}. Every step is an exact
+  conditional maximization, so $\ell_2$ ascends monotonically
+  (Section~\ref{sec:ecm}).
+\item \emph{Fixed-point iteration}: alternate \eqref{eq:gtr-S} with
+  \eqref{eq:pi-closed} plus renormalization. Cheaper, with the same fixed
+  points, but no per-step monotonicity guarantee.
+\end{itemize}
+Both were run to convergence on randomly generated statistics and reach the
+same optimum; the first was verified to be monotone at every step.
+
+\begin{remark}[Consistency check]
+\label{rem:consistency}
+Combining \eqref{eq:lambda-is-V} with the bracket
+\eqref{eq:lambda-bracket} says that at the joint optimum
+$\min_i c_i \le U_\bullet \le \max_i c_i$, which is just
+$\eqm^{\!\top}c = U_\bullet$ again: the total expected substitution count
+is a $\eqm$-average of the per-state exposures. Any implementation can use
+$\eqm^{\!\top}c \approx U_\bullet$ as a convergence diagnostic.
+\end{remark}
+
+\subsubsection{The secret-destination augmentation}
+\label{sec:secret}
+
+[M] gives a second, exact route to the $\eqm$ update, due to Bruno
+\cite{Bruno1996}, which replaces the bisection by a count update of
+Dirichlet-conjugate form. It is an \emph{augmentation}: a further
+enlargement of the complete data, chosen so that $\eqm$'s dependence
+becomes purely multinomial.
+
+Attach to every substitution \emph{attempt} out of state $i$ a hidden
+\emph{secret destination} $s$ drawn independently from $\eqm$. Attempts
+toward candidate $j$ occur at the $\eqm$-independent rate $\exch_{ij}$; an
+attempt succeeds, and is seen as a substitution $i \to j$, if and only if
+$s = j$. The visible rate is then $\exch_{ij}\eqm_j = \revsub_{ij}$ as
+required, and the failed attempts are invisible self-substitutions. Let
+\begin{equation}
+\label{eq:Rdef}
+R_i \;:=\; \sum_{j \neq i}\exch_{ij}
+\end{equation}
+be the total ($\eqm$-free) attempt rate out of $i$, with the convention
+$\exch_{ii} = 0$.
+
+\begin{proposition}[Secret-destination E- and M-step]
+\label{prop:secret}
+Let $Z_a$ be the number of \emph{rejected} attempts whose secret
+destination was $a$. The augmented complete-data log-likelihood is
+\begin{equation}
+\label{eq:aug-ll}
+\ell_{\mathrm{aug}}(\eqm) \;=\; \sum_a \bigl(V'_a + Z_a\bigr)\log\eqm_a
+  \;+\; \mathrm{const},
+\end{equation}
+the const being free of $\eqm$. Given $(V, W, U)$ and the current $\eqm$,
+\begin{equation}
+\label{eq:secret-estep}
+\expect[Z_a] \;=\; \eqm_a \sum_i W_i\,\bigl(R_i - \exch_{ia}\bigr),
+\end{equation}
+and maximizing \eqref{eq:aug-ll} on the simplex gives the iteration
+\begin{equation}
+\label{eq:secret-mstep}
+\hat{\eqm}_a \;\propto\; V'_a
+  \;+\; \eqm_a\sum_i W_i\bigl(R_i - \exch_{ia}\bigr),
+\end{equation}
+iterated to convergence. Its fixed points are exactly the stationary points
+of Proposition~\ref{prop:pi}, for \emph{any} exchangeability $\exch$.
+\end{proposition}
+
+\begin{proof}
+For \eqref{eq:aug-ll}: every attempt carries exactly one secret
+destination, and the attempt rates $\exch_{ij}$ and the exit factor
+$\exp(-\sum_i W_iR_i)$ are $\eqm$-free, so all of the $\eqm$-dependence sits
+in the tokens. An accepted attempt's secret destination \emph{is} its
+observed destination, so those tokens are counted by $V_a + \sum_i U_{ia}
+= V'_a$ (the root draw being the remaining $\eqm$-token); only the rejected
+attempts' tokens $Z_a$ are latent.
+
+For \eqref{eq:secret-estep}: given the trajectory statistics, the rejected
+attempts form a thinned Poisson process. From state $i$, attempts proposing
+some $j \ne a$ occur at total rate $R_i - \exch_{ia}$, and each carries
+secret destination $a$ with probability $\eqm_a$ independently; over dwell
+time $W_i$ the expected number is $\eqm_a W_i(R_i - \exch_{ia})$. Summing
+over $i$ gives \eqref{eq:secret-estep}. Maximizing
+$\sum_a N_a\log\eqm_a$ on the simplex gives $\hat\eqm \propto N$, which is
+\eqref{eq:secret-mstep}.
+
+For the fixed points: write $T_a = \sum_i W_i\exch_{ia} = c_a$ and
+$G = \sum_i W_iR_i$, so that \eqref{eq:secret-mstep} reads
+$\hat\eqm_a \propto V'_a + \eqm_a(G - c_a)$. A fixed point with normalizer
+$Z$ satisfies $\eqm_a Z = V'_a + \eqm_a(G - c_a)$, i.e.
+\begin{equation}
+\label{eq:secret-stationary}
+\frac{V'_a}{\eqm_a} - c_a \;=\; Z - G,
+\end{equation}
+which is exactly \eqref{eq:pi-foc} with $\mult = Z - G$. Since that
+objective is strictly concave with a unique maximizer
+(Proposition~\ref{prop:pi}), the iteration's fixed point is that maximizer.
+\end{proof}
+
+So \eqref{eq:secret-mstep} is ``a genuine E- and M-step for a valid
+augmentation'' [M]: the iteration increases the true conditional
+log-likelihood monotonically and its fixed points are that likelihood's
+stationary points, with no F81 restriction and no bias from exchangeability
+heterogeneity. The update is a Dirichlet-conjugate count update given
+$(V, U, W)$, which is also convenient for MCMC on $\eqm$.
+
+\begin{interp}[The attempt rate is free]
+\label{int:h}
+[M] takes the attempt rate to be $R_i$ of \eqref{eq:Rdef}. The proof above
+shows that this is not essential: any $\eqm$-free $h_i$ with
+$h_i \ge \max_a \exch_{ia}$ gives a valid thinning (the rate
+$h_i - \exch_{ia}$ of attempts away from $a$ must be nonnegative), and
+replacing $R_i$ by $h_i$ in \eqref{eq:secret-mstep} changes $G$, hence
+$Z - G$, hence $\mult$ --- but \eqref{eq:secret-stationary} then holds with
+the new $\mult$, and Proposition~\ref{prop:pi} fixes $\mult$ by
+normalization. So the choice of $h$ shifts the multiplier but not the fixed
+point. This latitude is the audit's, not [M]'s, and it is what lets a
+grammar supply the augmentation through self-substitution rates.
+\end{interp}
+
+\begin{remark}[Two estimators that are \emph{not} exact]
+\label{rem:not-exact}
+[M] is emphatic about two near misses, and the distinction matters.
+\begin{enumerate}
+\item \emph{Dropping the $\eqm_a$ factor from \eqref{eq:secret-mstep}},
+  which would make the augmented counts $\eqm$-independent and turn the
+  iteration into a single closed-form step, replaces the E-step by a
+  $\eqm$-independent $q$. The resulting estimator maximizes a lower bound
+  on the likelihood rather than the likelihood, and is biased for any
+  $\exch$ that is not off-diagonal-constant.
+\item \emph{The naive $\hat\eqm \propto V'$}, which ignores the rejected
+  attempts altogether, is biased whenever the dwell times are unequal.
+\end{enumerate}
+The $\eqm_a$-weighted term in \eqref{eq:secret-mstep} is precisely the
+correction for both.
+\end{remark}
+
+\subsubsection{When is \texorpdfstring{$\eqm \propto V'$}{pi proportional to V'} right?}
+\label{sec:naive-pi}
+
+Because the naive estimator is so widely used, it is worth isolating
+exactly when it is exact.
+
+\begin{corollary}
+\label{cor:naive}
+$\hat\eqm \propto V'$ is the exact conditional maximizer of
+\eqref{eq:ell2-gtr} over $\eqm$ at fixed $\exch$ if and only if $c_i$ is
+independent of $i$.
+\end{corollary}
+
+\begin{proof}
+Immediate from \eqref{eq:gtr-pi}: $\eqm_i = V'_i/(\mult + c_i)$ is
+proportional to $V'_i$ exactly when the denominators agree.
+\end{proof}
+
+\begin{interp}[Reconciling three statements in the sources]
+\label{int:naive}
+The sources state the condition three times, in three inequivalent ways,
+and Corollary~\ref{cor:naive} is offered as the reconciliation.
+\begin{itemize}
+\item {}[M]'s F81 section says $\hat\eqm_i = V'_i/\sum_jV'_j$ is the
+  ``exact MLE when $\exch$ is held fixed''. As written this is too strong:
+  under F81, $\exch_{ij} = \rho$ for all $i\neq j$, so
+  $c_i = \rho(W_\bullet - W_i)$, which is independent of $i$ only when all
+  the dwell times are equal.
+\item {}[M]'s mixture section says the estimator is ``exact when
+  $\exch_{ij}W_j$ is independent of $i$ (F81 limit)''. That condition is
+  not sufficient either, and F81 is the counterexample to its own
+  parenthesis: under F81 the summand $\exch_{ij}W_j = \rho W_j$ \emph{is}
+  independent of $i$, yet because the $j = i$ term is excluded from $c_i$,
+  $c_i = \rho\sum_{j\neq i}W_j = \rho(W_\bullet - W_i)$, which varies with
+  $i$ unless the dwell times are equal.
+\item {}[M]'s GTR section is the correct one: the naive estimator ``is
+  biased whenever the dwell times $W_a$ are unequal --- including under
+  F81, where the exact stationary point is
+  $\eqm_a = V'_a/(\mult + \rho(W_\bullet - W_a))$''. This agrees with
+  Corollary~\ref{cor:naive}, and with the audit's summary.
+\end{itemize}
+([M] writes the F81 exchangeability as $\mu$ in that last formula, which
+collides with the TKF91 deletion rate; it is $\rho$ in [M]'s own F81
+section and is written $\rho$ here.) The practical reading is that
+$\eqm \propto V'$ is a \emph{starting point}, exact only in the uniform-dwell
+limit, and that the correction is cheap: either \eqref{eq:gtr-pi} with a
+bisection, or \eqref{eq:secret-mstep}.
+\end{interp}
+
+\subsection{What reversibility costs, and the projection shortcut}
+\label{sec:cost}
+
+It is now possible to say precisely what the GTR constraint costs.
+
+\paragraph{Degrees of freedom.} The irreversible chain has $A(A-1)$ free
+rates plus $A-1$ free root probabilities. The reversible chain has
+$\binom{A}{2} = A(A-1)/2$ exchangeabilities plus $A-1$ equilibrium
+probabilities, roughly half as many. For $A = 20$ that is $380 + 19$ versus
+$190 + 19$.
+
+\paragraph{Closed form.} The real cost is not the parameter count but the
+loss of the closed form. Reversibility couples the blocks in two distinct
+ways, both visible in \eqref{eq:ell2-gtr}:
+\begin{enumerate}
+\item $\eqm$ enters the \emph{exposure} term through
+  $\eqm^{\!\top}c(\exch)$, bilinearly in $(\exch,\eqm)$;
+\item $\eqm$ enters the \emph{substitution} term, because every
+  substitution's destination is an $\eqm$-draw --- this is the $V \to V'$
+  of Section~\ref{sec:Vprime}.
+\end{enumerate}
+The second effect is benign and even helpful: it concentrates the
+information about $\eqm$, which under GTR comes from every substitution and
+not only from the root. The first is what destroys the closed form.
+[P] puts it plainly: ``the joint equations for $(\exch,\eqm)$ are
+nonlinearly coupled with no closed form. Therefore, the two parameter blocks
+must be updated iteratively.''
+
+\paragraph{The alternatives.} [T] lists four practical responses, which are
+worth having in one place:
+\begin{enumerate}
+\item Set $\eqm$ from the observable composition,
+  $\eqm_i = V_i/\sum_jV_j$ (or $\propto V'$), then solve
+  \eqref{eq:gtr-S} in closed form. One pass, no iteration, biased by
+  Corollary~\ref{cor:naive}.
+\item Alternate \eqref{eq:gtr-S} with Proposition~\ref{prop:pi}: exact
+  coordinate ascent, monotone in $\ell_2$. (Or use the secret-destination
+  iteration \eqref{eq:secret-mstep} for the $\eqm$ half, or
+  \eqref{eq:pi-closed} with renormalization.)
+\item Eliminate $\exch$ to obtain a self-consistency map for $\eqm$ alone.
+  [T] notes that ``Banach fixed-point guarantees are non-obvious for this
+  approach''; substituting \eqref{eq:gtr-S} into \eqref{eq:ell2-gtr}
+  profiles out $\exch$ and leaves
+  $\mathrm{const} + \sum_i V'_i\log\eqm_i
+   - \sum_{j>i}(U_{ij}+U_{ji})\log(W_i\eqm_j + W_j\eqm_i)$
+  to be maximized over the simplex, which is not concave in general.
+\item \emph{Use the unconstrained MLE for $\revsub_{ij} = \exch_{ij}\eqm_j$
+  and then project or reparameterize it into reversible GTR form.} ``If the
+  underlying process is reversible, this can provide a useful approximation
+  or initialization, though finite-sample estimates need not satisfy
+  detailed balance exactly.''
+\end{enumerate}
+
+Alternative 4 deserves to be made explicit, because it is the one a program
+is most tempted by --- it needs no iteration at all --- and because the
+shape it takes is not obvious.
+
+\begin{proposition}[Flux-symmetrization projection]
+\label{prop:projection}
+Let $\revsub^\star_{ij} = U_{ij}/W_i$ be the unconstrained maximizer
+\eqref{eq:irrev-mstep}, and let $p$ be any distribution with $p_i>0$.
+Define the $p$-flux of $\revsub^\star$, symmetrize it, and convert back:
+\[
+F^\star_{ij} = p_i\revsub^\star_{ij},
+\qquad
+\bar{F}_{ij} = \tfrac{1}{2}\bigl(F^\star_{ij} + F^\star_{ji}\bigr),
+\qquad
+\bar{\revsub}_{ij} = \bar{F}_{ij}/p_i .
+\]
+Then $\bar{\revsub}$ is a generator reversible with respect to $p$. With
+the particular choice $p = W/W_\bullet$, the \emph{empirical occupancy},
+the projection reduces to
+\begin{equation}
+\label{eq:projection}
+\bar{\revsub}_{ij} \;=\; \frac{U_{ij} + U_{ji}}{2\,W_i},
+\qquad
+p \;=\; W/W_\bullet ,
+\end{equation}
+and preserves the mean substitution rate:
+$\sum_i p_i\sum_{j\neq i}\bar{\revsub}_{ij}
+ = \sum_i p_i\sum_{j \neq i}\revsub^\star_{ij} = U_\bullet/W_\bullet$.
+\end{proposition}
+
+\begin{proof}
+Reversibility is immediate: $p_i\bar{\revsub}_{ij} = \bar{F}_{ij} =
+\bar{F}_{ji} = p_j\bar{\revsub}_{ji}$, and $\bar{\revsub}_{ij} \ge 0$
+because $F^\star \ge 0$ entrywise. For \eqref{eq:projection}, with
+$p_i = W_i/W_\bullet$ we get $F^\star_{ij} = (W_i/W_\bullet)(U_{ij}/W_i) =
+U_{ij}/W_\bullet$, so $\bar{F}_{ij} = (U_{ij}+U_{ji})/(2W_\bullet)$ and
+$\bar{\revsub}_{ij} = \bar{F}_{ij}W_\bullet/W_i$, which is
+\eqref{eq:projection}. For the mean rate,
+$\sum_i p_i\sum_{j\neq i}\revsub^\star_{ij} =
+ \sum_i (W_i/W_\bullet)(U_{i\bullet}/W_i) = U_\bullet/W_\bullet$ where
+$U_{i\bullet} = \sum_{j\neq i}U_{ij}$, while
+$\sum_i p_i\sum_{j\neq i}\bar{\revsub}_{ij} =
+ \sum_i (W_i/W_\bullet)\frac{U_{i\bullet}+U_{\bullet i}}{2W_i}
+ = \frac{U_\bullet + U_\bullet}{2W_\bullet} = U_\bullet/W_\bullet$,
+using $\sum_i U_{\bullet i} = \sum_i U_{i\bullet} = U_\bullet$.
+\end{proof}
+
+\begin{interp}[The projection is an instantiation]
+\label{int:projection}
+[T] states alternative~4 in words and does not give the projection map or
+single out $p = W/W_\bullet$; the proposition is this document's
+instantiation of it,
+written down because the resulting formula \eqref{eq:projection} is what
+one actually finds in implementations, and because it is worth knowing
+\emph{which} approximation it is. The choice $p = W/W_\bullet$ is natural
+on two grounds: it is the stationary distribution that the complete data
+themselves exhibit, and, by the proposition, it is the choice under which
+symmetrization leaves the overall tempo of the chain unchanged.
+\end{interp}
+
+Proposition~\ref{prop:projection} is \emph{not} a maximization of
+\eqref{eq:ell2-gtr}, and the document should be read as saying so. What it
+is: an exact maximization over the \emph{unconstrained} rates, followed by
+a projection onto the chains reversible with respect to a $\eqm$ that was
+chosen rather than estimated. Two things it therefore gives up. First, when
+the counts are not detailed-balanced the symmetrization moves off the
+maximizer; when they happen to be detailed-balanced ($U_{ij} = U_{ji}$,
+which holds in expectation at the truth for a stationary reversible chain)
+the symmetrization is the identity and $\bar{\revsub}$ is still the exact
+maximizer of \eqref{eq:ell2-irrev} without its root term. Second, and
+independently of the first, $\eqm$ is set to $W/W_\bullet$ instead of being
+estimated, so the root term $\sum_i V_i\log\eqm_i$ is not maximized ---
+which costs nothing precisely when $V/V_\bullet = W/W_\bullet$. The audit's
+Section~3 measures what the two together cost in \texttt{xrate} and under
+what condition they are free.
+
+\subsection{Pooling: constrained and shared parameters}
+\label{sec:pooling}
+
+Most parameterizations in use are the GTR (or irreversible) form with
+\emph{equality constraints} tying groups of rates together. The M-step for
+such a model is always the same shape, which is worth stating once.
+
+\begin{lemma}[Pooling lemma]
+\label{lem:pooling}
+Suppose the rates are $\revsub_{ij} = \phi_{g(i,j)}\,k_{ij}$, where
+$g$ assigns each ordered off-diagonal pair to one of a set of groups,
+$\{\phi_g\}_{g}$ are free positive parameters, and the $k_{ij} > 0$ are
+held fixed (they may depend on $\eqm$ or on other frozen quantities, but
+not on $\phi$). Then \eqref{eq:ell2-irrev} is maximized over $\phi$ at
+\begin{equation}
+\label{eq:pooling}
+\hat\phi_g \;=\; \frac{C_g}{H_g},
+\qquad
+C_g \;=\! \sum_{(i,j)\,:\,g(i,j) = g}\!\! U_{ij},
+\qquad
+H_g \;=\! \sum_{(i,j)\,:\,g(i,j) = g}\!\! W_i\,k_{ij},
+\end{equation}
+and the maximum is unique and global.
+\end{lemma}
+
+\begin{proof}
+Substituting into \eqref{eq:ell2-irrev},
+\[
+\ell_2 \;=\; \sum_g C_g\log\phi_g
+  \;+\; \underbrace{\sum_{i \neq j} U_{ij}\log k_{ij}
+        + \sum_i V_i\log\eqm_i}_{\text{free of }\phi}
+  \;-\; \sum_g \phi_g H_g,
+\]
+because the logarithm turns the product $\phi_gk_{ij}$ into a sum and the
+exposure term is linear in the rates. Each $\phi_g$ appears in one
+logarithm and one linear term and in no term shared with another group:
+$\partial\ell_2/\partial\phi_g = C_g/\phi_g - H_g = 0$, with
+$\partial^2\ell_2/\partial\phi_g^2 = -C_g/\phi_g^2 < 0$ and no cross terms.
+\end{proof}
+
+\emph{Pooled count over pooled opportunity}, and in particular \emph{not}
+an average of the per-pair maximum-likelihood estimates: the group
+borrows the counts and the exposures of all its members, weighting neither.
+Lemma~\ref{lem:pooling} is this document's statement of a pattern the sources apply
+repeatedly rather than a result they state; every instance below is theirs.
+
+\subsubsection{The classical DNA models}
+\label{sec:dna}
+
+Throughout, $U_\bullet = \sum_{i \neq j}U_{ij}$ and
+$W_\bullet = \sum_i W_i$, and $\kappa_s$ is the
+transition/transversion rate ratio. ([M] subscripts it $s$ precisely to
+distinguish it from TKF91's $\kappa = \insrate/\delrate$.) Write $i \sim j$
+for a transition pair (purine--purine or pyrimidine--pyrimidine) and
+$i \not\sim j$ for a transversion pair; let
+\begin{equation}
+\label{eq:UsUv}
+U_s = \sum_{i \sim j}U_{ij},
+\qquad
+U_v = \sum_{i \not\sim j}U_{ij} = U_\bullet - U_s,
+\end{equation}
+summed over \emph{ordered} pairs, and let
+\begin{equation}
+\label{eq:NsNv}
+N_s = \sum_{\substack{i\sim j\\ i<j}}\bigl(W_i\eqm_j + W_j\eqm_i\bigr),
+\qquad
+N_v = \sum_{\substack{i\not\sim j\\ i<j}}\bigl(W_i\eqm_j + W_j\eqm_i\bigr)
+\end{equation}
+be the corresponding dwell-weighted opportunities, summed over
+\emph{unordered} pairs, matching the convention of
+Proposition~\ref{prop:S}.
+
+\paragraph{JC69 \cite{JukesCantor1969}.} All off-diagonal rates equal,
+$\revsub_{ij} = \rho/3$,
+equivalently $\eqm_i = 1/4$ and $\exch_{ij} = 4\rho/3$ for all $i \neq j$.
+One group, so Lemma~\ref{lem:pooling} in the GTR form of
+Proposition~\ref{prop:S} pools all six pairs:
+\begin{equation}
+\label{eq:jc69}
+\hat{\exch} \;=\;
+  \frac{\sum_{j>i}(U_{ij}+U_{ji})}{\sum_{j>i}(W_i\eqm_j + W_j\eqm_i)}
+  \;=\; \frac{U_\bullet}{3W_\bullet/4}
+  \;=\; \frac{4U_\bullet}{3W_\bullet},
+\qquad
+\hat\rho \;=\; \tfrac{3}{4}\hat{\exch} \;=\; \frac{U_\bullet}{W_\bullet},
+\end{equation}
+the total substitution count over the total dwell time. The denominator
+uses $\sum_{j>i}(W_i/4 + W_j/4) = 3W_\bullet/4$, since each of the four
+states appears in three of the $\binom{4}{2} = 6$ pairs. The equilibrium
+is fixed at $\hat\eqm_i = 1/4$.
+
+\paragraph{K80 \cite{Kimura1980}.} $\eqm_i = 1/4$; two groups, transitions with
+exchangeability $\kappa_s$ and transversions with exchangeability $1$ (up
+to a common scale). Lemma~\ref{lem:pooling} gives
+$\hat{\exch}_{\mathrm{ts}} = U_s/N_s$ and
+$\hat{\exch}_{\mathrm{tv}} = U_v/N_v$, and $\kappa_s$ is their ratio:
+\begin{equation}
+\label{eq:k80}
+\hat\kappa_s \;=\; \frac{U_s/N_s}{U_v/N_v} \;=\; \frac{2\,U_s}{U_v},
+\end{equation}
+using $N_s = W_\bullet/4$ (two pairs, A--G and C--T, each contributing
+$(W_i+W_j)/4$) and $N_v = W_\bullet/2$ (four pairs, each state appearing in
+two of them). The overall scale $\hat\sigma$ then satisfies
+$\hat\sigma(\hat\kappa_sN_s + N_v) = U_\bullet$, giving once again
+$\hat\rho = \hat\sigma(\hat\kappa_s+2)/4 = U_\bullet/W_\bullet$. Because
+$\eqm$ is fixed, $N_s$ and $N_v$ do not depend on $\kappa_s$ and
+\eqref{eq:k80} is exact, not a conditional maximizer.
+
+\paragraph{F81.} Equal exchangeabilities, free equilibrium:
+$\revsub_{ij} = \rho\,\eqm_j$, i.e.\ $\exch_{ij} = \rho$ for all
+$i \neq j$. One exchangeability group, so
+\begin{equation}
+\label{eq:f81-rho}
+\hat\rho \;=\; \frac{U_\bullet}{\sum_{j>i}(W_i\eqm_j + W_j\eqm_i)}
+ \;=\; \frac{U_\bullet}{\sum_i W_i(1-\eqm_i)},
+\end{equation}
+the second form by the identity
+$\sum_{j>i}(W_i\eqm_j+W_j\eqm_i) = \sum_{i\neq j}W_i\eqm_j
+= \sum_i W_i(1-\eqm_i)$, which is \eqref{eq:exposure-fold} read backwards.
+The denominator is the \emph{opportunity}, $\sum_iW_i(1-\eqm_i)$, and not
+$W_\bullet$: a chain sitting in a state it is likely to stay in has less
+opportunity to move. For $\eqm$, use Proposition~\ref{prop:pi}, which here
+specializes to $c_i = \rho(W_\bullet - W_i)$ and so
+\begin{equation}
+\label{eq:f81-pi}
+\hat\eqm_i \;=\; \frac{V'_i}{\mult + \rho(W_\bullet - W_i)},
+\end{equation}
+reducing to $\propto V'_i$ only when the $W_i$ are equal
+(Corollary~\ref{cor:naive}, Interpolation~\ref{int:naive}). In practice,
+iterate: fix $\hat\eqm$, solve \eqref{eq:f81-rho} for $\hat\rho$, update
+$\hat\eqm$ by \eqref{eq:f81-pi}, repeat.
+
+\paragraph{HKY85 \cite{HasegawaKishinoYano1985}.} K80's two exchangeability
+groups with F81's free
+equilibrium: $\exch_{ij} = \kappa_s$ for transition pairs and $1$ for
+transversion pairs, $\revsub_{ij} = \exch_{ij}\eqm_j$. Pooling within each
+class,
+\begin{equation}
+\label{eq:hky85}
+\hat\kappa_s \;=\; \frac{U_s/N_s}{U_v/N_v},
+\end{equation}
+where now, unlike K80, the opportunities \eqref{eq:NsNv} depend on $\eqm$,
+so \eqref{eq:hky85} is a conditional maximizer and must be alternated with
+the $\eqm$ update of Proposition~\ref{prop:pi}.
+
+\paragraph{GTR.} Every pair its own group: Proposition~\ref{prop:S}.
+For DNA, $\exch$ has $6$ free parameters and $\eqm$ has $3$.
+
+\subsubsection{Shared parameters}
+\label{sec:shared}
+
+Lemma~\ref{lem:pooling} does not care whether the pairs in a group belong
+to one rate matrix. If a parameter is shared between two chains of a
+phylo-grammar, or between two rules, or between two site classes, the
+groups simply contain pairs from each, and the correct update sums the
+counts over all of them and sums the opportunities over all of them. This
+is the JC69/K80 prescription applied across model components rather than
+within one.
+
+\subsubsection{Symmetry-constrained flux: the Klein orbits}
+\label{sec:orbits}
+
+For the coupled pair models of [P] \S2.2 the natural coordinates are not
+$(\exch,\eqm)$ but the stationary fluxes $F_{xy} = \eqm_x\revsub_{xy}$,
+because the symmetries that matter --- reversibility
+($F_{ij,kl} = F_{kl,ij}$) and component exchangeability
+($F_{ij,kl} = F_{ji,lk}$) --- are linear equalities on $F$. Together they
+generate the Klein four-group
+$G = \{e, R, E, RE\} \cong V_4$ acting on directed off-diagonal
+transitions; assigning one nonnegative variable $\phi_o$ per orbit $o$
+makes every such equality automatic, and Burnside's lemma counts the orbits
+as $|O| = (A^4 + A^2 - 2A)/4$.
+
+With $\revsub_{xy} = \phi_{o(x,y)}/\eqm_x$, Lemma~\ref{lem:pooling} applies
+with $k_{xy} = 1/\eqm_x$ and gives [P]'s orbit-flux update directly:
+\begin{equation}
+\label{eq:orbit}
+\hat\phi_o \;=\; \frac{C_o}{H_o(\eqm)},
+\qquad
+C_o = \sum_{(x,y)\in o} U_{xy},
+\qquad
+H_o(\eqm) = \sum_{(x,y)\in o}\frac{W_x}{\eqm_x}.
+\end{equation}
+The same update restricted to single-component transitions is the
+\textsc{Coupled} (continuous-time Bayesian network) M-step.
+
+The \textsc{Metropolis} family, with
+$\revsub_{ij,kj} = \exch_{ik}f(\eqm_{ij},\eqm_{kj})$ and
+$\revsub_{ij,il} = \exch_{jl}f(\eqm_{ij},\eqm_{il})$ for a reversible rate
+kernel $f$, is also an instance: $\exch$ depends on neither the unchanging
+residue nor on which of the two sites moves, so the group for $\exch_{mn}$
+pools over both, and symmetry $\exch_{mn} = \exch_{nm}$ pools the two
+orientations as in Proposition~\ref{prop:S}:
+\begin{equation}
+\label{eq:metropolis}
+\hat{\exch}_{mn} \;=\; \frac{C_{mn} + C_{nm}}{H_{mn}(\eqm)+H_{nm}(\eqm)},
+\end{equation}
+with $C_{mn} = \sum_j\bigl(U_{mj,nj}+U_{jm,jn}\bigr)$ and
+$H_{mn}(\eqm) = \sum_j\bigl(W_{mj}f(\eqm_{mj},\eqm_{nj})
+ + W_{jm}f(\eqm_{jm},\eqm_{jn})\bigr)$. [P] remarks that all of these
+``follow a similar ratio form''; Lemma~\ref{lem:pooling} is why.
+
+\subsubsection{Constrained flux: lumpability}
+\label{sec:constrained-flux}
+
+Not every constraint is an equality between parameters. A \emph{lumpable}
+pair chain --- one that stays Markovian when projected onto a single
+component --- must satisfy
+\begin{equation}
+\label{eq:lumpable}
+\sum_l F_{ij,kl} \;=\; \frac{\eqm_{ij}}{\rho_i}\,g_{ik}
+\quad (i \neq k),
+\qquad \rho_i = \sum_j \eqm_{ij},
+\end{equation}
+with $g_{ik} = g_{ki} \ge 0$ the symmetric marginal edge fluxes and
+$\Theta_{ik} = g_{ik}/\rho_i$ the marginal generator. Compactly this is
+$N\phi = \Xi(\eqm)g$, with $N$ the sparse incidence map summing orbit
+fluxes over $l$ and $\Xi(\eqm)$ the diagonal ratio map $\eqm_{ij}/\rho_i$.
+This ties flux and stationary distribution \emph{bilinearly}, so even the
+flux block becomes a constrained solve. Adjoining multipliers $\mult$ to
+the objective of Lemma~\ref{lem:pooling} gives
+$C_o/\phi_o - H_o - (N^{\!\top}\mult)_o = 0$, i.e.
+\begin{equation}
+\label{eq:sinkhorn}
+\hat\phi_o \;=\; \frac{C_o}{H_o(\eqm) + (N^{\!\top}\mult)_o},
+\end{equation}
+which [P] calls a \emph{rational Sinkhorn update}, ``rational not
+exponential because the \textsc{ctmc} complete data is Poisson'': the
+multiplier enters the denominator, as in \eqref{eq:gtr-pi}, rather than as
+a factor $e^{-(N^{\!\top}\mult)_o}$, which is what an equality-constrained
+multinomial would give. The $\eqm$ block has no closed form either, so
+lumpable models need a bilinear/ECM alternation of the constrained flux and
+$\eqm$ steps.
+
+\subsection{Rate rescaling and the joint
+            \texorpdfstring{$(\sigma,\eqm)$}{(sigma,pi)} solve}
+\label{sec:rescaling}
+
+A useful intermediate regime holds the exchangeability \emph{shape} fixed
+--- at a published matrix such as LG, say --- and frees only the overall
+tempo.
+
+\begin{proposition}[Global rate multiplier]
+\label{prop:sigma}
+With $\revsub_{ij} = \sigma\,\exch_{ij}\eqm_j$ and both $\exch$ and $\eqm$
+held fixed, \eqref{eq:ell2-gtr} is maximized over $\sigma > 0$ at
+\begin{equation}
+\label{eq:sigma}
+\hat\sigma \;=\; \frac{U_\bullet}{D},
+\qquad
+D \;=\; \sum_{j>i}\exch_{ij}\bigl(W_i\eqm_j + W_j\eqm_i\bigr)
+ \;=\; \eqm^{\!\top}c(\exch),
+\end{equation}
+and the objective is strictly concave in $\sigma$ on $(0,\infty)$.
+\end{proposition}
+
+\begin{proof}
+A single group in Lemma~\ref{lem:pooling}, with $k_{ij} = \exch_{ij}\eqm_j$.
+Explicitly, $\ell_2(\sigma) = \mathrm{const} + U_\bullet\log\sigma -
+\sigma D$, with second derivative $-U_\bullet/\sigma^2 < 0$.
+\end{proof}
+
+Freeing $\eqm$ jointly with $\sigma$ while keeping $\exch$ frozen is the
+regime in which Proposition~\ref{prop:lambda} was first derived [M], and it
+admits an almost-closed form. Contract the exposure using
+$\exch_{ij} = \exch_{ji}$, $\exch_{ii} = 0$:
+\begin{equation}
+\label{eq:rdef}
+\sum_{j>i}\exch_{ij}\bigl(W_i\eqm_j + W_j\eqm_i\bigr)
+ \;=\; \sum_i \eqm_i r_i,
+\qquad
+r_i \;:=\; \sum_{j \neq i}\exch_{ij}W_j \;=\; (\exch W)_i ,
+\end{equation}
+so $r = c$ in the notation of \eqref{eq:cdef}, depending only on the frozen
+$(\exch, W)$. Then
+\begin{equation}
+\label{eq:rescale-pi-ll}
+\ell_2(\sigma,\eqm) \;=\; \sum_i V'_i\log\eqm_i + U_\bullet\log\sigma
+  - \sigma\,\mathbf{r}^{\!\top}\eqm + \mathrm{const},
+\end{equation}
+whose stationarity conditions are
+\begin{equation}
+\label{eq:rescale-foc}
+\sigma \;=\; \frac{U_\bullet}{\mathbf{r}^{\!\top}\eqm},
+\qquad
+\eqm_i \;=\; \frac{V'_i}{\mult + \sigma r_i}.
+\end{equation}
+By Proposition~\ref{prop:lambda} (whose proof in this special case uses the
+$\sigma$-condition in place of \eqref{eq:gtr-S}), $\mult = V_\bullet$, so
+\begin{equation}
+\label{eq:rescale-pi-of-sigma}
+\hat\eqm_i(\sigma) \;=\; \frac{V'_i}{V_\bullet + \sigma r_i},
+\end{equation}
+and substituting back leaves the single scalar equation
+\begin{equation}
+\label{eq:sigma-eq}
+g(\sigma) \;:=\;
+  \sum_i \frac{\sigma\,r_i\,V'_i}{V_\bullet + \sigma r_i} - U_\bullet
+  \;=\; 0,
+\qquad \sigma > 0 .
+\end{equation}
+
+\begin{proposition}[Existence and uniqueness]
+\label{prop:sigma-unique}
+If $V_\bullet > 0$ and $U_\bullet > 0$, \eqref{eq:sigma-eq} has exactly one
+positive root, and the joint stationary point $(\hat\sigma,\hat\eqm)$ is
+globally unique on $(0,\infty)\times\simplex^{A-1}$.
+\end{proposition}
+
+\begin{proof}
+$g$ is smooth on $\sigma > 0$ (the denominators are positive), with
+$g(0) = -U_\bullet \le 0$ and
+$g(\sigma) \to \sum_i V'_i - U_\bullet = V_\bullet \ge 0$ as
+$\sigma \to \infty$, and
+\[
+g'(\sigma) \;=\; \sum_i \frac{r_iV'_iV_\bullet}{(V_\bullet + \sigma r_i)^2}
+ \;>\; 0
+\]
+whenever some $r_iV'_i > 0$. So $g$ is strictly increasing and crosses zero
+exactly once. (If $V_\bullet = 0$ or $U_\bullet = 0$ the maximizer is at a
+boundary, $\hat\sigma = 0$ or $\hat\sigma \to \infty$, and the regime is
+degenerate.)
+\end{proof}
+
+In practice a few Newton steps on $\log\sigma$, or a bisection in $\sigma$,
+converge to machine precision in at most about ten iterations; equivalently,
+alternating the two updates of \eqref{eq:rescale-foc} is an exact
+coordinate ascent (each is a closed-form maximizer in its own coordinate),
+and converges to the same point in roughly five rounds. Setting
+$\eqm = \eqm_{\mathrm{old}}$ in the first of \eqref{eq:rescale-foc}
+recovers Proposition~\ref{prop:sigma}; the joint mode strictly dominates
+pure rescaling whenever $\hat\eqm \neq \eqm_{\mathrm{old}}$ at the joint
+optimum.
+
+\subsection{Mixtures, per-class and tied parameters}
+\label{sec:mixture}
+
+Let each site be assigned latently to one of $C$ components, with component
+$c$ a full GTR chain $\revsub^{(c)}_{ij} = \exch^{(c)}_{ij}\eqm^{(c)}_j$.
+Conditional on a branch's endpoint pair $(a,b)$ and the site's prior class
+distribution $P(c \mid \text{site}) = \zeta_c$, the component posterior is
+\begin{equation}
+\label{eq:mix-post}
+P\bigl(c \mid a,b,\evoltime,\text{site}\bigr)
+ \;=\; \frac{\zeta_c\,\eqm^{(c)}_a\,M^{(c)}_{ab}(\evoltime)}
+            {\sum_{c'}\zeta_{c'}\,\eqm^{(c')}_a\,M^{(c')}_{ab}(\evoltime)},
+\end{equation}
+and per-component statistics $(V^{(c)}, W^{(c)}, U^{(c)})$ are accumulated
+by weighting \eqref{eq:accumulate} by \eqref{eq:mix-post}. Because each
+component is an independent chain, $\ell_2$ decomposes:
+\begin{equation}
+\label{eq:mix-loglik}
+\ell_2 \;=\; \sum_c \ell_2^{(c)},
+\qquad
+\ell_2^{(c)} \;=\; \sum_i V'^{(c)}_i\log\eqm^{(c)}_i
+  + \sum_{j>i}\bigl(U^{(c)}_{ij}+U^{(c)}_{ji}\bigr)\log\exch^{(c)}_{ij}
+  - \sum_{j>i}\exch^{(c)}_{ij}\bigl(W^{(c)}_i\eqm^{(c)}_j
+      + W^{(c)}_j\eqm^{(c)}_i\bigr).
+\end{equation}
+There is no gauge to fix --- the rate scale of component $c$ lives inside
+$\exch^{(c)}$, and the $\{\exch^{(c)}\}$ are uncoupled --- so every
+component can be updated independently by Propositions~\ref{prop:S} and
+\ref{prop:pi}:
+\begin{equation}
+\label{eq:mix-S}
+\hat{\exch}^{(c)}_{ij}
+ = \frac{U^{(c)}_{ij}+U^{(c)}_{ji}}
+        {W^{(c)}_i\eqm^{(c)}_j + W^{(c)}_j\eqm^{(c)}_i},
+\qquad
+\hat{\eqm}^{(c)}_i = \frac{V'^{(c)}_i}{\mult^{(c)} + c^{(c)}_i} .
+\end{equation}
+Special cases: $C = 1$ is GTR; $\eqm^{(c)} \equiv \eqm$ with
+$\exch^{(c)} = \gamma_c\exch$ is the discrete-gamma rate-across-sites model
+\cite{Yang1994a}, whose constrained M-step is Proposition~\ref{prop:sigma}
+per class with a shared shape; free-rate variants \cite{Susko2018} are the
+shared-$\exch$, free-$\gamma_c$ case.
+
+\paragraph{Tied equilibria.} Partition the components into blocks
+$\mathcal{B}_1,\dots,\mathcal{B}_B$ and require
+$\eqm^{(c)} \equiv \tilde\eqm^{(\beta)}$ for all $c \in \mathcal{B}_\beta$.
+Then $\ell_2$ decomposes over \emph{blocks} rather than components, with
+the pooled count
+$\tilde V'^{(\beta)}_i = \sum_{c\in\mathcal{B}_\beta}V'^{(c)}_i$; the
+per-component $\exch^{(c)}$ update \eqref{eq:mix-S} is unchanged except
+that it uses the shared $\tilde\eqm^{(\beta)}$, and the pooled equilibrium
+update is Proposition~\ref{prop:pi} with pooled coefficients,
+\begin{equation}
+\label{eq:tied-pi}
+\tilde\eqm^{(\beta)}_i
+ \;=\; \frac{\tilde V'^{(\beta)}_i}{\mult^{(\beta)} + \tilde c^{(\beta)}_i},
+\qquad
+\tilde c^{(\beta)}_i
+ \;=\; \sum_{c \in \mathcal{B}_\beta}\sum_{j\neq i}
+    \exch^{(c)}_{ij}W^{(c)}_j .
+\end{equation}
+Each coordinate update is an exact maximizer in its own coordinate, and the
+block objective is strictly concave in each block of variables given the
+others, so the coordinate ascent converges to the unique block optimum.
+
+\paragraph{Tied equilibria with per-class rescaling.} Combining the two ---
+per-class $\sigma_c$ with frozen $\exch^{(c)}$ shape, and a block-shared
+$\tilde\eqm^{(\beta)}$ --- gives, by the argument of
+Proposition~\ref{prop:lambda}, the block multiplier
+$\mult^{(\beta)} = \tilde V^{(\beta)}_\bullet$ and the coupled system
+\begin{equation}
+\label{eq:tpr}
+\sigma_c \;=\; \frac{U^{(c)}_\bullet}
+   {\mathbf{r}^{(c)\top}\tilde\eqm^{(\beta)}},
+\qquad
+\tilde\eqm^{(\beta)}_i \;=\; \frac{\tilde V'^{(\beta)}_i}
+   {\tilde V^{(\beta)}_\bullet
+    + \sum_{c\in\mathcal{B}_\beta}\sigma_c r^{(c)}_i},
+\end{equation}
+in $|\mathcal{B}_\beta| + A$ unknowns per block, solved either by
+coordinate ascent (each update being the exact closed-form maximizer in its
+own coordinate, with a final renormalization guard) or by eliminating
+$\sigma_c$ and running a damped Newton iteration on the $A-1$ free
+components of $\tilde\eqm^{(\beta)}$. Blocks decouple, by the same
+decomposition \eqref{eq:mix-loglik} that lets components decouple.
+
+\subsection{Coupled rate parameters: GY94}
+\label{sec:gy94}
+
+When two parameters \emph{multiply each other}, Lemma~\ref{lem:pooling} no
+longer applies, because neither can be held fixed while the other is
+maximized without changing the other's opportunity. The Goldman--Yang codon
+model \cite{GoldmanYang1994} is the standard example. Its state space is
+the $61$ sense codons, and
+\begin{equation}
+\label{eq:gy94-Q}
+\exch_{ij} \;=\;
+\begin{cases}
+0 & \text{$i,j$ differ at more than one position,}\\
+1 & \text{synonymous transversion,}\\
+\kappa_s & \text{synonymous transition,}\\
+\omega & \text{nonsynonymous transversion,}\\
+\omega\kappa_s & \text{nonsynonymous transition,}
+\end{cases}
+\qquad \revsub_{ij} = \exch_{ij}\eqm_j .
+\end{equation}
+Partition the counts and opportunities into the four classes
+(synonymous/nonsynonymous) $\times$ (transition/transversion), writing
+$U_{S,s}, U_{S,v}, U_{N,s}, U_{N,v}$ and
+$N_{S,s}, N_{S,v}, N_{N,s}, N_{N,v}$, defined as in
+\eqref{eq:UsUv}--\eqref{eq:NsNv} but summed over single-nucleotide codon
+pairs in each class. At fixed $\eqm$,
+\begin{equation}
+\label{eq:gy94-ll}
+\ell_2(\omega,\kappa_s) \;=\;
+  U_{S,v}\log 1 + U_{S,s}\log\kappa_s + U_{N,v}\log\omega
+  + U_{N,s}\log(\omega\kappa_s)
+  - N_{S,v} - \kappa_sN_{S,s} - \omega N_{N,v} - \omega\kappa_sN_{N,s},
+\end{equation}
+whose stationarity conditions are coupled:
+\begin{equation}
+\label{eq:gy94-foc}
+\frac{U_{S,s}+U_{N,s}}{\kappa_s} = N_{S,s} + \omega N_{N,s},
+\qquad
+\frac{U_{N,v}+U_{N,s}}{\omega} = N_{N,v} + \kappa_s N_{N,s}.
+\end{equation}
+Neither is a one-line ratio. But the system is small enough to solve
+exactly: eliminating $\omega = (U_{N,v}+U_{N,s})/(N_{N,v}+\kappa_sN_{N,s})$
+from the first condition and clearing denominators gives a quadratic,
+\begin{equation}
+\label{eq:gy94-quad}
+N_{S,s}N_{N,s}\,\kappa_s^2
+ + \bigl(N_{S,s}N_{N,v} + (U_{N,v}-U_{S,s})N_{N,s}\bigr)\,\kappa_s
+ - (U_{S,s}+U_{N,s})N_{N,v} \;=\; 0 ,
+\end{equation}
+after which
+\begin{equation}
+\label{eq:gy94-omega}
+\hat\omega \;=\; \frac{U_{N,v}+U_{N,s}}{N_{N,v}+\hat\kappa_sN_{N,s}}.
+\end{equation}
+
+\begin{interp}[The positive root is unique]
+\label{int:gy94-root}
+[M] says to take ``the positive root'' of \eqref{eq:gy94-quad} without
+noting that there is exactly one. There is: the leading coefficient
+$N_{S,s}N_{N,s}$ is positive and the constant term
+$-(U_{S,s}+U_{N,s})N_{N,v}$ is negative, so their product is negative, so
+the two real roots straddle zero and precisely one is positive. (This also
+confirms the sign convention in \eqref{eq:gy94-quad}: a quadratic whose
+constant term had the other sign would admit either two positive roots or
+none.) Verified numerically against a two-dimensional grid search on
+\eqref{eq:gy94-ll}, which agrees with
+\eqref{eq:gy94-quad}--\eqref{eq:gy94-omega} to eight digits.
+\end{interp}
+
+The codon equilibrium is estimated as in Section~\ref{sec:pi-block}; [M]
+uses $\hat\eqm_j \propto V'_j$, with the caveat of
+Corollary~\ref{cor:naive}. The $61 \times 61$ eigendecomposition has no
+closed form in general, but costs only $O(61^3) \approx 2\times10^5$ flops
+and is needed once per M-step; under the F3x4 restriction
+$\eqm_{abc} = \eqm^{(1)}_a\eqm^{(2)}_b\eqm^{(3)}_c$ the symmetrized matrix
+is a sum of Kronecker products and the eigendecomposition reduces to three
+$4\times4$ problems.
+
+\subsection{Branch lengths}
+\label{sec:branch-lengths}
+
+Branch lengths require the node-state augmentation of
+Definition~\ref{def:nodes}, for the reason given in
+Section~\ref{sec:complete-data}: under the trajectory augmentation
+$\evoltime_e$ is determined by the complete data and cannot be maximized
+over.
+
+\begin{proposition}[Branch-length M-step]
+\label{prop:branch}
+Under the node-state augmentation, with $N^{e}_{ij}$ the posterior
+expected count of branch $e$ having parent state $i$ and child state $j$
+(summed over sites),
+\begin{equation}
+\label{eq:branch-ell2}
+\ell_2\bigl(\{\evoltime_e\}\bigr)
+ \;=\; \sum_i V_i\log\eqm_i
+   \;+\; \sum_{e}\sum_{i,j} N^{e}_{ij}\,
+      \log M_{ij}\bigl(\evoltime_e\bigr),
+\end{equation}
+which separates over branches. Hence every branch may be updated
+independently from one set of counts, and doing so is the \emph{joint}
+M-step, not a coordinate step:
+\begin{equation}
+\label{eq:branch-update}
+\hat\evoltime_e \;=\; \argmax_{\evoltime > 0}
+  \sum_{i,j} N^{e}_{ij}\,\log M_{ij}(\evoltime).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The complete-data likelihood of one site is
+$\eqm_{x_{\mathrm{root}}}\prod_e M_{x_{\mathrm{pa}(e)}x_{\mathrm{ch}(e)}}
+(\evoltime_e)$ by \eqref{eq:obslik}; taking logarithms, the product becomes
+a sum in which $\evoltime_e$ appears only in the term for branch $e$, and
+taking the posterior expectation replaces the indicator of each $(i,j)$
+pair by $N^e_{ij}$. Because the summands involve disjoint sets of
+parameters, maximizing the sum is maximizing each summand, and the joint
+maximizer is the vector of per-branch maximizers.
+\end{proof}
+
+There is no closed form for \eqref{eq:branch-update} --- $\evoltime$
+appears inside a matrix exponential --- so it is done numerically. The
+derivative is available analytically, which makes a Newton or
+function-plus-derivative search cheap:
+\begin{equation}
+\label{eq:branch-deriv}
+\frac{\partial}{\partial\evoltime}
+  \sum_{i,j}N_{ij}\log M_{ij}(\evoltime)
+ \;=\; \sum_{i,j} N_{ij}\,
+   \frac{\bigl(\revsub M(\evoltime)\bigr)_{ij}}{M_{ij}(\evoltime)},
+\end{equation}
+since $\tfrac{d}{d\evoltime}e^{\revsub\evoltime} = \revsub
+e^{\revsub\evoltime}$; spectrally,
+$\bigl(\revsub M(\evoltime)\bigr)_{ij} = \sqrt{\eqm_j/\eqm_i}
+ \sum_k \xi^{(k)}e^{\xi^{(k)}\evoltime}v^{(k)}_iv^{(k)}_j$, so one
+eigendecomposition serves all branches.
+
+\begin{remark}[Confounding]
+\label{rem:confounding}
+Only the products $\revsub\evoltime_e$ are identifiable, so $\revsub$ and
+the branch lengths are confounded up to one global scale. The usual gauge
+fixing is to normalize the expected number of substitutions per unit time
+to one, $\sum_i\eqm_i\bigl(-\revsub_{ii}\bigr) = 1$, which makes branch
+lengths expected substitutions per site. If both $\revsub$ and
+$\{\evoltime_e\}$ are trained in the same M-step, the gauge must be fixed
+explicitly or the two will drift against each other along the flat
+direction while $\ell_2$ stays constant.
+\end{remark}
+
+\begin{remark}[Grammar parses]
+\label{rem:parses}
+In a phylo-grammar the counts $N^e_{ij}$ should be summed over parses as
+well as over sites. If instead they are collected along a single
+maximum-probability (CYK) parse, the result is EM over node states
+\emph{conditioned on that parse} --- a legitimate algorithm, but one that
+maximizes a different objective from the full observed-data likelihood.
+This is an approximation worth declaring rather than hiding; the audit
+records that \texttt{xrate} makes it.
+\end{remark}
+
+\subsection{Rule probabilities}
+\label{sec:rules}
+
+For completeness, the other half of a phylo-grammar's M-step. If the
+complete data include the parse, the grammar contributes
+$\sum_{s,d} n_{sd}\log p_{sd}$ with $\sum_d p_{sd} = 1$ for each source
+nonterminal $s$, where $n_{sd}$ is the expected use of the transition
+$s \to d$. This is a collection of independent multinomial problems, one
+per source, and maximizing on each simplex gives
+\begin{equation}
+\label{eq:rules}
+\hat p_{sd} \;=\; \frac{n_{sd}}{\sum_{d'}n_{sd'}}
+\end{equation}
+by the argument in the proof of Proposition~\ref{prop:irrev}: normalize the
+counts out of each source, the count of terminating there included. This is
+standard inside--outside, and is additive with the substitution terms, so
+the two M-steps do not interact.
+
+\subsection{Parametric rate matrices}
+\label{sec:parametric}
+
+The most general case a program must handle is a rate matrix whose entries
+are arbitrary positive functions of named parameters,
+\begin{equation}
+\label{eq:parametric}
+\revsub_{ij} \;=\; f_{ij}(\theta),
+\qquad \theta = (\theta_1,\dots,\theta_P).
+\end{equation}
+
+\begin{proposition}[Parametric stationarity condition]
+\label{prop:parametric}
+With $\revsub$ as in \eqref{eq:parametric}, for each $p$,
+\begin{equation}
+\label{eq:param-foc}
+\frac{\partial\ell_2}{\partial\theta_p}
+ \;=\; \sum_{i \neq j}\frac{U_{ij}}{f_{ij}}
+     \frac{\partial f_{ij}}{\partial\theta_p}
+   \;-\; \sum_i W_i \sum_{j \neq i}
+     \frac{\partial f_{ij}}{\partial\theta_p}
+\qquad(+\;\text{a root term if } \eqm \text{ depends on } \theta_p).
+\end{equation}
+If $\theta_p$ is a free positive parameter entering each rate it appears in
+\emph{to the first power}, i.e.\ $f_{ij} = \theta_p\,g_{ij}$ with
+$g_{ij}$ free of $\theta_p$ for every $(i,j)$ in which $\theta_p$ appears,
+then \eqref{eq:param-foc} has the closed-form solution
+\begin{equation}
+\label{eq:param-ratio}
+\hat\theta_p
+ \;=\; \frac{\displaystyle\sum_{i\neq j}
+        \frac{\partial\log f_{ij}}{\partial\log\theta_p}\,U_{ij}}
+       {\displaystyle\sum_i W_i\sum_{j\neq i}
+        \frac{\partial f_{ij}}{\partial\theta_p}}
+ \;=\; \frac{\text{\emph{count}}}{\text{\emph{waiting time}}},
+\end{equation}
+which is the exact maximizer of $\ell_2$ over $\theta_p$ with all other
+parameters held fixed.
+\end{proposition}
+
+\begin{proof}
+Equation \eqref{eq:param-foc} is the chain rule applied to
+\eqref{eq:ell2-irrev}. For the closed form, note that
+$\partial\log f_{ij}/\partial\log\theta_p = 1$ and
+$\partial f_{ij}/\partial\theta_p = f_{ij}/\theta_p$ exactly when
+$\theta_p$ enters $f_{ij}$ to the first power, so \eqref{eq:param-foc}
+becomes $\mathcal{U}_p/\theta_p - \mathcal{W}_p = 0$ with
+$\mathcal{U}_p = \sum U_{ij}$ over the rates containing $\theta_p$ and
+$\mathcal{W}_p = \sum_i W_i\sum_j \partial f_{ij}/\partial\theta_p$ free of
+$\theta_p$. This is Lemma~\ref{lem:pooling} with
+$k_{ij} = g_{ij}$, so the solution is the unique global maximum in that
+coordinate.
+\end{proof}
+
+Proposition~\ref{prop:parametric} is the general form of which
+\eqref{eq:jc69}, \eqref{eq:f81-rho}, \eqref{eq:sigma} and
+\eqref{eq:orbit} are instances. Two qualifications bound its reach.
+
+\begin{proposition}[Exponents]
+\label{prop:power}
+Suppose $\theta_p$ enters every rate it appears in with exponent $a$:
+$f_{ij} = \theta_p^{\,a}g_{ij}$. The exact conditional maximizer is
+\begin{equation}
+\label{eq:power-exact}
+\hat\theta_p \;=\; \bigl(\mathcal{U}_p/\mathcal{D}_p\bigr)^{1/a},
+\qquad
+\mathcal{U}_p = \!\!\sum_{(i,j)\ni\theta_p}\!\! U_{ij},
+\qquad
+\mathcal{D}_p = \sum_i W_i\!\!\sum_{j\neq i}\!\! g_{ij},
+\end{equation}
+whereas the ratio \eqref{eq:param-ratio}, applied unchanged, is the
+fixed-point iteration
+$\theta_p \mapsto \mathcal{U}_p/(\theta_p^{\,a-1}\mathcal{D}_p)$, whose
+fixed point is \eqref{eq:power-exact} but whose log-error obeys
+\begin{equation}
+\label{eq:power-law}
+\log\bigl(\theta_p^{\mathrm{new}}/\hat\theta_p\bigr)
+ \;=\; (1-a)\,\log\bigl(\theta_p^{\mathrm{old}}/\hat\theta_p\bigr).
+\end{equation}
+So it converges in one step for $a = 1$, oscillates with period two for
+$a = 2$, and diverges for $a \ge 3$.
+\end{proposition}
+
+\begin{proof}
+With $f_{ij} = \theta_p^a g_{ij}$, \eqref{eq:param-foc} reads
+$a\mathcal{U}_p/\theta_p - a\theta_p^{a-1}\mathcal{D}_p = 0$, giving
+\eqref{eq:power-exact}. The ratio \eqref{eq:param-ratio} evaluates
+numerator $a\mathcal{U}_p$ and denominator
+$a\theta_p^{a-1}\mathcal{D}_p$, so
+$\theta_p^{\mathrm{new}} = \mathcal{U}_p/(\theta_p^{a-1}\mathcal{D}_p)$.
+Dividing by $\hat\theta_p = (\mathcal{U}_p/\mathcal{D}_p)^{1/a}$,
+\[
+\frac{\theta_p^{\mathrm{new}}}{\hat\theta_p}
+ = \frac{(\mathcal{U}_p/\mathcal{D}_p)^{1 - 1/a}}{\theta_p^{a-1}}
+ = \left(\frac{\hat\theta_p}{\theta_p}\right)^{a-1},
+\]
+and taking logarithms gives \eqref{eq:power-law}.
+\end{proof}
+
+\begin{interp}
+\label{int:power}
+Proposition~\ref{prop:power} is not in the sources; it is the
+generalization of [M]'s observation that coupled rates need a joint solve,
+written in the form that makes the failure mode quantitative. The
+measurement that the multiplier is exactly $1-a$ is the audit's; the
+derivation above is this document's contribution, and
+Proposition~\ref{prop:jacobi} shows it is the same law that governs
+simultaneous group updates.
+\end{interp}
+
+\paragraph{Probability groups.} A set of parameters constrained to sum to
+one --- most importantly $\eqm$ itself, when a grammar exposes it as a
+named group --- is not covered by Proposition~\ref{prop:parametric},
+because the simplex constraint introduces the multiplier of
+Proposition~\ref{prop:pi}. The counts $\mathcal{U}_p$ alone give
+$\hat\eqm \propto V'$, which by Corollary~\ref{cor:naive} is exact only
+when $c_i$ is constant. Getting the exposure term back requires either the
+bisection of Proposition~\ref{prop:pi} or the secret-destination
+augmentation of Proposition~\ref{prop:secret}; a parametric framework can
+accommodate the latter by letting the model declare \emph{self}-rates
+$f_{ii}$, which change no likelihood (the diagonal is fixed by
+\eqref{eq:generator}) but whose derivatives contribute exactly the
+$-\eqm_a\sum_iW_i(h_i - \exch_{ia})$ term of \eqref{eq:secret-mstep}. The
+condition on the self-rates is
+\begin{equation}
+\label{eq:self-rate-condition}
+\frac{\partial f_{ii}}{\partial \eqm_a} \;=\; h_i - \exch_{ia},
+\qquad \exch_{ii} := 0,
+\end{equation}
+for some $\eqm$-free $h_i$, which by Interpolation~\ref{int:h} may be any
+$h_i \ge \max_a\exch_{ia}$.
+
+\subsection{Priors and MAP estimation}
+\label{sec:map}
+
+To maximize a posterior rather than a likelihood, augment the statistics
+before applying the formulas above: a Gamma$(\alpha_\exch,\beta_\exch)$
+prior on each $\exch_{ij}$ and a Dirichlet$(\alpha_\eqm)$ prior on $\eqm$
+turn \eqref{eq:gtr-S} into
+\begin{equation}
+\label{eq:map-S}
+\hat{\exch}_{ij} \;=\;
+  \frac{U_{ij}+U_{ji}+\alpha_\exch - 1}
+       {W_i\eqm_j + W_j\eqm_i + \beta_\exch},
+\end{equation}
+and add $\alpha_\eqm - 1$ to each $V_i$. The $-1$ matters: the mode of a
+Gamma$(\alpha,\beta)$ density is $(\alpha-1)/\beta$, not $\alpha/\beta$, so
+a framework whose ``pseudocount'' is added directly to the numerator of
+\eqref{eq:map-S} is using $\alpha - 1$, not $\alpha$. For the global rate
+multiplier the Gamma prior is genuinely conjugate (the model is linear in
+$\sigma$) and
+Proposition~\ref{prop:sigma} becomes
+$\hat\sigma = (U_\bullet + a_\sigma - 1)/(D + b_\sigma)$.
+
+\begin{remark}[Gamma $\times$ Dirichlet is not conjugate for GTR]
+\label{rem:conjugacy}
+[M] is careful about this. Independent Gamma priors on the $\exch_{ij}$
+together with a Dirichlet on $\eqm$ \emph{are} conjugate to the
+irreversible complete-data likelihood, where the $\revsub_{ij}$ are
+independent. They are \emph{not} conjugate to the reversible
+parameterization: the symmetric coupling $\exch_{ij} = \exch_{ji}$ together
+with the requirement that the complete-data likelihood include the
+stationary draw $X(0)\sim\eqm$ means the proper conjugate prior is the
+cycle-corrected edge-flow density of Diaconis and Rolles
+\cite{DiaconisRolles2006}, with a Kirchhoff matrix-tree determinant
+accounting for the cycle structure of the state graph. The simpler
+Gamma $\times$ Dirichlet pseudocounts are non-conjugate regularizers, and
+remain perfectly valid for MAP with the closed-form augmented M-step above;
+[M] adopts them throughout for simplicity, and so does this document.
+\end{remark}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{When there is no closed form}
+\label{sec:noclosed}
+
+Section~\ref{sec:mstep} produced a closed-form global maximizer in some
+cases and not in others. It is worth tabulating which is which, and then
+saying precisely what to do in the second column.
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\hline
+Parameterization & Maximizer & Where \\
+\hline
+Irreversible $\revsub$, free root $\eqm$
+  & closed form, global & Prop.~\ref{prop:irrev} \\
+GTR $\exch$ at fixed $\eqm$
+  & closed form, global & Prop.~\ref{prop:S} \\
+GTR $\eqm$ at fixed $\exch$
+  & 1-D monotone solve, global & Prop.~\ref{prop:pi} \\
+GTR $(\exch,\eqm)$ jointly
+  & \emph{none}; fixed point characterized & Prop.~\ref{prop:lambda} \\
+Pooled / shared rate groups at fixed $\eqm$
+  & closed form, global & Lem.~\ref{lem:pooling} \\
+Global rate multiplier $\sigma$
+  & closed form, global & Prop.~\ref{prop:sigma} \\
+Joint $(\sigma,\eqm)$, frozen shape
+  & 1-D monotone solve, global & Prop.~\ref{prop:sigma-unique} \\
+Lumpability-constrained flux
+  & constrained solve with multipliers & \eqref{eq:sinkhorn} \\
+GY94 $(\omega,\kappa_s)$ at fixed $\eqm$
+  & closed form (quadratic), global & \eqref{eq:gy94-quad} \\
+Branch lengths
+  & numerical per branch; separable, so joint
+  & Prop.~\ref{prop:branch} \\
+Rule probabilities
+  & closed form, global & \eqref{eq:rules} \\
+Parametric $\theta_p$, first power, fixed others
+  & closed form, conditional & Prop.~\ref{prop:parametric} \\
+Parametric $\theta_p$, exponent $a \neq 1$
+  & closed form, conditional & Prop.~\ref{prop:power} \\
+Several parameter groups jointly
+  & \emph{none} in general & \S\ref{sec:ecm} \\
+\hline
+\end{tabular}
+\end{center}
+
+Where the maximizer is only \emph{conditional}, the M-step is not a
+maximization of $\ell_2$ over all the parameters at once, and the question
+is what to do about that. The answer --- ECM --- is standard, but the
+reason it works is exactly the reason the obvious alternative does not, so
+it is worth deriving both.
+
+\subsection{ECM: conditional maximization ascends}
+\label{sec:ecm}
+
+\begin{definition}[ECM]
+\label{def:ecm}
+Partition the parameters into groups $\theta = (\theta_1,\dots,\theta_G)$.
+An \emph{expectation-conditional-maximization} \cite{MengRubin1993} step
+replaces the single M-step by $G$ conditional maximizations (CM-steps)
+performed \emph{in sequence}: for $g = 1,\dots,G$,
+\begin{equation}
+\label{eq:cm-step}
+\theta_g^{\mathrm{new}} \;\leftarrow\;
+ \argmax_{\theta_g}\;
+  \ell_2\bigl(\theta_1^{\mathrm{new}},\dots,\theta_{g-1}^{\mathrm{new}},
+   \theta_g,\,\theta_{g+1}^{\mathrm{old}},\dots,
+   \theta_G^{\mathrm{old}}\bigr),
+\end{equation}
+each using the \emph{current} values of the other groups --- that is, the
+new values of the groups already updated in this sweep.
+\end{definition}
+
+\begin{proposition}[ECM is a GEM algorithm]
+\label{prop:ecm}
+A sweep of \eqref{eq:cm-step} satisfies
+$\ell_2(\theta^{\mathrm{new}}) \ge \ell_2(\theta^{\mathrm{old}})$, and
+hence, by Proposition~\ref{prop:em},
+$\ell(\theta^{\mathrm{new}}) \ge \ell(\theta^{\mathrm{old}})$.
+\end{proposition}
+
+\begin{proof}
+Write $\theta^{[g]}$ for the parameter vector after the $g$-th CM-step, so
+$\theta^{[0]} = \theta^{\mathrm{old}}$ and
+$\theta^{[G]} = \theta^{\mathrm{new}}$. The $g$-th step maximizes
+$\ell_2$ over a set containing $\theta^{[g-1]}$ --- namely the line (or
+subspace) on which all coordinates but $\theta_g$ equal their values in
+$\theta^{[g-1]}$ --- so by definition of a maximizer
+$\ell_2(\theta^{[g]}) \ge \ell_2(\theta^{[g-1]})$. Chaining the $G$
+inequalities telescopes to
+$\ell_2(\theta^{[G]}) \ge \ell_2(\theta^{[0]})$.
+\end{proof}
+
+The proof is three lines, and the hypothesis it uses is precisely the one
+that distinguishes \eqref{eq:cm-step} from the alternative: every
+intermediate point $\theta^{[g]}$ is \emph{the argmax of $\ell_2$ over a
+set containing the previous point}. That is also all it uses: the
+individual CM-steps need not have closed forms, and a GEM step that merely
+\emph{increases} $\ell_2$ in each group would do just as well.
+
+\begin{remark}[Fixed points]
+\label{rem:ecm-fixed}
+Monotonicity is not by itself enough to know that the limit is a stationary
+point of $\ell_2$; in general ECM needs Meng and Rubin's space-filling
+condition on the CM constraint spaces \cite{MengRubin1993}. For the
+partitions used here it is satisfied trivially: the groups partition the
+coordinates of a product domain, so a point at which every CM-step is a
+fixed point has zero partial gradient in each group and therefore zero
+gradient --- it is a stationary point of $\ell_2$. (On the simplex, read
+``gradient'' as the gradient of the Lagrangian, which is
+\eqref{eq:pi-foc}.) Combined with Proposition~\ref{prop:em}, EM then
+converges to a stationary point of the observed-data likelihood under the
+usual regularity conditions.
+\end{remark}
+
+\subsection{Why all-at-once need not ascend}
+\label{sec:jacobi}
+
+The tempting alternative, when a program has $G$ groups and one array of
+counts, is to compute every group's conditional maximizer from the
+\emph{old} values of the others and apply them all at once:
+\begin{equation}
+\label{eq:jacobi-step}
+\theta_g^{\mathrm{new}} \;\leftarrow\;
+ \argmax_{\theta_g} \ell_2\bigl(\theta_g,\,
+  \theta_{-g}^{\mathrm{old}}\bigr)
+ \qquad\text{for every } g \text{ simultaneously.}
+\end{equation}
+This is a Jacobi iteration where \eqref{eq:cm-step} is Gauss--Seidel. The
+distinction is not pedantry. \eqref{eq:jacobi-step} has the same fixed
+points as \eqref{eq:cm-step} --- a point is fixed by either exactly when
+every group is conditionally optimal --- but it is \emph{not a maximization
+of $\ell_2$ over anything}: the point
+$(\theta_1^{\mathrm{new}},\dots,\theta_G^{\mathrm{new}})$ need not lie in
+any set over which $\ell_2$ was maximized, so the argument of
+Proposition~\ref{prop:ecm} does not apply, and $\ell_2$ can go down.
+
+It is not merely that the guarantee is lost; the overshoot is exactly
+computable in the case that matters most.
+
+\begin{proposition}[Jacobi overshoot for multiplicative groups]
+\label{prop:jacobi}
+Suppose $k$ one-member rate groups $r_1,\dots,r_k$ all multiply the same
+set of rates, $\revsub = r_1r_2\cdots r_k\,A$ for a fixed matrix $A$, and
+let
+\[
+\mathcal{D} \;=\; \sum_i W_i\sum_{j\neq i}\revsub_{ij}
+\]
+be the current exposure. Then each group's conditional maximizer multiplies
+its own $r_g$ by the same factor $U_\bullet/\mathcal{D}$. The exact
+conditional (or joint) maximizer multiplies the \emph{product}
+$P = \prod_g r_g$ by $U_\bullet/\mathcal{D}$ once; the Jacobi step
+\eqref{eq:jacobi-step} multiplies it $k$ times. Writing
+$\mathcal{D}_A = \sum_iW_i\sum_{j\neq i}A_{ij}$ and
+$\varrho = \log\bigl(P\,\mathcal{D}_A/U_\bullet\bigr)$ for the log-error of
+the product, the Jacobi iteration obeys
+\begin{equation}
+\label{eq:jacobi-law}
+\varrho^{\mathrm{new}} \;=\; (1-k)\,\varrho^{\mathrm{old}} ,
+\end{equation}
+the same law as \eqref{eq:power-law} with $a = k$: convergent for $k=1$,
+period-two oscillation for $k=2$, divergent for $k \ge 3$.
+\end{proposition}
+
+\begin{proof}
+Substituting $\revsub = P A$ into \eqref{eq:ell2-irrev},
+\[
+\ell_2 \;=\; U_\bullet \sum_{g}\log r_g
+  \;+\; \mathrm{const} \;-\; P\,\mathcal{D}_A ,
+\]
+since $\log\revsub_{ij} = \sum_g\log r_g + \log A_{ij}$. The stationarity
+condition in $r_g$ is $U_\bullet/r_g = P\mathcal{D}_A/r_g$, i.e.\
+$P = U_\bullet/\mathcal{D}_A$: every group's condition constrains only the
+\emph{product}, and is satisfied by scaling $r_g$ by
+$U_\bullet/(P\mathcal{D}_A) = U_\bullet/\mathcal{D}$. Applying that factor
+to all $k$ groups at once multiplies $P$ by
+$(U_\bullet/\mathcal{D})^k$, so
+\[
+P^{\mathrm{new}}
+ = P\left(\frac{U_\bullet}{P\,\mathcal{D}_A}\right)^{\!k},
+\qquad
+\frac{P^{\mathrm{new}}\mathcal{D}_A}{U_\bullet}
+ = \left(\frac{P\,\mathcal{D}_A}{U_\bullet}\right)^{1-k},
+\]
+and taking logarithms gives \eqref{eq:jacobi-law}. The exact answer is
+$P^{\mathrm{new}} = U_\bullet/\mathcal{D}_A$, i.e.\
+$\varrho^{\mathrm{new}} = 0$, which \eqref{eq:jacobi-law} reproduces only
+for $k = 1$.
+\end{proof}
+
+Note what Proposition~\ref{prop:jacobi} says about the flat direction: when
+$k$ parameters multiply each other, $\ell_2$ constrains only their product,
+so the parameterization is unidentifiable and the \emph{conditional}
+maximizer of any one of them is perfectly well defined while the joint
+maximizer is a $(k-1)$-dimensional set. Sequential conditional maximization
+walks onto that set and stops. Simultaneous maximization overshoots it by a
+factor that grows geometrically. Both facts follow from the same
+computation; only the order of the updates differs.
+
+\begin{interp}
+\label{int:jacobi}
+Proposition~\ref{prop:jacobi} and its identification with
+Proposition~\ref{prop:power} are not in the sources, which state the
+qualitative fact ([M], on GY94: coordinate ascent ``is monotone; updating
+both from the old values is not''). The quantitative law and the unifying
+observation that the multiplier is $1-a$ for a total exponent $a$,
+whether that exponent arises from one parameter raised to a power or from
+$k$ parameters updated in parallel, are this document's; the audit measures
+the $k = 1,\dots,4$ cases and they agree with
+\eqref{eq:jacobi-law} to every digit reported.
+\end{interp}
+
+\subsection{Practical scheme}
+\label{sec:practical}
+
+Putting the pieces together, the recommended M-step for a reversible model
+with named parameters is:
+
+\begin{enumerate}
+\item Partition the parameters into groups that are \emph{coupled within}
+  and \emph{separable between}: the exchangeabilities of one chain, the
+  equilibrium of one chain, the branch lengths, the rule probabilities.
+  Separable groups may be updated simultaneously --- that is not a Jacobi
+  iteration but the joint M-step, as for branch lengths
+  (Proposition~\ref{prop:branch}) and mixture components
+  (\eqref{eq:mix-loglik}).
+\item Within each coupled set, run CM-steps in sequence
+  (Definition~\ref{def:ecm}), each the exact conditional maximizer where
+  one is available, otherwise a step that increases $\ell_2$.
+\item Where a parameter enters with exponent $a \neq 1$, use
+  \eqref{eq:power-exact} rather than the ratio \eqref{eq:param-ratio}.
+\item Where two parameters multiply each other, either solve them jointly
+  (as GY94's quadratic does) or update them in sequence, never in parallel.
+\item Never update several coupled groups in parallel
+  (Section~\ref{sec:jacobi}).
+\item Compute $\ell_2$ before and after, and assert that it did not
+  decrease. This is the one check that catches every failure above, and it
+  costs $O(A^2)$ per M-step. Note that \eqref{eq:ell2-irrev} is
+  $\sum_iV_i\log\eqm_i + \sum_{i\neq j}U_{ij}\log\revsub_{ij} + \sum_i
+  W_i\revsub_{ii}$ --- the last term uses $\revsub_{ii}$, which is
+  negative, \emph{linearly}, and is not a logarithm. A diagnostic that
+  takes $\log\revsub_{ii}$ is computing something else.
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{What a program must compute}
+\label{sec:program}
+
+This section is the bridge to \texttt{doc/EM-audit.md}, which checks
+\texttt{xrate} against the results above. It lists what the theory requires
+of an implementation, in the order an implementation would do it.
+
+\paragraph{Per M-step, once.} An eigendecomposition. For a reversible
+chain, build $\symsub$ from \eqref{eq:symsub} and diagonalize it with a
+symmetric eigensolver, obtaining real $\xi^{(k)}$ and an orthonormal
+$\eigmat$; for an irreversible chain, diagonalize $\revsub$ itself and
+carry complex eigenvalues and a separately computed $\eigmat^{-1}$
+(Section~\ref{sec:irrev-estep}). $O(A^3)$.
+
+\paragraph{Per distinct branch length.} The matrix exponential
+$M(\evoltime)$ from \eqref{eq:matexp-spectral}, and the kernel
+$J(\evoltime)$ from \eqref{eq:em-Jkl-def}, taking the confluent branch on
+the diagonal and wherever the eigenvalues are degenerate or nearly so
+(Interpolation~\ref{int:kernel}). Both are $O(A^2)$ to $O(A^3)$ and should
+be cached: a tree with many equal branch lengths, or a run over many
+alignments, reuses them.
+
+\paragraph{Per branch.} The posterior over endpoint pairs, $N^e_{ab}$ of
+\eqref{eq:Nab}, from the two-pass pruning recursion; then the contraction
+of Interpolation~\ref{int:contraction}, giving that branch's contribution
+to $W$ and $U$. $O(A^3)$ per branch, \emph{not} per site --- the sites are
+summed into $N^e$ first. An implementation that recomputes bridge
+expectations per site is doing avoidable work; one whose cost per branch
+exceeds $O(A^3)$ after the posteriors are formed has not exploited the
+factorization.
+
+\paragraph{Accumulated.} Three arrays, and all three are needed
+(Remark~\ref{rem:three}): $V_i$ (root-state counts, length $A$), $W_i$
+(dwell times, length $A$), $U_{ij}$ (transition counts, $A\times A$). A
+program that exposes these --- as expected counts in its output --- makes
+every claim in this document checkable from outside, which is how the audit
+checks them.
+
+\paragraph{M-step.} Dispatch on the parameterization, per
+Section~\ref{sec:mstep}. The points at which an implementation most easily
+goes wrong, each of which the audit tests:
+\begin{itemize}
+\item using the total dwell time $W_\bullet$ where the \emph{opportunity}
+  is wanted --- $\sum_iW_i(1-\eqm_i)$ in \eqref{eq:f81-rho},
+  $W_i\eqm_j + W_j\eqm_i$ in \eqref{eq:gtr-S}, $D$ in \eqref{eq:sigma},
+  $H_g$ in general (Lemma~\ref{lem:pooling});
+\item putting root draws into the numerator of a \emph{rate} rather than of
+  $\eqm$ (they belong in $V$, hence in $V'$, hence in the equilibrium:
+  Section~\ref{sec:root-term});
+\item using $\eqm \propto V'$ unconditionally
+  (Corollary~\ref{cor:naive});
+\item dropping the root term from the reversible objective, so that what
+  is maximized is not $\ell_2$ (Section~\ref{sec:root-term}); the
+  projection \eqref{eq:projection} is one update of exactly that kind,
+  and Proposition~\ref{prop:projection} says which;
+\item updating several coupled groups from one set of counts
+  (Proposition~\ref{prop:jacobi});
+\item treating a pseudocount $\alpha$ as $\alpha$ rather than $\alpha - 1$
+  (Section~\ref{sec:map});
+\item computing the $\ell_2$ diagnostic with a logarithm of
+  $\revsub_{ii} < 0$ (last item of Section~\ref{sec:practical}).
+\end{itemize}
+
+\paragraph{Verification.} Two cheap invariants catch most errors in the
+E-step: the trace identity \eqref{eq:trace-check}, which must hold for
+every endpoint pair and every branch length, and
+$\sum_i W_i = \evoltime_e \times (\text{number of sites})$ per branch after
+accumulation. One invariant catches most errors in the M-step: $\ell_2$
+must not decrease. A stronger test, and the one the audit uses, is to
+simulate data from a known chain, run a single M-step from the generating
+parameters, and check both that $\ell_2$ rises and that the update agrees
+with the closed form derived here.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\appendix
+
+\section{Notation, and how the sources were reconciled}
+\label{app:notation}
+
+The four sources of Section~\ref{sec:sources} use overlapping but
+inconsistent notation. The table below lists every symbol used in this
+document together with the form it takes in each source; the ``clash'' rows
+at the end list the collisions that forced a choice.
+
+\begin{center}
+\small
+\begin{tabular}{llll}
+\hline
+Here & [P] & [M], [T] & Meaning \\
+\hline
+$\alphabet$, $A$ & $\mathcal{A}$, $A$ & $\alphabet$ & alphabet, and its size \\
+$i, j$ & $x, y$ & $i, j$ & states; source and destination \\
+$a, b$ & $a, b$ & $a, b$ & endpoint states of a branch \\
+$e$ & --- & --- & a branch (edge) of the tree \\
+$\evoltime$ & $t$ & $\evoltime$ & branch length \\
+$u$ & $u$ & $t$ & time within a branch \\
+$\revsub$ & $Q$ & $\revsub$ & generator \\
+$\eqm$ & $\pi$ & $\eqm$ & equilibrium / root distribution \\
+$\exch$ & $S$ & $\exch$ & GTR exchangeabilities \\
+$\symsub$ & $\widetilde{Q}$ & $\symsub$ & symmetrized generator \\
+$F_{ij}$ & $F_{xy}$ & --- & stationary flux $\eqm_i\revsub_{ij}$ \\
+$\phi_o$ & $\phi_o$ & --- & flux of Klein orbit $o$ \\
+$M(\evoltime)$ & $M(t)$ & $M(\evoltime)$ & matrix exponential $e^{\revsub\evoltime}$ \\
+$\xi^{(k)}$, $v^{(k)}$ & $\xi_k$, $v^{(k)}$ & $\xi^{(k)}$, $v^{(k)}$
+  & eigenvalues and eigenvectors of $\symsub$ \\
+$\eigmat$ & --- & $V$ (in [I]) & right-eigenvector matrix \\
+$d_k$ & --- & $d_k$ & eigenvalues of an irreversible $\revsub$ \\
+$J^{kl}(\evoltime)$ & $D_{kl}(t)$ & $J^{kl}(\evoltime)$
+  & exponential divided-difference kernel \\
+$I^{ab}_{ij}(\evoltime)$ & $I^{ab}_{xy}(t)$ & $I^{ab}_{ij}(\evoltime)$
+  & time convolution of $M$ \\
+$W_i$ & $T_x$ & $W_i$ & expected dwell time in state $i$ \\
+$U_{ij}$ & $U_{xy}$ & $U_{ij}$ & expected count of $i \to j$ \\
+$V_i$ & $V_x$ & $V_i$ & expected count of root state $i$ \\
+$V'_i$ & $V'_x$ & $V'_i$ & $V_i + \sum_{j\neq i}U_{ji}$ \\
+$\emcount^W, \emcount^U$ & $\bar T^{ab}_x, \bar U^{ab}_{xy}$
+  & $\emcount^W_i, \emcount^U_{ij}$ & bridge expectations \\
+$\ell_2$ & $\ell(S,\pi)$, $\ell(Q,\pi)$ & $\ell_2$
+  & expected complete-data log-likelihood \\
+$c_i$, $r_i$ & --- & $\tilde c_i$, $r_b$ & $\sum_{j\neq i}\exch_{ij}W_j$ \\
+$\mult$ & --- & $\eta$ (in [T]), $\mult$ (in [M])
+  & Lagrange multiplier for $\sum_i\eqm_i = 1$ \\
+$R_i$ & $\sigma_y$ & $R_i$ & total exchangeability out of $i$ \\
+$Z_a$ & $V''_x$ & $Z_a$ & latent rejected-attempt tokens \\
+$\sigma$ & --- & $\sigma$ & global rate multiplier \\
+$\kappa_s$ & --- & $\kappa_s$ & transition/transversion ratio \\
+$\zeta_c$ & --- & (its own macro) & mixture component prior $P(c \mid \text{site})$ \\
+$\beta$ & --- & $b$ & index of a block of tied components \\
+$i$, $j$ & $x$, $y$ & $i$, $j$; also $a$, $b$ in [M]'s
+   rescaling sections & state indices \\
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph{The clashes.} Six disagreements required a decision.
+
+\begin{enumerate}
+\item \textbf{Dwell time: $T_x$ versus $W_i$.} [P] writes $T_x$; [M], [T]
+  and \texttt{EM-audit.md} write $W_i$. Adopted: $W_i$, for consistency
+  with the audit and with the larger of the two \LaTeX{} sources.
+\item \textbf{Lagrange multiplier sign.} [T] writes the $\eqm$
+  stationarity condition as
+  $V'_i/\eqm_i - \sum_{j\neq i}\exch_{ij}W_j + \eta = 0$, so that
+  $\eqm_i = V'_i/(c_i - \eta)$; [M] writes
+  $\eqm_b = V'_b/(\mult + \sigma r_b)$. Hence $\eta = -\mult$. Adopted:
+  $\mult$, with the Lagrangian $\ell_2 - \mult(\sum_i\eqm_i - 1)$.
+\item \textbf{$\mathbf{V}$ as eigenvector matrix.} [I] writes the
+  irreversible eigendecomposition as
+  $\revsub = V\diag(d)V^{-1}$, colliding with the root count $V_i$ used
+  everywhere else. Adopted: $\eigmat$ for the eigenvector matrix
+  (Remark~\ref{rem:V-clash}).
+\item \textbf{$\lambda$ and $\mu$.} [T] uses $\lambda, \mu$ for the TKF91
+  insertion and deletion rates, and $\lambda$ also appears as a Lagrange
+  multiplier. Adopted: $\mult = \lambda$ for the multiplier;
+  $\insrate, \delrate$ for the indel rates
+  (Section~\ref{sec:scope}).
+\item \textbf{$\sigma$.} [P] writes $\sigma_y = \sum_{z\neq y}S_{yz}$ for
+  the total exchangeability out of a state; [M] writes $\sigma$ for the
+  global rate multiplier. Adopted: $\sigma$ for the multiplier (it is the
+  more-used of the two in these documents) and $R_i$, [M]'s own name, for
+  the total exchangeability.
+\item \textbf{$\kappa$.} [T] uses $\kappa = \insrate/\delrate$; [M] uses
+  $\kappa_s$ for the transition/transversion ratio, with the subscript
+  there precisely to disambiguate. Adopted: [M]'s $\kappa_s$ throughout;
+  the indel $\kappa$ does not appear.
+\item \textbf{$\ell$ versus $\ell_2$.} [T] writes
+  $\ell(\theta) = \ell_1 + \ell_2$ for the total \emph{expected
+  complete-data} log-likelihood. This document needs a symbol for the
+  \emph{observed}-data log-likelihood, which is what
+  Proposition~\ref{prop:em} is about, and uses $\ell$ for that; the
+  expected complete-data objective is $\ell_2$ throughout, keeping [T]'s
+  subscript, and the sum \eqref{eq:split} is left unnamed.
+\end{enumerate}
+
+\paragraph{One substantive inconsistency.} Beyond notation, [M] states the
+condition for $\eqm \propto V'$ to be exact in three mutually inconsistent
+ways, in its F81, mixture and GTR sections respectively.
+Interpolation~\ref{int:naive} sets them against each other and
+Corollary~\ref{cor:naive} gives the condition that is actually correct
+($c_i$ independent of $i$); [M]'s GTR section agrees with it, and the other
+two are too weak. A related remark in [M]'s F81 section, that ``the
+decoupling is exact after one iteration when $W_i \propto \eqm_i$'', does
+not follow from Corollary~\ref{cor:naive} either: under F81 with
+$W_i = W_\bullet\eqm_i$ one gets $c_i = \rho W_\bullet(1-\eqm_i)$, still
+varying with $i$. It is offered there as an approximation rather than a
+theorem and is recorded here only so that a reader comparing the two
+documents is not left wondering.
+
+\section{Interpolations: what in this document is not in the sources}
+\label{app:interp}
+
+The sources are the authority. Where a step was missing and has been filled
+in here, it is marked with an \emph{Interpolation} environment in the text;
+they are collected below for review. In each case the statement has been
+checked numerically.
+
+\begin{enumerate}
+\item \textbf{Interpolation~\ref{int:kernel}} (stable evaluation of
+  $J^{kl}$): the $\sinh(z)/z$ form and the $\varepsilon^{1/3}$ switching
+  threshold. The sources state only that the singularity is removable.
+\item \textbf{Interpolation~\ref{int:contraction}} (the $O(A^3)$
+  contraction): that the $\eqm$ prefactor of \eqref{eq:em-Jkl} factorizes
+  between the endpoint and the statistic index pairs, so the endpoint
+  posteriors can be pushed through the eigenbasis before the statistics are
+  formed. Verified against a direct $O(A^4)$ summation, and against
+  numerical quadrature of \eqref{eq:em-integral}.
+\item \textbf{Interpolation~\ref{int:lambda}} (scope of
+  $\mult = V_\bullet$): [M] derives it for a frozen exchangeability shape;
+  the proof of Proposition~\ref{prop:lambda} extends it to the
+  unconstrained GTR matrix. Verified to machine precision against an exact
+  bisection solve at convergence of the exact coordinate ascent.
+\item \textbf{The bracket \eqref{eq:lambda-bracket}} for the multiplier.
+  Elementary, and not in the sources; useful for initializing a bisection.
+\item \textbf{Interpolation~\ref{int:h}} (any $h_i \ge \max_a\exch_{ia}$
+  will do as the attempt rate): the latitude is the audit's observation;
+  the proof that it shifts $\mult$ but not the fixed point is given in
+  Proposition~\ref{prop:secret}. Verified by running
+  \eqref{eq:secret-mstep} to convergence and comparing with the exact
+  conditional maximizer.
+\item \textbf{Interpolation~\ref{int:naive}} (reconciling the three
+  statements of when $\eqm\propto V'$ is exact), and
+  Corollary~\ref{cor:naive} itself.
+\item \textbf{Interpolation~\ref{int:projection}} and
+  Proposition~\ref{prop:projection} (the flux-symmetrization projection,
+  the choice $p = W/W_\bullet$, and the preservation of the mean
+  substitution rate): [T] states alternative~4 in words only.
+\item \textbf{Lemma~\ref{lem:pooling}} (the pooling lemma): the sources
+  derive its instances --- JC69, K80, F81, HKY85, the orbit flux, the
+  Metropolis exchangeability, the global $\sigma$, the shared parameter ---
+  but do not state the general form. The statement, and the observation
+  that these are all one lemma, are this document's.
+\item \textbf{Interpolation~\ref{int:gy94-root}} (the positive root of the
+  GY94 quadratic is unique).
+\item \textbf{Interpolation~\ref{int:power}} and
+  Proposition~\ref{prop:power} (the $1-a$ log-error law for a parameter
+  entering with exponent $a$), and \textbf{Interpolation~\ref{int:jacobi}}
+  and Proposition~\ref{prop:jacobi} (the same law for $k$ groups updated in
+  parallel, and the identification of the two). The qualitative fact ---
+  coordinate ascent is monotone, parallel updating is not --- is [M]'s; the
+  law is not stated there. Both propositions were verified numerically, and
+  Proposition~\ref{prop:jacobi} reproduces the audit's measured
+  $k = 1,\dots,4$ overshoot exactly.
+\item \textbf{Section~\ref{sec:complete-data}} (that the trajectory and
+  node-state augmentations are different complete data, and that branch
+  lengths require the coarser one). Implicit in the sources, which treat
+  $\evoltime$ as given throughout; stated explicitly here because
+  Proposition~\ref{prop:branch} needs it.
+\item \textbf{Section~\ref{sec:program}} in its entirety is an
+  interpretation of the theory for an implementer, not a result of the
+  sources.
+\item \textbf{Remark~\ref{rem:stationary-root}} (that it is the
+  \emph{stationarity} of the root distribution, not irreversibility as
+  such, that costs the closed form) is a reading of [I]'s fixed-point
+  paragraph rather than a statement made there.
+\item \textbf{Equation~\eqref{eq:trace-check}} (the trace identity) as a
+  verification tool, and the invariants listed under ``Verification'' in
+  Section~\ref{sec:program}.
+\end{enumerate}
+
+Conversely, the following are carried over verbatim in substance and should
+be read as the sources': the complete-data log-likelihood
+\eqref{eq:ctmc-complete} and its exponential-family reading [T], [P]~(2);
+the bridge expectations \eqref{eq:em-dwell-counts} and their spectral form
+\eqref{eq:em-Jkl} [T], [P]~(3)--(4), after \cite{HolmesRubin2002};
+the GTR objective \eqref{eq:ell2-gtr} [T]~($\ell_2$), [P]~(5); the
+exchangeability update \eqref{eq:gtr-S} [P], [M]; the equilibrium
+stationarity condition \eqref{eq:gtr-pi} [T], [M]; the secret-destination
+augmentation [M], [P], after \cite{Bruno1996}; the four alternatives of
+Section~\ref{sec:cost} [T]; $\mult = V_\bullet$ in the frozen-shape and
+block-tied regimes, and the one-dimensional $\sigma$ equation
+\eqref{eq:sigma-eq} with Proposition~\ref{prop:sigma-unique} [M]; the DNA
+and codon specializations of Sections~\ref{sec:dna} and \ref{sec:gy94} [M];
+the mixture, rescaling and tied-equilibrium regimes of
+Sections~\ref{sec:rescaling}--\ref{sec:mixture} [M]; the Klein-orbit and
+Metropolis updates and the lumpability constraint of
+Sections~\ref{sec:orbits}--\ref{sec:constrained-flux} [P]; the irreversible
+spectral formula \eqref{eq:irrev-I} and the ECM scheme it requires [I]; the
+genealogical corrections of Section~\ref{sec:genealogical} [T]; and the
+conjugacy remark~\ref{rem:conjugacy} [M].
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{thebibliography}{99}
+
+\bibitem{Bruno1996}
+W.~J. Bruno.
+\newblock Modeling residue usage in aligned protein sequences via maximum
+  likelihood.
+\newblock \emph{Molecular Biology and Evolution}, 13(10):1368--1374, 1996.
+
+\bibitem{CohnEtAl2010}
+I.~Cohn, T.~El-Hay, N.~Friedman, and R.~Kupferman.
+\newblock Mean field variational approximation for continuous-time Bayesian
+  networks.
+\newblock \emph{Journal of Machine Learning Research}, 11:2745--2783, 2010.
+
+\bibitem{DempsterLairdRubin1977}
+A.~P. Dempster, N.~M. Laird, and D.~B. Rubin.
+\newblock Maximum likelihood from incomplete data via the EM algorithm.
+\newblock \emph{Journal of the Royal Statistical Society B},
+  39(1):1--38, 1977.
+
+\bibitem{DiaconisRolles2006}
+P.~Diaconis and S.~W.~W. Rolles.
+\newblock Bayesian analysis for reversible Markov chains.
+\newblock \emph{Annals of Statistics}, 34(3):1270--1292, 2006.
+
+\bibitem{Felsenstein1981}
+J.~Felsenstein.
+\newblock Evolutionary trees from DNA sequences: a maximum likelihood
+  approach.
+\newblock \emph{Journal of Molecular Evolution}, 17(6):368--376, 1981.
+
+\bibitem{GoldmanYang1994}
+N.~Goldman and Z.~Yang.
+\newblock A codon-based model of nucleotide substitution for protein-coding
+  DNA sequences.
+\newblock \emph{Molecular Biology and Evolution}, 11(5):725--736, 1994.
+
+\bibitem{HasegawaKishinoYano1985}
+M.~Hasegawa, H.~Kishino, and T.~Yano.
+\newblock Dating of the human--ape splitting by a molecular clock of
+  mitochondrial DNA.
+\newblock \emph{Journal of Molecular Evolution}, 22(2):160--174, 1985.
+
+\bibitem{HobolthJensen2005}
+A.~Hobolth and J.~L. Jensen.
+\newblock Statistical inference in evolutionary models of DNA sequences via
+  the EM algorithm.
+\newblock \emph{Statistical Applications in Genetics and Molecular Biology},
+  4(1):18, 2005.
+
+\bibitem{HobolthJensen2011}
+A.~Hobolth and J.~L. Jensen.
+\newblock Summary statistics for endpoint-conditioned continuous-time Markov
+  chains.
+\newblock \emph{Journal of Applied Probability}, 48(4):911--924, 2011.
+
+\bibitem{HolmesRubin2002}
+I.~Holmes and G.~M. Rubin.
+\newblock An expectation maximization algorithm for training hidden
+  substitution models.
+\newblock \emph{Journal of Molecular Biology}, 317(5):753--764, 2002.
+
+\bibitem{JukesCantor1969}
+T.~H. Jukes and C.~R. Cantor.
+\newblock Evolution of protein molecules.
+\newblock In H.~N. Munro, editor, \emph{Mammalian Protein Metabolism},
+  pages 21--132. Academic Press, 1969.
+
+\bibitem{Kimura1980}
+M.~Kimura.
+\newblock A simple method for estimating evolutionary rates of base
+  substitutions through comparative studies of nucleotide sequences.
+\newblock \emph{Journal of Molecular Evolution}, 16(2):111--120, 1980.
+
+\bibitem{LargeHolmes}
+A.~Large and I.~Holmes.
+\newblock Variational inference in coupled models of amino acid substitution.
+\newblock Preprint; Section~2.1 and the companion appendices on substitution
+  M-steps, irreversible models, and the TKF91 note. Cited in the text as
+  [P], [M], [I] and [T] respectively; see Section~\ref{sec:sources}.
+
+\bibitem{LeGascuel2008}
+S.~Q. Le and O.~Gascuel.
+\newblock An improved general amino acid replacement matrix.
+\newblock \emph{Molecular Biology and Evolution}, 25(7):1307--1320, 2008.
+
+\bibitem{MengRubin1993}
+X.-L. Meng and D.~B. Rubin.
+\newblock Maximum likelihood estimation via the ECM algorithm: a general
+  framework.
+\newblock \emph{Biometrika}, 80(2):267--278, 1993.
+
+\bibitem{Susko2018}
+E.~Susko, L.~Lincker, and A.~J. Roger.
+\newblock Accelerated estimation of frequency classes in site-heterogeneous
+  profile mixture models.
+\newblock \emph{Molecular Biology and Evolution}, 35(5):1266--1283, 2018.
+
+\bibitem{Tavare1986}
+S.~Tavar\'e.
+\newblock Some probabilistic and statistical problems in the analysis of DNA
+  sequences.
+\newblock \emph{Lectures on Mathematics in the Life Sciences}, 17:57--86,
+  1986.
+
+\bibitem{TataruHobolth2011}
+P.~Tataru and A.~Hobolth.
+\newblock Comparison of methods for calculating conditional expectations of
+  sufficient statistics for continuous time Markov chains.
+\newblock \emph{BMC Bioinformatics}, 12:465, 2011.
+
+\bibitem{ThorneKishinoFelsenstein1991}
+J.~L. Thorne, H.~Kishino, and J.~Felsenstein.
+\newblock An evolutionary model for maximum likelihood alignment of DNA
+  sequences.
+\newblock \emph{Journal of Molecular Evolution}, 33(2):114--124, 1991.
+
+\bibitem{Yang1994a}
+Z.~Yang.
+\newblock Maximum likelihood phylogenetic estimation from DNA sequences with
+  variable rates over sites: approximate methods.
+\newblock \emph{Journal of Molecular Evolution}, 39(3):306--314, 1994.
+
+\end{thebibliography}
+
+\end{document}
