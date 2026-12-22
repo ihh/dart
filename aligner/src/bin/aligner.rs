@@ -568,12 +568,13 @@ fn cmd_bench(sizes: &[usize], budget: usize, frameshift: bool) {
     }
     println!("# Timing and scaling, unbanded");
     println!();
-    println!("| lx = ly | cells | checkpoint stride | forward+backward store | wall time (s) | M cells/s |");
-    println!("|---|---|---|---|---|---|");
+    println!("| lx | ly | cells | checkpoint stride | forward checkpoint store | wall time (s) | M cells/s |");
+    println!("|---|---|---|---|---|---|---|");
     for &n in sizes {
-        let s = sim::simulate(&p, n, 9001);
-        let x = &s.x[..n.min(s.x.len())];
-        let y = &s.y[..n.min(s.y.len())];
+        let s = sim::simulate(&p, n + 400, 9001);
+        assert!(s.x.len() >= n && s.y.len() >= n, "simulation too short");
+        let x = &s.x[..n];
+        let y = &s.y[..n];
         let ex = SeqEmit::new(x, &p);
         let ey = SeqEmit::new(y, &p);
         let env = Envelope::full(x.len(), y.len());
@@ -590,8 +591,9 @@ fn cmd_bench(sizes: &[usize], budget: usize, frameshift: bool) {
         eprintln!("  n={} forward-only {:.2} s ({:.1} M cells/s), full {:.2} s, lnz {:.3}",
             n, dtf, cells as f64 / dtf / 1e6, dt, lnz);
         println!(
-            "| {} | {} | {} | {:.0} MB | {:.2} | {:.1} |",
-            n,
+            "| {} | {} | {} | {} | {:.0} MB | {:.2} | {:.1} |",
+            x.len(),
+            y.len(),
             cells,
             stride,
             post.store_bytes as f64 / 1048576.0,
@@ -882,6 +884,7 @@ fn cmd_real(set: &str, gbk: &str, refname: &str, others: &[String], iters: usize
         fitted.gamma_c, fitted.eps_c
     );
     println!();
+    let mut boundary: Vec<Boundary> = Vec::new();
     println!("| pair | identity over MEA pairs | ln-odds | aligned fraction of reference | CDS positions | frame correct | frame correct up to a constant offset | non-CDS positions | called non-coding |");
     println!("|---|---|---|---|---|---|---|---|---|");
     for (k, o) in others.iter().enumerate() {
@@ -928,6 +931,48 @@ fn cmd_real(set: &str, gbk: &str, refname: &str, others: &[String], iters: usize
             }
         }
         let ncds_off = *off_hits.iter().max().unwrap_or(&0);
+        // Per-position calls, with the posterior mass behind each one.
+        let mut calls: Vec<u8> = Vec::with_capacity(n);
+        let mut conf: Vec<f32> = Vec::with_capacity(n);
+        for k in 0..n {
+            let mut b = 0usize;
+            for f in 1..4 {
+                if post.frame_x[k][f] > post.frame_x[k][b] {
+                    b = f;
+                }
+            }
+            calls.push(b as u8);
+            conf.push(post.frame_x[k][b]);
+        }
+        let called_cod = |k: usize| calls[k] < 3;
+        let first_c = (0..n).find(|&k| called_cod(k)).map(|v| v + 1).unwrap_or(0);
+        let last_c = (0..n).rev().find(|&k| called_cod(k)).map(|v| v + 1).unwrap_or(0);
+        let ann_first = (0..n).find(|&k| ann.frames[k] != 0).map(|v| v + 1).unwrap_or(0);
+        let ann_last = (0..n).rev().find(|&k| ann.frames[k] != 0).map(|v| v + 1).unwrap_or(0);
+        let cod_recall = (0..n).filter(|&k| ann.frames[k] != 0 && called_cod(k)).count() as f64
+            / ncds.max(1) as f64;
+        let ncalled = (0..n).filter(|&k| called_cod(k)).count();
+        let cod_prec = (0..n).filter(|&k| ann.frames[k] != 0 && called_cod(k)).count() as f64
+            / ncalled.max(1) as f64;
+        // Confidence of the frame call, over annotated coding positions only.
+        let mut csum = 0.0f64;
+        for k in 0..n {
+            if ann.frames[k] != 0 {
+                csum += conf[k] as f64;
+            }
+        }
+        boundary.push(Boundary {
+            name: o.clone(),
+            first_c,
+            last_c,
+            ann_first,
+            ann_last,
+            cod_recall,
+            cod_prec,
+            mean_conf: csum / ncds.max(1) as f64,
+            calls,
+            conf,
+        });
         println!(
             "| {} vs {} | {:.3} | {:.0} | {:.3} | {} | {:.3} | {:.3} | {} | {:.3} |",
             refname,
@@ -942,6 +987,7 @@ fn cmd_real(set: &str, gbk: &str, refname: &str, others: &[String], iters: usize
             igok as f64 / nig.max(1) as f64
         );
     }
+    report_boundaries(&boundary, &ann);
 }
 
 fn cmd_annot(gbk: &str) {
@@ -971,6 +1017,123 @@ fn cmd_annot(gbk: &str) {
         }
     }
     println!();
+}
+
+struct Boundary {
+    name: String,
+    first_c: usize,
+    last_c: usize,
+    ann_first: usize,
+    ann_last: usize,
+    cod_recall: f64,
+    cod_prec: f64,
+    mean_conf: f64,
+    calls: Vec<u8>,
+    conf: Vec<f32>,
+}
+
+fn report_boundaries(b: &[Boundary], ann: &genbank::Annotation) {
+    println!();
+    println!("Extent called coding, against the annotated extent, in one-based reference");
+    println!("coordinates; recall is annotated coding positions called coding, precision is");
+    println!("positions called coding that are annotated coding. Confidence is the mean");
+    println!("posterior behind the chosen frame over annotated coding positions.");
+    println!();
+    println!("| pair | called coding from | to | annotated from | to | coding recall | coding precision | mean confidence |");
+    println!("|---|---|---|---|---|---|---|---|");
+    for e in b {
+        println!(
+            "| {} | {} | {} | {} | {} | {:.3} | {:.3} | {:.3} |",
+            e.name, e.first_c, e.last_c, e.ann_first, e.ann_last, e.cod_recall, e.cod_prec,
+            e.mean_conf
+        );
+    }
+    if let Some(e) = b.first() {
+        println!();
+        println!(
+            "Codon positions called around the annotated start at {}, for {}. `.` is a \
+             non-coding call; digits are the codon position; a call carrying less than \
+             half the posterior is written as `a`, `b`, `c` for codon positions 1, 2, \
+             3 and as `,` for non-coding, meaning the model is not committing there.",
+            e.ann_first, e.name
+        );
+        println!();
+        let lo = e.ann_first.saturating_sub(16);
+        let hi = (e.ann_first + 29).min(e.calls.len());
+        let mut pred = String::new();
+        let mut truth = String::new();
+        for k in lo..hi {
+            let c = e.calls[k];
+            let weak = e.conf[k] < 0.5;
+            pred.push(match (c, weak) {
+                (3, false) => '.',
+                (3, true) => ',',
+                (f, false) => (b'1' + f) as char,
+                (f, true) => (b'a' + f) as char,
+            });
+            let m = ann.frames[k];
+            truth.push(if m == 0 {
+                '.'
+            } else {
+                (b'1' + m.trailing_zeros() as u8) as char
+            });
+        }
+        println!("```text");
+        println!("position  {}", lo + 1);
+        println!("called    {}", pred);
+        println!("annotated {}", truth);
+        println!("```");
+    }
+}
+
+/// Whether the log-odds picks the right relative orientation of a pair. The
+/// state space has no minus strand, so the way to handle a sequence that is
+/// given reverse complemented is to score both ways and take the better.
+fn cmd_orient(set: &str, refname: &str, others: &[String]) {
+    let recs = load(set);
+    let refseq = &recs
+        .iter()
+        .find(|(n, _)| n == refname)
+        .unwrap_or_else(|| panic!("no record named {}", refname))
+        .1;
+    let mut p = train::naive_start(Default::default());
+    let all: Vec<&[u8]> = recs.iter().map(|(_, s)| s.as_slice()).collect();
+    p.pi = train::phase_init(&all, 0.5);
+    p.t = [0.45, 0.28, 1.2, 0.4, 0.0];
+    p.gamma_c = 0.004;
+    p.eps_c = 0.9;
+    p.pi[NUL] = train::fit_null(&all, 0.5);
+    p.hky.phi = p.null_composition();
+
+    println!("# Relative orientation from the log-odds");
+    println!();
+    println!("| pair | log-odds, as given | log-odds, reverse complemented | difference | orientation called |");
+    println!("|---|---|---|---|---|");
+    let ex = SeqEmit::new(refseq, &p);
+    for o in others {
+        let y = &recs
+            .iter()
+            .find(|(n, _)| n == o)
+            .unwrap_or_else(|| panic!("no record named {}", o))
+            .1;
+        let yr = aligner::alphabet::revcomp(y);
+        let mut sc = [0.0f64; 2];
+        for (k, cand) in [y.as_slice(), yr.as_slice()].iter().enumerate() {
+            let ey = SeqEmit::new(cand, &p);
+            let env = Envelope::full(refseq.len(), cand.len());
+            let stride = choose_stride(refseq.len(), env.max_width(), 1024);
+            sc[k] = Dp::new(&p, &ex, &ey, env).ln_odds(stride);
+        }
+        println!(
+            "| {} vs {} | {:.0} | {:.0} | {:+.0} | {} |",
+            refname,
+            o,
+            sc[0],
+            sc[1],
+            sc[0] - sc[1],
+            if sc[0] > sc[1] { "as given" } else { "reverse complemented" }
+        );
+    }
 }
 
 fn cmd_states() {
@@ -1030,6 +1193,11 @@ fn main() {
         "frameshift" => cmd_frameshift(num(2, 1500), num(3, 4)),
         "ablate" => cmd_ablate(num(2, 1200), num(3, 2), args.iter().any(|a| a == "--genes")),
         "states" => cmd_states(),
+        "orient" => {
+            let set = args.get(2).expect("set.fa");
+            let refname = args.get(3).expect("reference name");
+            cmd_orient(set, refname, &args[4..].to_vec())
+        }
         "annot" => cmd_annot(args.get(2).expect("ann.gbk")),
         "accuracy" => cmd_accuracy(num(2, 3000), num(3, 3), args.iter().any(|a| a == "--genes")),
         "train" => cmd_train(num(2, 3000), num(3, 3), num(4, 12), args.iter().any(|a| a == "--frameshift")),
@@ -1051,7 +1219,7 @@ fn main() {
             cmd_real(set, gbk, refname, &others, iters)
         }
         _ => {
-            eprintln!("subcommands: validate states accuracy ablate frameshift train bench band real");
+            eprintln!("subcommands: validate states accuracy ablate frameshift train bench band real orient annot");
         }
     }
     let _ = AMBIG;
