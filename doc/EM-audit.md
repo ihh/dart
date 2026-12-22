@@ -211,7 +211,7 @@ waiting time.
 | What is trained | What `xrate` does | The proper M-step | Verdict |
 |---|---|---|---|
 | Chain rates and π, `irrev` policy | *Q<sub>ij</sub>* = *U<sub>ij</sub>*/*W<sub>i</sub>*, π ∝ *V* | equation (2) | **correct** |
-| Chain rates and π, `rev` policy | *Q<sub>ij</sub>* = (*U<sub>ij</sub>*+*U<sub>ji</sub>*)/(2*W<sub>i</sub>*), π = *W*/*W*<sub>•</sub> | equations (4)–(6) | **correct under a condition**: it is the exact maximizer of (1) with the root term deleted, hence of (1) itself only when *V*/*V*<sub>•</sub> = *W*/*W*<sub>•</sub>. Otherwise it can *lower* the objective (measured: −3.53 nats at an exact-EM fixed point) |
+| Chain rates and π, `rev` policy | *Q<sub>ij</sub>* = (*U<sub>ij</sub>*+*U<sub>ji</sub>*)/(2*W<sub>i</sub>*), π = *W*/*W*<sub>•</sub> | equations (4)–(6) | **was correct under a condition**: it was the exact maximizer of (1) with the root term deleted, hence of (1) itself only when *V*/*V*<sub>•</sub> = *W*/*W*<sub>•</sub>. Otherwise it could *lower* the objective (measured: −3.53 nats at an exact-EM fixed point). **Fixed** |
 | Chain rates and π, `rind` policy | ρ = (*U*<sub>•</sub>+*V*<sub>•</sub>)/*W*<sub>•</sub>, π ∝ *V'* | ρ = *U*<sub>•</sub>/Σ<sub>i</sub>*W<sub>i</sub>*(1−π<sub>i</sub>), π from (5) | **was wrong**: lowered the objective by 191 nats at the truth; converged to a rate 31% too high. **Fixed** |
 | Parametric rate parameter (one-member group) | count / waiting time | exact conditional maximizer given the other groups | **correct**, as a conditional maximization — see the row below |
 | Parametric probability group (several members) | proportional to counts | equations (5)–(7) | **correct under a condition**: exact if and only if the grammar supplies self-substitutions whose π-derivatives are *h<sub>i</sub>* − *S<sub>ia</sub>*. Without them it is the naive π ∝ *V'*, biased toward uniform (measured: 16% high on the rarest base) |
@@ -223,7 +223,7 @@ waiting time.
 | Hybrid (lineage-dependent) chains | counts routed per branch to the component chain | same | **correct routing**; each component inherits its own policy's verdict |
 | Hidden classes (`C` > 1) | same formulae over the enlarged state space | same | inherits the policy's verdict; the `rev` characterization is unchanged |
 | Pseudocounts | added to counts and waiting times before the ratio | MAP wants *U* + α − 1, *W* + β | **correct under a convention**: `xrate`'s α is the appendix's α − 1 |
-| `expected-counts` / `expected-chain-counts` output | the statistics above | — | **correct** |
+| `expected-counts` / `expected-chain-counts` output | the statistics above | — | **correct**, except that a `rev` chain's transition counts were reported symmetrized rather than directed, which is **fixed** with section 3 |
 | Storage of any parametric parameter | quantized to integer millibits, truncating toward a score of zero | exact arithmetic | **correct under a condition**: moves below 0.035% are discarded and every parameter is pulled toward 1 by up to 0.069%; probability groups come out of the M-step summing to slightly over 1 |
 | A `rev` chain given a matrix not reversible w.r.t. its own π | scores the symmetrized *Q'*, stores and reports the input | — | **correct under a condition** (that the input is reversible), silent otherwise; measured 774 bits apart from `irrev` on the same matrix |
 | `Update_statistics::expected_log_likelihood` | not (1); takes a logarithm of a negative number | (1) | **was wrong**; diagnostic only, but it is the one check that would have caught the rest. **Fixed** |
@@ -439,6 +439,87 @@ alternated a few times with (4). Measured against the bisection solve of (5),
 this closed form agrees to every digit printed, on both the stationary and
 the non-stationary data (the two `l2 = ... (+...)` lines above marked *exact*
 and *lambda = V_total* are identical).
+
+**Fixed**, and doing it exposed a second, larger problem with the same
+estimator: *the counts the E-step hands the `rev` M-step are not the expected
+counts of the model*.
+
+`EM_matrix::transform_symmetrised_waits_transitions` back-transformed the
+eigenbasis counts with `symmetrise = TRUE`, which averages `DJU` with
+`DJU_rev`. That preserves *U<sub>ij</sub>* + *U<sub>ji</sub>* and leaves the
+dwell times alone — the dwell-time functional does not care which end of a
+branch is the parent — but it does not preserve
+Σ<sub>a</sub>*U<sub>ab</sub>*, and that is the statistic *V'* is built from.
+The true directed counts are *not* symmetric even for a chain that is
+reversible and stationary: reversibility makes the joint distribution of the
+node states independent of where the tree is rooted, and it makes the
+*unconditional* expected counts symmetric, but conditioned on the leaf data
+the posterior endpoint distribution of a branch is not symmetric, so
+Σ<sub>ab</sub>*P*(*a*,*b*)*Ū<sub>ij</sub><sup>ab</sup>* and
+Σ<sub>ab</sub>*P*(*b*,*a*)*Ū<sub>ij</sub><sup>ab</sup>* differ. Giving the
+same chain to an `irrev` policy, which does not symmetrize, shows the size of
+it on `tests/data/tree.stk`:
+
+```
+  directed       U(a->c) = 0.0140   U(c->a) = 1.0031
+                 U(a->g) = 1.0025   U(g->a) = 0.0134
+                 U(c->t) = 2.9200   U(t->c) = 2.0767
+  symmetrized    U(a,c)  = 0.5086   U(a,g)  = 0.5080   U(c,t) = 2.4984
+```
+
+The old M-step needed the symmetric version, because
+*Q<sub>ij</sub>* = *U<sub>ij</sub>*/*W<sub>i</sub>* is reversible only if *U*
+is symmetric; working in the (*S*, π) parameterization there is no such need,
+and *V'* must come from the directed counts. So the reversible chain now
+back-transforms without symmetrizing, like the irreversible one, and
+symmetrizes where the mathematics asks for it — in
+*U<sub>ij</sub>* + *U<sub>ji</sub>*, which is all the exchangeability update
+(4) uses. The `expected-chain-counts` block of a trained `rev` chain
+consequently reports the directed counts from now on, where it used to report
+their average.
+
+With both halves in place the estimator matches the exact maximizer of (3) to
+six digits, on stationary and non-stationary data alike:
+
+```
+rev policy on non-stationary data (root far from the equilibrium)
+  before the M-step                    l2 =    -14660.8958
+  after xrate's M-step                 l2 =     -8012.7904  (+6648.1054)
+  after the exact M-step               l2 =     -8012.7911  (+6648.1047)
+  exact      pi  0.720894  0.022434  0.209333  0.047339
+  xrate      pi  0.720894  0.022434  0.209333  0.047339
+```
+
+(the few ten-thousandths by which `xrate` now comes out *above* the exact
+maximizer are the six significant figures the trained grammar is written
+with: rounding takes the matrix slightly off the reversible manifold the
+maximum is constrained to.) At the exact-EM fixed point, where the old closed
+form lost 3.89 nats, one `xrate` M-step now gains 0.0014.
+
+The decisive check is on the likelihood `xrate` reports, since that is the
+one the root term belongs to. Training the default reversible nucleotide
+chain on `tests/data/tree.stk` to convergence:
+
+```
+  before:  -162.636  -135.175  -132.849  -132.798  -132.797  -132.797 ...
+  after:   -162.636  -135.166  -132.838  -132.787  -132.786  -132.786 ...
+```
+
+and, started at each other's answers,
+
+```
+  the fixed M-step, started at the old fixed point:  -132.797 -> -132.786
+  the old M-step, started at the fixed one's answer: -132.786 -> -132.797
+```
+
+The old fixed point was 0.011 bits short of a stationary point of the
+likelihood being reported, and the old M-step walks away from the true
+optimum when started there. This is section 3's whole claim, on real data and
+on the observed-data likelihood rather than the complete-data objective.
+`tests/regression/cases` now has a `preset-rev-train` case, because until
+this change nothing in the suite depended on what `EM_matrix::quick_M`
+produced: every shipped training run is of a parametric grammar, whose chain
+matrices are rebuilt from the parameters at the next DP.
 
 ### 4. `rind` is wrong
 
@@ -1143,7 +1224,9 @@ In order of how much they matter.
    About 20 lines. It changes every `rev` training run, but by very little
    when the data are stationary — in the measurement above, 0.9% of one
    M-step's increase and parts in 10<sup>6</sup> of the objective. It matters for non-stationary data and
-   for anyone who checks monotonicity.
+   for anyone who checks monotonicity. **Done**, together with the
+   symmetrization of the counts it depends on, which turned out to be the
+   larger of the two errors; see section 3.
 
 4. **Fix `Update_statistics::expected_log_likelihood`** and call it from both
    M-step paths, with a warning when it decreases (section 10). About 10

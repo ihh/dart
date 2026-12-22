@@ -232,7 +232,10 @@ def exact_f81_mstep(V, W, U, pi0, rounds=300):
 
 
 def xrate_rev_mstep(V, W, U):
-    """EM_matrix::quick_M in closed form: pi = W/W_total, Q = (U+U^T)/2W."""
+    """The pre-fix EM_matrix::quick_M in closed form: pi = W/W_total,
+    Q = (U+U^T)/2W.  Kept as the characterisation of what the rev policy used
+    to do; the fixed quick_M alternates exact_gtr_mstep's two updates instead,
+    so the experiments compare xrate's own output against both."""
     Wt = sum(W.values())
     return ({b: W[b] / Wt for b in B},
             {(i, j): (U[(i, j)] + U[(j, i)]) / (2 * W[i]) for i in B for j in B if i != j})
@@ -425,6 +428,8 @@ def one_step_table(r, rec, start_pi, start_Q, kind):
                  ell2(npi, nQ, {b: 0. for b in B}, W, U)))
         print("  exact      pi", ' '.join('%9.6f' % epi[b] for b in B))
         print("  xrate      pi", ' '.join('%9.6f' % xpi[b] for b in B))
+        print("  max |xrate - exact|:  rates %.3g   pi %.3g"
+              % (max(abs(xQ[k] - eQ[k]) for k in eQ), max(abs(xpi[b] - epi[b]) for b in B)))
     elif kind == 'rind':
         rho, epi, eQ = exact_f81_mstep(V, W, U, start_pi)
         print("  %-36s l2 = %14.4f  (%+.4f)"
@@ -548,11 +553,14 @@ def exp_exact_em_fixed_point(r, data, rounds=40):
     print("  l2(current parameters)   = %14.4f" % base)
     print("  l2(after exact   M-step) = %14.4f   (%+.4f)"
           % (ell2(epi, eQ, V, W, U), ell2(epi, eQ, V, W, U) - base))
-    print("  l2(after xrate's M-step) = %14.4f   (%+.4f)   <-- a proper M-step cannot do this"
+    print("  l2(after the old closed form) = %9.4f   (%+.4f)   <-- a proper M-step cannot do this"
           % (ell2(xpi, xQ, V, W, U), ell2(xpi, xQ, V, W, U) - base))
+    opi, oQ = rec['chains'][0]['initial'], rec['chains'][0]['mutate']
+    print("  l2(after xrate's M-step) = %14.4f   (%+.4f)"
+          % (ell2(opi, oQ, V, W, U), ell2(opi, oQ, V, W, U) - base))
     print()
     print("  pi at the exact-EM fixed point:", ' '.join('%.6f' % pi[b] for b in B))
-    print("  pi after one xrate M-step    :", ' '.join('%.6f' % xpi[b] for b in B))
+    print("  pi after the old closed form :", ' '.join('%.6f' % xpi[b] for b in B))
     print("  V/V_total                    :",
           ' '.join('%.6f' % (V[b] / sum(V.values())) for b in B))
     print("  W/W_total                    :",

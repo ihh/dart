@@ -26,72 +26,172 @@ void EM_matrix::init_alphabet (const Alphabet& base_alphabet)
   init_param_labels (base_alphabet);
 }
 
-void EM_matrix::update_pi(const Update_statistics& stats)
+// The equilibrium half of the reversible M-step. With Q_ij = S_ij pi_j, the
+// expected complete-data log-likelihood is, in pi,
+//
+//   sum_b V'_b log pi_b - sum_{a != b} S_ab W_a pi_b + const,
+//   V'_b = V_b + sum_{a != b} U_ab
+//
+// whose Lagrange condition is V'_b / pi_b - c_b - lambda = 0 with
+// c_b = sum_{a != b} S_ab W_a. Multiplying by pi_b and summing, and using the
+// S update below -- which makes sum_b pi_b c_b the total expected substitution
+// count -- pins lambda = V_total, so there is nothing to solve numerically:
+//
+//   pi_b  <-  V'_b / (V_total + c_b)
+//
+// rescaled to the simplex (the identity is exact only at a joint stationary
+// point of S and pi, so the sum is 1 only in the limit). What this replaced
+// solved pi R = 0 by QR decomposition, which for the symmetrized counts
+// returns pi = W / W_total -- the exact maximizer of the same objective with
+// the root term V deleted. See doc/EM-audit.md, section 3.
+double EM_matrix::update_pi (const Update_statistics& stats,
+			     const array2d<double>& S,
+			     const array2d<short>& rev_pair,
+			     const vector<double>& Vprime,
+			     const double V_total)
 {
-  bool found_zero_up_triang = false;	// generate error message if protection against zero upper(i+1,i+1) invoked
-  bool found_zero_pi = false;		// also protect against zero pi[i]
-  // decompose R.t() by QR
-  CTAG(3,RATE_EM RATE_EM_NEWMAT) << "Solving for equilibrium probabilities by QR decomposition\n";
-  Matrix Q = R.t();
-  UpperTriangularMatrix upper;
-  QRZ (Q, upper);
-  // solve upper triangular decomposition of R to find pi
-  // this is the solution to the matrix equation pi * R = 0
-  pi[m()-1] = 1;
-  double pi_norm = pi[m()-1];
-  for (int i = m() - 2; i >= 0; --i)
+  const int M = m();
+  vector<double> c (M, 0.);
+  for (int i = 0; i < M; ++i)
+    for (int j = 0; j < M; ++j)
+      if (i != j && rev_pair(i,j))
+	c[j] += S(i,j) * stats.w[i];
+
+  vector<double> pi_new (M, 0.);
+  double norm = 0.;
+  for (int b = 0; b < M; ++b)
     {
-      double x = 0;
-      for (int j = i + 1; j < m(); ++j)
-	x -= upper(i+1,j+1) * pi[j];
-      if (abs(upper(i+1,i+1)) > TINY)
-	  pi[i] = x / upper(i+1,i+1);
-      else
-	{
-	  found_zero_up_triang = true;
-	  break;	// recover using start counts
-	}
-      if (pi[i] < TINY)
-	{
-	  found_zero_pi = true;
-	  break;
-	}
-      pi_norm += pi[i];
+      const double denom = V_total + c[b];
+      pi_new[b] = denom > 0. ? Vprime[b] / denom : 0.;
+      norm += pi_new[b];
     }
-  if (found_zero_up_triang || found_zero_pi)	// recovery
-  {
-    pi_norm = 0;
-    for (int ci = 0; ci < C; ++ci)
-      for (int ai = 0; ai < A; ++ai)
+  if (norm <= 0.)
+    return 0.;
+
+  double delta = 0.;
+  for (int b = 0; b < M; ++b)
+    {
+      pi_new[b] /= norm;
+      delta = max (delta, abs (pi_new[b] - pi[b]));
+      pi[b] = pi_new[b];
+    }
+  update_log_pi();
+  return delta;
+}
+
+// Alternate the two conditional maximizations of the reversible M-step:
+//
+//   S_ij  <-  (U_ij + U_ji) / (W_i pi_j + W_j pi_i)
+//   pi_b  <-  V'_b / (V_total + sum_{a != b} S_ab W_a)
+//
+// starting from the chain's current pi. Rates whose update flag is clear are
+// held at their current values: they do not vary with pi, so they contribute
+// neither to c_b nor to V', though they do still appear in the objective.
+void EM_matrix::update_S_pi (const Update_statistics& stats, bool intra, bool inter)
+{
+  const int M = m();
+  array2d<double> S (M, M, 0.);
+  array2d<short> rev_pair (M, M, 0);
+
+  for (int ci = 0; ci < C; ++ci)
+    for (int ai = 0; ai < A; ++ai)
       {
-        const int i = ca (ci, ai);
-        pi[i] = stats.s[i];
-        pi_norm += pi[i];
+	const int i = ca (ci, ai);
+	if (intra)
+	  for (int aj = 0; aj < A; ++aj)
+	    if (aj != ai && X_update_flag[ci](ai,aj))
+	      rev_pair (i, ca (ci, aj)) = 1;
+	if (inter && C > 1)
+	  for (int cj = 0; cj < C; ++cj)
+	    if (cj != ci && Y_update_flag[ai](ci,cj))
+	      rev_pair (i, ca (cj, ai)) = 1;
       }
-  }
-  // normalise, compute log_pi
-  for (int i = 0; i < m(); ++i)
+
+  // V'_b = V_b + (substitutions into b along the rates this step owns)
+  vector<double> Vprime (M, 0.);
+  double V_total = 0.;
+  for (int i = 0; i < M; ++i)
     {
-      pi[i] /= pi_norm;
-      log_pi[i] = Prob2Nats (pi[i]);
+      Vprime[i] = stats.s[i];
+      V_total += stats.s[i];
     }
-  if (found_zero_up_triang)
-    CLOGERR << "Warning: attempt to find equilibrium distribution directly from rate matrix\n"
-	    << "failed (possibly due to noncommunicating states or other sparse matrix problem).\n"
-	    << "Setting initial distribution from observed counts instead.\n"
-	    << "(Consider using pseudocounts to avoid problems like this)\n";
-  if (found_zero_pi)
-    CLOGERR << "Warning: attempt to find equilibrium distribution directly from rate matrix\n"
-	    << "yielded zero or negative probabilities. Setting initial distribution from\n"
-	    << "observed counts instead. (This may have been caused by a sparse matrix;\n"
-	    << "consider using pseudocounts to avoid problems like this)\n";
+  for (int i = 0; i < M; ++i)
+    for (int j = 0; j < M; ++j)
+      if (i != j && rev_pair(i,j))
+	Vprime[j] += stats.u(i,j);
+
+  const double Vp_total = accumulate (Vprime.begin(), Vprime.end(), 0.0);
+  if (Vp_total <= 0.)
+    {
+      CLOGERR << "Warning: no root or substitution counts; leaving the equilibrium distribution alone\n";
+      return;
+    }
+
+  int rounds = 0;
+  for (; rounds < REV_MAX_M_ROUNDS; ++rounds)
+    {
+      for (int i = 0; i < M; ++i)
+	for (int j = 0; j < M; ++j)
+	  if (i != j && rev_pair(i,j))
+	    {
+	      const double denom = stats.w[i] * pi[j] + stats.w[j] * pi[i];
+	      S(i,j) = denom > 0. ? (stats.u(i,j) + stats.u(j,i)) / denom : 0.;
+	    }
+      if (update_pi (stats, S, rev_pair, Vprime, V_total) < REV_M_TOL)
+	break;
+    }
+  CTAG(3,RATE_EM RATE_EM_EQ) << "Reversible M-step converged after " << rounds+1 << " rounds\n";
+
+  // Q_ij = S_ij pi_j for the rates this step owns; the rest keep their values
+  for (int ci = 0; ci < C; ++ci)
+    for (int ai = 0; ai < A; ++ai)
+      {
+	const int i = ca (ci, ai);
+	if (intra)
+	  {
+	    X[ci](ai,ai) = 0.;
+	    for (int aj = 0; aj < A; ++aj)
+	      if (aj != ai)
+		{
+		  const int j = ca (ci, aj);
+		  if (rev_pair(i,j))
+		    X[ci](ai,aj) = S(i,j) * pi[j];
+		  X[ci](ai,ai) -= X[ci](ai,aj);
+		}
+	  }
+	if (inter && C > 1)
+	  {
+	    Y[ai](ci,ci) = 0.;
+	    for (int cj = 0; cj < C; ++cj)
+	      if (cj != ci)
+		{
+		  const int j = ca (cj, ai);
+		  if (rev_pair(i,j))
+		    Y[ai](ci,cj) = S(i,j) * pi[j];
+		  Y[ai](ci,ci) -= Y[ai](ci,cj);
+		}
+	  }
+      }
+  update_R();
+
   // print out debugging message
   if (CTAGGING(-1,RATE_EM_CHECK_EQM))
     {
-      vector_to_RowVector_adaptor pi_row (pi);
-      CL << "QR upper diagonal of R.t():\n" << upper;
-      CL << "pi:\n" << pi_row;
-      CL << "pi * R:\n" << pi_row * R;
+      CL << "pi: (" << pi << ")\n";
+      CL << "pi * R:";
+      for (int j = 0; j < M; ++j)
+	{
+	  double x = 0.;
+	  for (int i = 0; i < M; ++i)
+	    x += pi[i] * R(i+1,j+1);
+	  CL << ' ' << x;
+	}
+      CL << "\ndetailed balance, max |pi_i R_ij - pi_j R_ji|: ";
+      double dev = 0.;
+      for (int i = 0; i < M; ++i)
+	for (int j = i+1; j < M; ++j)
+	  dev = max (dev, abs (pi[i] * R(i+1,j+1) - pi[j] * R(j+1,i+1)));
+      CL << dev << "\n";
     }
 }
 
@@ -159,9 +259,25 @@ void EM_matrix::diagonalize()
       }
 }
 
+// The reversible M-step needs the *directed* transition counts, so this
+// ignores the symmetrise flag, as the irreversible one does.
+//
+// Symmetrizing averages DJU with DJU_rev, which preserves U_ij + U_ji and
+// leaves the dwell times alone, but not sum_a U_ab: conditioned on the leaf
+// data the posterior endpoint distribution of a branch is not symmetric, even
+// for a chain that is reversible and stationary, so the true counts are not
+// symmetric either. (On tests/data/tree.stk, U(a->c) = 0.014 against
+// U(c->a) = 1.003.) The old M-step needed symmetric counts because it set
+// Q_ij = U_ij / W_i, which is only reversible if U is symmetric; update_S_pi
+// symmetrizes where the mathematics calls for it -- in U_ij + U_ji, which is
+// what the exchangeability update uses -- and takes V'_b = V_b + sum_a U_ab
+// from the directed counts, which is what the equilibrium update needs.
+// Averaging first and then summing gives V_b + sum_a (U_ab + U_ba)/2, a
+// different statistic, and an M-step built on it can lower the likelihood.
+// See doc/EM-audit.md, section 3.
 void EM_matrix::transform_symmetrised_waits_transitions (Update_statistics& stats, bool symmetrise) const
 {
-  transform_waits_transitions (stats, symmetrise);
+  transform_waits_transitions (stats, false);
 }
 
 Update_statistics EM_matrix::get_stats (bool infer_class_labels) const
@@ -526,40 +642,7 @@ Update_statistics EM_matrix::single_quick_EM (bool intra, bool inter, bool infer
 void EM_matrix::quick_M (const Update_statistics& stats, bool intra, bool inter)
 {
   const Loge ell_before = log_expected_log_likelihood_before_M (stats);
-  // get X & Y
-  for (int ci = 0; ci < C; ++ci)
-    for (int ai = 0; ai < A; ++ai)
-    {
-      const int i = ca (ci, ai);
-
-      if (intra)
-      {
-        X[ci](ai,ai) = 0;
-        for (int aj = 0; aj < A; ++aj)
-          if (aj != ai)
-	    {
-	      if (X_update_flag[ci](ai, aj))
-		X[ci](ai, aj) = stats.u(i,ca(ci,aj)) / stats.w[i];
-	      X[ci](ai,ai) -= X[ci](ai, aj);
-	    }
-      }
-
-      if (inter && C > 1)
-      {
-        Y[ai](ci,ci) = 0;
-        for (int cj = 0; cj < C; ++cj)
-          if (cj != ci)
-	    {
-	      if (Y_update_flag[ai](ci,cj))
-		Y[ai](ci,cj) = stats.u(i,ca(cj,ai)) / stats.w[i];
-	      Y[ai](ci,ci) -= Y[ai](ci,cj);
-	    }
-      }
-    }
-
-  // need update_R() before update_pi()
-  update_R();
-  update_pi(stats);
+  update_S_pi (stats, intra, inter);
   update();
   log_expected_log_likelihood_after_M (stats, ell_before);
 }
