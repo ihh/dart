@@ -123,9 +123,75 @@ struct ECFG_matrix : ECFG_enum, Stream_saver
   const ECFG_envelope& env;
   Stockholm& stock;
   Stockholm_tree tree;
-  array2d<Loge> cell;   // cell(subseq_idx,state)
+  array2d<Loge> cell;   // cell(row,state); row_of() gives the row of a subsequence
   Loge final_loglike;
   double bifs_done, last_bifs_done, total_bifs;  // progress tracking
+
+  // Row residency. A matrix that holds every subsequence has win_groups == 0,
+  // and then a subsequence's row is its own index. A matrix that holds only a
+  // window of them (see doc/memory.md) puts the subsequences longer than
+  // max_subseq_len -- the prefixes and the suffixes, which any longer
+  // subsequence's parent can be -- in the first win_long_rows rows, where they
+  // stay for the whole fill, and gives each end position in [win_lo,win_hi] a
+  // block of win_group_rows rows, win_groups of which rotate. Since the window
+  // is never wider than win_groups end positions, no two resident end positions
+  // share a block.
+  // win_pinned end positions at the top of the alignment keep their rows for the
+  // whole fill as well: the suffixes read them whatever their own start is.
+  int win_groups, win_group_rows, win_long_rows, win_pinned, win_lo, win_hi;
+  inline bool windowed() const { return win_groups > 0; }
+  inline int row_of (int subseq_idx) const
+  {
+    if (win_groups == 0)
+      return subseq_idx;
+    if (env.is_long (subseq_idx))
+      return env.long_row (subseq_idx);
+    const Subseq_coords& ss = env.subseq[subseq_idx];
+    const int end = ss.start + ss.len;
+    if (end > env.seqlen - win_pinned)
+      return win_long_rows + (env.seqlen - end) * win_group_rows + env.band_index (subseq_idx);
+    if (end < win_lo || end > win_hi)
+      return -1;
+    return win_long_rows + (win_pinned + (end % win_groups)) * win_group_rows + env.band_index (subseq_idx);
+  }
+  inline bool pinned (int end) const { return end > env.seqlen - win_pinned; }
+  inline bool resident (int subseq_idx) const { return row_of (subseq_idx) >= 0; }
+
+  // The spine: a copy of the band's rows, kept for the whole fill, at the few
+  // states that the subsequences longer than max_subseq_len read wherever they
+  // are. A suffix (start,seqlen-start) is split by the envelope into
+  // (start,mid-start) and (mid,seqlen-mid), so it, and the Outside cell of
+  // anything above it, reads the band around its own start, whatever that is;
+  // and the states it reads there are the left-hand children of the grammar's
+  // bifurcations, of which there are only a handful. spine_state[state] is the
+  // state's place in the copy, or -1 if it is not copied.
+  int spine_states;
+  vector<int> spine_state;
+  vector<Loge> spine;  // spine[subseq_idx * spine_states + spine_state[state]]
+  inline Loge spine_cell (int subseq_idx, int state) const
+  {
+    return spine[(size_t) subseq_idx * (size_t) spine_states + (size_t) spine_state[state]];
+  }
+  void spine_save (int subseq_idx);  // copies a band row into the spine
+
+  // Cell accessors that go through row_of(). Reading a subsequence that the
+  // matrix does not hold is a bug in the fill order, so it throws rather than
+  // returning a wrong answer quietly.
+  inline Loge cell_at (int subseq_idx, int state) const
+  {
+    const int row = row_of (subseq_idx);
+    if (row >= 0)
+      return cell (row, state);
+    if (spine_states > 0 && spine_state[state] >= 0)
+      return spine_cell (subseq_idx, state);
+    THROWEXPR ("DP matrix no longer holds subsequence #" << subseq_idx
+	       << " (" << env.subseq[subseq_idx].start << '+' << env.subseq[subseq_idx].len << ')');
+  }
+  inline Loge& cell_ref (int subseq_idx, int state) { return cell (row_of (subseq_idx), state); }
+
+  // Declares which end positions the window holds, and clears the rows of the
+  // ones that have just come into it.
+  void window_set (int lo, int hi);
 
   // ECFG summary data
   vector<int> emit_states, nonemit_states, inside_fill_states, outside_fill_states;
@@ -137,8 +203,9 @@ struct ECFG_matrix : ECFG_enum, Stream_saver
   vector<vector<int> > lineage_chain_index;  // lineage_chain_index[chain][node] is a vector tracking assignments of branches to component chain indices for chain #n
   vector<vector<const EM_matrix_base*> > lineage_matrix;  // lineage_matrix[n] is a vector tracking assignments of branches to EM_matrix_base* pointers for chain #n
 
-  // constructor
-  ECFG_matrix (const ECFG_scores& ecfg, Stockholm& stock, const ECFG_envelope& env);
+  // constructor. `groups` is the number of end positions the window rotates
+  // between: 0, the default, holds every subsequence and needs no window.
+  ECFG_matrix (const ECFG_scores& ecfg, Stockholm& stock, const ECFG_envelope& env, int groups = 0, int pinned = 0, bool spine = false);
   // virtual destructor, to keep gcc happy
   virtual ~ECFG_matrix() { }
 
@@ -155,7 +222,7 @@ struct ECFG_matrix : ECFG_enum, Stream_saver
   // show methods
   void show (ostream& out) const;
   virtual void show_emit (int subseq, ostream& out) const { }
-  void show_progress (const char* algorithm_name, int subseq_idx, bool outside);
+  void show_progress (const char* algorithm_name, int subseq_idx, bool outside, int done = -1);
 };
 
 // DP matrix with EM-related data
@@ -191,7 +258,53 @@ struct ECFG_EM_matrix : ECFG_matrix
   vector<Subseq::Bifurc_in> bif_in;  // scratch, used to store bifurcation list returned by envelope during DP
 
   // constructor
-  ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = false);
+  // Checkpointing (Grice, Hughey & Speck's idea, adapted to the band; see
+  // doc/memory.md). The Inside and CYK recursions at end position e read only
+  // the end positions in [e-max_subseq_len,e], so a run of max_subseq_len
+  // consecutive end positions is enough to restart either of them. With
+  // checkpoints that far apart every `block` end positions, the forward fill can
+  // throw away all but a window of the matrix, and whatever reads the matrix
+  // backwards afterwards -- the Outside fill, or the CYK traceback -- can have
+  // any end position back by recomputing the block it is in.
+  int block;                 // end positions between checkpoints, 0 if not checkpointing
+  int reach;                 // end positions a checkpoint holds; how far either side of an
+                             // end position the backward pass reads the matrix
+  int lowest_block;          // the lowest block that has been recomputed into the window
+  vector<Loge> checkpoint;   // checkpoint[((b*reach + i)*win_group_rows + j)*states() + s]
+
+  // Works out how far either side of an end position the backward pass reads
+  // this matrix, how many end positions to put between checkpoints, how many the
+  // window therefore has to hold, and how many to pin at the top of the
+  // alignment; `block` and `groups` come back as 0 if checkpointing is not worth
+  // it, or not possible.
+  static void checkpoint_plan (const ECFG_scores& ecfg, const ECFG_envelope& env, bool want,
+			       int& groups, int& block, int& reach, int& pinned);
+
+  // Makes sure the window holds every end position in [lo,hi], recomputing
+  // blocks from their checkpoints if it has to.
+  void ensure_ends (int lo, int hi);
+
+  // fills one subsequence's cells: Inside sums, CYK maximizes
+  virtual void fill_subseq_states (int subseq_idx) { THROWEXPR ("fill_subseq_states not implemented"); }
+
+  // fills the matrix a window at a time, keeping checkpoints
+  void fill_checkpointed();
+  // fills the subsequences longer than max_subseq_len whose end is the end of
+  // the alignment, longest last
+  void fill_suffixes();
+  // fills the band's rows for the end positions in [lo,hi], which must already be
+  // in the window, and whose own reads must be in it too
+  void fill_ends (int lo, int hi);
+  // recomputes block b from its checkpoint, keeping the end positions up to hi
+  void materialize_block (int b, int hi);
+  // copies one end position's band rows to and from checkpoint b
+  void checkpoint_save (int b, int end);
+  void checkpoint_load (int b, int end);
+  // the lowest end position of block b, and the block an end position is in
+  inline int block_start (int b) const { return b * block; }
+  inline int block_of (int end) const { return end / block; }
+
+  ECFG_EM_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = false, int groups = 0, int block = 0, int reach = 0, int pinned = 0);
 
   // EM methods
   inline bool calc_annot_emit_ll (int subseq_idx, int state_idx, Loge& annot_emit_ll);  // calculates likelihood due to probabilistic/deterministic annotation tracks, places in annot_emit_ll, returns true if annot_emit_ll > -InfinityLoge
@@ -275,12 +388,45 @@ struct ECFG_trainer
 // In this matrix, cell(SUBSEQ,STATE) is the sum-of-scores for all parse subtrees rooted in STATE and emitting SUBSEQ
 struct ECFG_inside_matrix : ECFG_EM_matrix, ECFG_inside_calculator
 {
-  // constructor
-  ECFG_inside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = false);
+  // constructor. `groups` and `pinned` are passed to ECFG_matrix; `block` and
+  // `reach` turn on checkpointing, which needs a window.
+  ECFG_inside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = false, int groups = 0, int block = 0, int reach = 0, int pinned = 0);
   // build method
   void fill();
+  void fill_subseq_states (int subseq_idx);
+
   // virtual ECFG_inside_calculator method
   Loge state_inside_ll (int state, const Subseq_coords& subseq) const;
+
+  // Inside log-likelihoods remembered from a checkpointed fill, for the same
+  // reason as ECFG_inside_outside_matrix::remembered_post_state_ll: the cell is
+  // gone by the time make_GFF() and the -confidence annotations ask for it, so
+  // the consumers of the fill remember the ones they will be asked for.
+  typedef map<pair<int,int>,Loge> State_inside_ll_map;  // keyed by (subseq_idx,state)
+  State_inside_ll_map remembered_state_inside_ll;
+  bool state_inside_ll_remembered;  // if true, state_inside_ll() reads the table
+  void remember_state_inside_ll (int state, int subseq_idx);
+
+private:
+  void fill_whole();
+};
+
+// Something that wants the posterior probabilities of a subsequence.
+// The streaming Outside algorithm keeps only a window of the matrix, so
+// everything that reads posteriors must read them while the subsequence's row
+// is still there: ECFG_outside_matrix::fill() calls subseq_complete() for each
+// subsequence as soon as its row, and every row the posteriors of that
+// subsequence depend on, have been filled. See doc/memory.md.
+struct ECFG_posterior_consumer
+{
+  virtual ~ECFG_posterior_consumer() { }
+  // the Outside row of this subsequence, and of every subsequence its
+  // posteriors depend on, has been filled
+  virtual void subseq_complete (int subseq_idx) = 0;
+  // every subsequence whose end is `end` has been handed over
+  virtual void end_position_complete (int end) { }
+  // the fill is over
+  virtual void fill_complete() { }
 };
 
 // Outside matrix
@@ -294,10 +440,35 @@ struct ECFG_outside_matrix : ECFG_matrix
   ECFG_counts* counts;
   vector<vector<Update_statistics*> > lineage_stats;
   bool want_substitution_counts;  // if false, EM down-fill won't be called
+
+  // Streaming. If stream is true (and the envelope is banded), fill() visits
+  // the subsequences one end position at a time, from the end of the alignment
+  // backwards, keeping only the rows that the rest of the fill can still read,
+  // and hands each subsequence to `consumer` as it is finished. The cell values
+  // are the same either way: each cell's terms are summed in the same order,
+  // only the order in which the cells are filled changes.
+  bool stream;
+  ECFG_posterior_consumer* consumer;
+
   // constructor
-  ECFG_outside_matrix (ECFG_inside_matrix& inside, ECFG_counts* counts);
+  ECFG_outside_matrix (ECFG_inside_matrix& inside, ECFG_counts* counts, bool stream = false);
+
   // build method
   void fill();
+
+  // how many end positions beyond its own a subsequence's row can be read from
+  int lookahead() const;
+
+private:
+  // fill orders: in order of the envelope's own indexing (every row held), and
+  // one end position at a time (only a window of rows held)
+  void fill_whole();
+  void fill_streaming();
+  // the body of both: fills cell(dest_subseq_idx,d) and, with counts, adds this
+  // cell's contribution to them
+  void fill_cell (int dest_subseq_idx, int d, Loge inside_final_ll,
+		  vector<Subseq::Bifurc_out_l>& bif_outl, vector<Subseq::Bifurc_out_r>& bif_outr,
+		  int& bif_outl_subseq_idx, int& bif_outr_subseq_idx);
 };
 
 // Inside-outside matrix
@@ -308,10 +479,21 @@ struct ECFG_inside_outside_matrix : Grammar_state_enum, ECFG_posterior_probabili
   ECFG_outside_matrix outside;
 
   // constructor
-  ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts = 0, bool use_fast_prune = false);
+  ECFG_inside_outside_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, ECFG_counts* counts = 0, bool use_fast_prune = false, bool stream = false, bool checkpoint_inside = false);
 
   // fill method
   void fill();
+
+  // Posterior log-probabilities remembered from a streaming fill. After a
+  // streaming fill the Outside matrix is gone, so post_state_ll() answers from
+  // this table instead of recomputing; remember() puts a value in it, which the
+  // consumers of the fill do while the rows are still there. A (state,subseq)
+  // pair that is not in the table has not been asked for before, which is a bug
+  // in the caller, so looking one up throws.
+  typedef map<pair<int,int>,Loge> Post_state_ll_map;  // keyed by (subseq_idx,state)
+  Post_state_ll_map remembered_post_state_ll;
+  bool post_state_ll_remembered;  // if true, post_state_ll() reads remembered_post_state_ll
+  void remember_post_state_ll (int dest_state, int subseq_idx);
 
   // Posterior log-probability calculation methods.
   // These give the posterior log-probability that a parse tree contains a subtree whose root is labeled DEST,
@@ -320,6 +502,7 @@ struct ECFG_inside_outside_matrix : Grammar_state_enum, ECFG_posterior_probabili
   // In the case of post_transition_sc(), it's also required that the parent of the node labeled DEST must be labeled SRC.
   Loge post_transition_ll (int src_state, int dest_state, int subseq_idx) const;
   Loge post_state_ll (int dest_state, int subseq_idx) const;
+  Loge compute_post_state_ll (int dest_state, int subseq_idx) const;  // reads the Outside matrix, ignoring remembered_post_state_ll
 
   Loge post_transition_ll (int src_state, int dest_state, const Subseq_coords& subseq) const;
   Loge post_state_ll (int dest_state, const Subseq_coords& subseq) const;
@@ -328,7 +511,115 @@ struct ECFG_inside_outside_matrix : Grammar_state_enum, ECFG_posterior_probabili
   void annotate (Stockholm& stock, GFF_list& gff_list, const sstring& seqname, const ECFG_cell_score_map& annot, const sstring& logpostprob_tag) const;
   void annotate_all_post_state_ll (GFF_list& gff_list, const sstring& seqname, const ECFG_cell_score_map& annot, const sstring& annot_tag, double min_postprob = 0.) const;
   void annotate_post_prob (GFF_list& gff_list, const sstring& seqname, int state, const Subseq_coords& subseq, const map<sstring,sstring>* extra_annotations = 0) const;
+  // as annotate_post_prob, with the posterior log-probability and the Inside
+  // log-likelihood given rather than looked up, for a streaming fill that read
+  // them while the rows were still there
+  void push_post_prob_gff (GFF_list& gff_list, const sstring& seqname, int state, const Subseq_coords& subseq, Loge inout_ll, Loge inside_ll, const map<sstring,sstring>* extra_annotations = 0) const;
   void annotate_hidden_classes (Stockholm& stock, const ECFG_cell_score_map& annot);
+};
+
+// Posterior consumers for the streaming Outside algorithm.
+//
+// Each of these does, one subsequence at a time, what a loop over the finished
+// Outside matrix does after a non-streaming fill, and each is written to give
+// bit-for-bit the same answer: floating-point sums are accumulated in the
+// subsequence order the whole-matrix loop uses, and GFF records are numbered in
+// the order the whole-matrix loop creates them. See doc/memory.md.
+
+// Several consumers, called in the order they were added
+struct ECFG_posterior_consumer_list : ECFG_posterior_consumer
+{
+  vector<ECFG_posterior_consumer*> consumer;
+  void add (ECFG_posterior_consumer* c) { if (c) consumer.push_back (c); }
+  void subseq_complete (int subseq_idx)
+  {
+    for_const_contents (vector<ECFG_posterior_consumer*>, consumer, c)
+      (*c)->subseq_complete (subseq_idx);
+  }
+  void end_position_complete (int end)
+  {
+    for_const_contents (vector<ECFG_posterior_consumer*>, consumer, c)
+      (*c)->end_position_complete (end);
+  }
+  void fill_complete()
+  {
+    for_const_contents (vector<ECFG_posterior_consumer*>, consumer, c)
+      (*c)->fill_complete();
+  }
+};
+
+// Remembers the posterior log-probabilities of the (subsequence,state) cells of
+// a CYK parse, which are what the confidence (--confidence) and GFF annotations
+// ask for once the fill is over.
+struct ECFG_traced_posteriors : ECFG_posterior_consumer
+{
+  ECFG_inside_outside_matrix& inout;
+  map<int,vector<int> > traced_states;  // traced_states[subseq_idx] = the states of the parse there
+  ECFG_traced_posteriors (ECFG_inside_outside_matrix& inout, const ECFG_cell_score_map& annot);
+  void subseq_complete (int subseq_idx);
+};
+
+// Adds up the wiggle track scores. A track's score for a column is a sum over
+// (subsequence,component) pairs, which a whole-matrix pass adds up in order of
+// ascending subsequence index; the streaming fill meets them in another order,
+// so each column's terms are collected, with that index as their key, until no
+// more can arrive, and then sorted and added up.
+struct ECFG_wiggle_accumulator : ECFG_posterior_consumer
+{
+  const ECFG_scores& ecfg;
+  const ECFG_envelope& env;
+  const ECFG_posterior_probability_calculator& pp_calc;
+  vector<vector<double> > component_weight;  // component_weight[track][component]
+  vector<vector<double> > wig_score;  // wig_score[track][column], the finished track scores
+  // a term of a column's score, with the key that orders it as a whole-matrix
+  // pass would add it: (subsequence index, component)
+  struct Keyed_term {
+    long long key;
+    double term;
+    Keyed_term (long long key = 0, double term = 0.) : key (key), term (term) { }
+    bool operator< (const Keyed_term& t) const { return key < t.key; }
+  };
+  vector<vector<vector<Keyed_term> > > pending;  // pending[track][column]
+  int column_reach;     // a column can take no more terms once the fill is column_reach positions below it
+  int flush_above;      // columns above this one have been added up
+  vector<Prob> post_prob;  // scratch: post_prob[state] at the current subsequence
+  vector<int> post_prob_subseq;  // the subsequence post_prob[state] was computed for
+
+  ECFG_wiggle_accumulator (const ECFG_scores& ecfg, const ECFG_envelope& env,
+			   const ECFG_posterior_probability_calculator& pp_calc);
+  void subseq_complete (int subseq_idx);
+  void end_position_complete (int end);
+  void fill_complete();
+private:
+  void flush_column (int column);
+};
+
+// Writes the GFF records of --postprob. A whole-matrix pass creates them in
+// order of ascending subsequence index, and each carries an ID that is its
+// position in the GFF list, so the streaming fill collects them with that index
+// as their key and flush() sorts them and numbers them.
+struct ECFG_postprob_annotator : ECFG_posterior_consumer
+{
+  const ECFG_inside_outside_matrix& inout;
+  sstring seqname, annot_tag;
+  const ECFG_cell_score_map& annot;
+  double min_postprob;
+  // a record waiting to be written, with the key that orders it as a
+  // whole-matrix pass would create it: (subsequence index, state)
+  struct Keyed_record {
+    long long key;
+    int subseq_idx, state;
+    bool in_parse;  // the CYK parse has this state at this subsequence
+    Loge ll;        // the posterior log-probability, read while the row was there
+    Loge inside_ll; // the Inside log-likelihood, likewise
+    bool operator< (const Keyed_record& r) const { return key < r.key; }
+  };
+  vector<Keyed_record> pending;
+
+  ECFG_postprob_annotator (const ECFG_inside_outside_matrix& inout, const sstring& seqname,
+			   const ECFG_cell_score_map& annot, const sstring& annot_tag, double min_postprob);
+  void subseq_complete (int subseq_idx);
+  void flush (GFF_list& gff_list);  // call once the fill is over, before anything else adds to gff_list
 };
 
 // CYK matrix
@@ -338,14 +629,24 @@ struct ECFG_CYK_matrix : ECFG_EM_matrix
   // data
   int final_state;  // state of final cell, for traceback
 
-  // constructor
-  ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = true);
+  // constructor. `groups` and `pinned` are passed to ECFG_matrix; `block` and
+  // `reach` turn on checkpointing, which needs a window.
+  ECFG_CYK_matrix (const ECFG_scores& ecfg, Stockholm& stock, const Aligned_score_profile& asp, const ECFG_envelope& env, bool use_fast_prune = true, int groups = 0, int block = 0, int reach = 0, int pinned = 0);
 
   // build method
   void fill();
+  void fill_subseq_states (int subseq_idx);
 
-  // Traceback/annotation method
+  // Traceback/annotation method. With a checkpointed matrix the traceback takes
+  // the cells of the parse tree in order of descending end position -- a child
+  // of a cell ends no later than the cell does, so that order still reaches a
+  // parent before its children -- and walks the window back as it goes. The
+  // parse tree, and so the result, is the same either way: only the order in
+  // which its cells are visited changes.
   ECFG_cell_score_map traceback();  // automatically annotates Stockholm alignment
+
+private:
+  void fill_whole();
 };
 
 
@@ -597,7 +898,7 @@ void ECFG_EM_matrix::fill_sum_state (int source_subseq_idx, int source_state_idx
 	  const int r = info.rdest;
 
 	  for_const_contents (vector<Subseq::Bifurc_in>, bif_in, b)
-	    NatsPSumAcc (ll, NatsPMul (cell (b->l, l), cell (b->r, r)));
+	    NatsPSumAcc (ll, NatsPMul (cell_at (b->l, l), cell_at (b->r, r)));
 	}
       else
 	{
@@ -614,7 +915,7 @@ void ECFG_EM_matrix::fill_sum_state (int source_subseq_idx, int source_state_idx
 	      for (int outgoing_idx = 0; outgoing_idx < (int) outgoing_s.size(); ++outgoing_idx)
 		{
 		  const int d = outgoing_s[outgoing_idx];
-		  NatsPSumAcc (ll, NatsPMul (cell (dest_subseq_idx, d), outgoing_ll_s[outgoing_idx]));
+		  NatsPSumAcc (ll, NatsPMul (cell_at (dest_subseq_idx, d), outgoing_ll_s[outgoing_idx]));
 		}
 
 	      // add emit score (even if fill_up fails, in which case emit score might be -inf)
@@ -626,7 +927,7 @@ void ECFG_EM_matrix::fill_sum_state (int source_subseq_idx, int source_state_idx
     }
 
   // store
-  cell (source_subseq_idx, source_state_idx) = ll;
+  cell_ref (source_subseq_idx, source_state_idx) = ll;
 }
 
 void ECFG_EM_matrix::fill_max_state (int source_subseq_idx, int source_state_idx)
@@ -645,7 +946,7 @@ void ECFG_EM_matrix::fill_max_state (int source_subseq_idx, int source_state_idx
 	  const int r = info.rdest;
 
 	  for_const_contents (vector<Subseq::Bifurc_in>, bif_in, b)
-	    ll = max (ll, NatsPMul (cell (b->l, l), cell (b->r, r)));
+	    ll = max (ll, NatsPMul (cell_at (b->l, l), cell_at (b->r, r)));
 	}
       else
 	{
@@ -662,7 +963,7 @@ void ECFG_EM_matrix::fill_max_state (int source_subseq_idx, int source_state_idx
 	      for (int outgoing_idx = 0; outgoing_idx < (int) outgoing_s.size(); ++outgoing_idx)
 		{
 		  const int d = outgoing_s[outgoing_idx];
-		  ll = max (ll, NatsPMul (cell (dest_subseq_idx, d), outgoing_ll_s[outgoing_idx]));
+		  ll = max (ll, NatsPMul (cell_at (dest_subseq_idx, d), outgoing_ll_s[outgoing_idx]));
 		}
 
 	      // add emit score (even if fill_up fails, in which case emit score might be -inf)
@@ -674,7 +975,7 @@ void ECFG_EM_matrix::fill_max_state (int source_subseq_idx, int source_state_idx
     }
 
   // store
-  cell (source_subseq_idx, source_state_idx) = ll;
+  cell_ref (source_subseq_idx, source_state_idx) = ll;
 }
 
 Loge ECFG_matrix::trans_ll (int src_state, int dest_state) const

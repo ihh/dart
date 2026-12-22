@@ -382,6 +382,11 @@ struct ECFG_scores : ECFG<Score>
 		    const ECFG_envelope& env,
 		    const ECFG_posterior_probability_calculator& pp_calc,
 		    const char* chrom = "alignment");
+  // writes track scores worked out elsewhere (see ECFG_wiggle_accumulator)
+  void write_wiggle (ostream& wig_stream,
+		     const ECFG_envelope& env,
+		     const vector<vector<double> >& wig_score,
+		     const char* chrom = "alignment") const;
 
   // evaluate PFunc's for parametric rates & probabilities
   void eval_funcs();
