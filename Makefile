@@ -188,7 +188,7 @@ SCHEME_EMBEDDED_SRC := src/util/scheme_embedded.cc
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries web jbrowse aligner aligner-wasm aligner-test grammar-library test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated doc doc-test clean
+.PHONY: all wasm wasm-binaries web jbrowse aligner aligner-wasm aligner-test pairhmm pairhmm-test grammar-library test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated doc doc-test clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -241,6 +241,19 @@ aligner:
 aligner-test:
 	@command -v cargo >/dev/null || { echo "cargo not found: install Rust (https://rustup.rs)" >&2; exit 1; }
 	cd $(ALIGNER_DIR) && cargo test --release
+
+# The codon-aware pair HMM in aligner/, a research prototype: it aligns two
+# sequences and infers their reading frame in one dynamic program. Separate
+# from nextclade-align/, which is a production aligner with fixed scores.
+PAIRHMM_DIR := aligner
+
+pairhmm:
+	@command -v cargo >/dev/null || { echo "cargo not found: install Rust (https://rustup.rs)" >&2; exit 1; }
+	cd $(PAIRHMM_DIR) && cargo build --release
+
+pairhmm-test:
+	@command -v cargo >/dev/null || { echo "cargo not found: install Rust (https://rustup.rs)" >&2; exit 1; }
+	cd $(PAIRHMM_DIR) && cargo test --release
 
 # grammars/library.json: the grammars the JBrowse plugin offers for training,
 # decided by running xrate over grammars/. Regenerate it when a grammar is

@@ -73,6 +73,19 @@ make aligner-wasm   # the WebAssembly build the JBrowse plugin loads
 
 See [nextclade-align/README.md](nextclade-align/README.md).
 
+`aligner/` is a second, separate crate: a codon-aware pair HMM that aligns two
+sequences and infers their reading frame in one dynamic program, rather than
+scoring indels with frame-aware penalties as `nextclade-align` does. It is a
+research prototype, not used by the plugin, and nothing else in the repository
+depends on it:
+
+```sh
+make pairhmm        # aligner/target/release/aligner
+make pairhmm-test   # its tests
+```
+
+See [aligner/README.md](aligner/README.md).
+
 The JBrowse plugin offers a library of grammars for training. Which grammars
 are in it is decided by running `xrate` over `grammars/`:
 
@@ -100,6 +113,7 @@ after adding or changing a grammar. See
 | [web/README.md](web/README.md) | the web page, bubble plots of rate matrices, and running xrate from JavaScript |
 | [jbrowse/README.md](jbrowse/README.md) | the JBrowse 2 plugins |
 | [nextclade-align/README.md](nextclade-align/README.md) | the aligner that makes the alignments, and how it was extracted |
+| [aligner/README.md](aligner/README.md) | the codon-aware pair HMM: a research prototype that aligns and finds genes at once |
 | [tests/README.md](tests/README.md) | the tests |
 
 ## Repository layout

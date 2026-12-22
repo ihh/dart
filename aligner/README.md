@@ -6,6 +6,13 @@ finder and an aligner at once. This is stage 1 of a progressive codon-aware
 aligner: pairwise posteriors and the parameter fitting behind them. The
 consistency transformation and the progressive multiple alignment are not here.
 
+This is not `nextclade-align/`, the aligner the JBrowse plugin uses. That one
+scores a fixed alignment with frame-aware gap penalties, which make an indel in
+coding sequence *prefer* a codon boundary; this one carries the reading frame in
+its state space, so with frameshifts forbidden an indel inside a gene *is* a
+whole number of codons on every path of the model. Nothing else in the
+repository depends on this crate.
+
 ## The model
 
 The hidden state is a pair `(region, alignment state)`.
