@@ -219,7 +219,7 @@ struct SweepRow {
     secs: f64,
 }
 
-fn run_sweep(factors: &[f64], target: usize, reps: usize, trained: bool) -> Vec<SweepRow> {
+fn run_sweep(factors: &[f64], target: usize, reps: usize, trained: bool, gene_rich: bool) -> Vec<SweepRow> {
     let mut out = Vec::new();
     for &factor in factors {
         let mut base = Params::default();
@@ -231,8 +231,13 @@ fn run_sweep(factors: &[f64], target: usize, reps: usize, trained: bool) -> Vec<
         base.gamma_i = 0.02;
         base.eps_c = 0.55;
         base.eps_i = 0.65;
-        base.tau_start = 0.0015;
-        base.tau_stop = 0.0008;
+        if gene_rich {
+            base.tau_start = 0.006;
+            base.tau_stop = 0.004;
+        } else {
+            base.tau_start = 0.0015;
+            base.tau_stop = 0.0008;
+        }
         base.psi = 0.0;
         let truth = scaled(&base, factor);
 
@@ -301,15 +306,21 @@ fn run_sweep(factors: &[f64], target: usize, reps: usize, trained: bool) -> Vec<
     out
 }
 
-fn cmd_accuracy(target: usize, reps: usize) {
+fn cmd_accuracy(target: usize, reps: usize, gene_rich: bool) {
     let factors = [0.3, 0.6, 1.0, 1.4, 1.8, 2.4, 3.0];
-    let rows = run_sweep(&factors, target, reps, true);
+    let rows = run_sweep(&factors, target, reps, true, gene_rich);
     println!("# Accuracy against the known frame and the known alignment");
     println!();
     println!(
         "Simulated pairs of about {} bases, {} replicates per row, scoring with \
-         the generating parameters.",
-        target, reps
+         the generating parameters. Gene structure: {}.",
+        target,
+        reps,
+        if gene_rich {
+            "several short genes per sequence"
+        } else {
+            "one long polyprotein, as the target viruses have"
+        }
     );
     println!();
     println!("| divergence factor | nucleotide identity | coding positions | frame correct | non-coding positions | non-coding correct | MEA sensitivity | MEA PPV | P>0.5 sensitivity | P>0.5 PPV |");
@@ -338,6 +349,214 @@ fn cmd_accuracy(target: usize, reps: usize) {
         ts,
         tc as f64 / ts / 1e6
     );
+}
+
+
+/// Dispersion of a composition model across frames: the mean over contexts of
+/// the Jensen-Shannon divergence between the coding and the intergenic
+/// conditional, in bits. Zero means the frame is invisible to composition.
+fn frame_signal(p: &Params) -> [f64; 3] {
+    let mut out = [0.0f64; 3];
+    for f in 0..3 {
+        let mut acc = 0.0;
+        for ctx in 0..aligner::alphabet::NCTX {
+            let a = p.pi[f][ctx];
+            let b = p.pi[IG][ctx];
+            let mut js = 0.0;
+            for k in 0..4 {
+                let m = 0.5 * (a[k] + b[k]);
+                if a[k] > 0.0 {
+                    js += 0.5 * a[k] * (a[k] / m).ln();
+                }
+                if b[k] > 0.0 {
+                    js += 0.5 * b[k] * (b[k] / m).ln();
+                }
+            }
+            acc += js / std::f64::consts::LN_2;
+        }
+        out[f] = acc / aligner::alphabet::NCTX as f64;
+    }
+    out
+}
+
+/// Where the frame posterior's information comes from: composition, which is
+/// visible in one sequence, or the per-codon-position substitution rate, which
+/// needs both.
+fn cmd_ablate(target: usize, reps: usize, gene_rich: bool) {
+    let mut truth = Params::default();
+    truth.pi = sim::codon_params(7, 0.02);
+    truth.hky.kappa = 4.0;
+    truth.hky.phi = truth.null_composition();
+    truth.t = [0.30, 0.18, 1.10, 0.75, 0.0];
+    truth.gamma_c = 0.004;
+    truth.gamma_i = 0.02;
+    truth.eps_c = 0.55;
+    truth.eps_i = 0.65;
+    if gene_rich {
+        truth.tau_start = 0.006;
+        truth.tau_stop = 0.004;
+    } else {
+        truth.tau_start = 0.0015;
+        truth.tau_stop = 0.0008;
+    }
+    truth.psi = 0.0;
+
+    let fs = frame_signal(&truth);
+    println!("# Which signal the frame posterior is using");
+    println!();
+    println!(
+        "The generating composition model separates the codon positions from \
+         intergenic sequence by {:.3}, {:.3} and {:.3} bits of Jensen-Shannon \
+         divergence per position, averaged over contexts.",
+        fs[0], fs[1], fs[2]
+    );
+    println!();
+    println!("Scoring models:");
+    println!();
+    println!("- *full* is the generating model.");
+    println!("- *no composition* flattens the three coding conditionals onto the");
+    println!("  intergenic one, leaving only the per-codon-position substitution rates.");
+    println!("- *no rate contrast* sets every coding position's divergence to their");
+    println!("  mean, leaving only composition.");
+    println!("- *neither* removes both and should recover nothing.");
+    println!();
+    println!("A model with neither signal has nothing to tell it the phase of a gene, so");
+    println!("it locks each gene into an arbitrary one; per-replicate accuracy is then");
+    println!("close to zero or close to one, which the range column shows.");
+    println!();
+    println!("| divergence factor | nucleotide identity | scoring model | coding frame correct | range over replicates | non-coding correct | MEA sensitivity |");
+    println!("|---|---|---|---|---|---|---|");
+    for &factor in &[0.6f64, 1.0, 1.8, 3.0] {
+        let gen = scaled(&truth, factor);
+        let mut variants: Vec<(&str, Params)> = Vec::new();
+        variants.push(("full", gen.clone()));
+        let mut nc = gen.clone();
+        for f in 0..3 {
+            nc.pi[f] = nc.pi[IG];
+        }
+        variants.push(("no composition", nc));
+        let mut nr = gen.clone();
+        let mean = (nr.t[0] + nr.t[1] + nr.t[2]) / 3.0;
+        for f in 0..3 {
+            nr.t[f] = mean;
+        }
+        variants.push(("no rate contrast", nr));
+        let mut nn = gen.clone();
+        for f in 0..3 {
+            nn.pi[f] = nn.pi[IG];
+            nn.t[f] = mean;
+        }
+        nn.t[IG] = mean;
+        variants.push(("neither", nn));
+
+        let mut idsum = 0.0;
+        let mut res: Vec<(usize, usize, usize, usize, f64)> = vec![(0, 0, 0, 0, 0.0); variants.len()];
+        let mut per_rep: Vec<Vec<f64>> = vec![Vec::new(); variants.len()];
+        for rep in 0..reps {
+            let s = sim::simulate(&gen, target, 8800 + rep as u64 * 17);
+            idsum += identity(&s.x, &s.y, &s.pairs);
+            for (v, (_, q)) in variants.iter().enumerate() {
+                let mut q = q.clone();
+                q.pi[NUL] = train::fit_null(&[&s.x, &s.y], 0.5);
+                q.hky.phi = q.null_composition();
+                let ex = SeqEmit::new(&s.x, &q);
+                let ey = SeqEmit::new(&s.y, &q);
+                let env = Envelope::full(s.x.len(), s.y.len());
+                let stride = choose_stride(s.x.len(), env.max_width(), 512);
+                let post = Dp::new(&q, &ex, &ey, env).posteriors(stride, 0.01);
+                let (a, b, c, d) = frame_recovery(&post.frame_x, &s.frame_x);
+                let pred = mea::decode(&post.match_post, s.y.len());
+                let (sn, _) = mea::accuracy(&pred, &s.pairs);
+                res[v].0 += a;
+                res[v].1 += b;
+                res[v].2 += c;
+                res[v].3 += d;
+                res[v].4 += sn;
+                per_rep[v].push(b as f64 / a.max(1) as f64);
+            }
+        }
+        for (v, (name, _)) in variants.iter().enumerate() {
+            let r = res[v];
+            let lo = per_rep[v].iter().cloned().fold(f64::INFINITY, f64::min);
+            let hi = per_rep[v].iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+            println!(
+                "| {:.1} | {:.3} | {} | {:.3} | {:.2} to {:.2} | {:.3} | {:.3} |",
+                factor,
+                idsum / reps as f64,
+                name,
+                r.1 as f64 / r.0.max(1) as f64,
+                lo,
+                hi,
+                r.3 as f64 / r.2.max(1) as f64,
+                r.4 / reps as f64
+            );
+        }
+    }
+}
+
+
+/// Whether allowing frameshifting indels buys anything on data that has them.
+fn cmd_frameshift(target: usize, reps: usize) {
+    let mut base = Params::default();
+    base.pi = sim::codon_params(7, 0.02);
+    base.hky.kappa = 4.0;
+    base.hky.phi = base.null_composition();
+    base.t = [0.30, 0.18, 1.10, 0.75, 0.0];
+    base.gamma_c = 0.004;
+    base.gamma_i = 0.02;
+    base.eps_c = 0.55;
+    base.eps_i = 0.65;
+    base.tau_start = 0.006;
+    base.tau_stop = 0.004;
+
+    println!("# Frameshifting indels");
+    println!();
+    println!("Data generated with `psi` as given, then scored both ways. `psi = 0` in the");
+    println!("scoring model forbids a coding indel whose length is not a multiple of three,");
+    println!("so on frameshifted data it has to explain the indel some other way.");
+    println!();
+    println!("| generating psi | scoring psi | coding frame correct | non-coding correct | MEA sensitivity | MEA PPV | mean ln-odds |");
+    println!("|---|---|---|---|---|---|---|");
+    for &gen_psi in &[0.0f64, 0.25] {
+        let mut gen = base.clone();
+        gen.psi = gen_psi;
+        for &score_psi in &[0.0f64, 0.25] {
+            let (mut nc, mut cc, mut ni, mut ci) = (0usize, 0usize, 0usize, 0usize);
+            let (mut sn, mut pv, mut lo) = (0.0, 0.0, 0.0);
+            for rep in 0..reps {
+                let s = sim::simulate(&gen, target, 6100 + rep as u64 * 29);
+                let mut q = gen.clone();
+                q.psi = score_psi;
+                q.pi[NUL] = train::fit_null(&[&s.x, &s.y], 0.5);
+                q.hky.phi = q.null_composition();
+                let ex = SeqEmit::new(&s.x, &q);
+                let ey = SeqEmit::new(&s.y, &q);
+                let env = Envelope::full(s.x.len(), s.y.len());
+                let stride = choose_stride(s.x.len(), env.max_width(), 512);
+                let post = Dp::new(&q, &ex, &ey, env).posteriors(stride, 0.01);
+                let (a, b, c, d) = frame_recovery(&post.frame_x, &s.frame_x);
+                nc += a;
+                cc += b;
+                ni += c;
+                ci += d;
+                let pred = mea::decode(&post.match_post, s.y.len());
+                let (a2, b2) = mea::accuracy(&pred, &s.pairs);
+                sn += a2;
+                pv += b2;
+                lo += post.ln_odds;
+            }
+            println!(
+                "| {:.2} | {:.2} | {:.3} | {:.3} | {:.3} | {:.3} | {:.0} |",
+                gen_psi,
+                score_psi,
+                cc as f64 / nc.max(1) as f64,
+                ci as f64 / ni.max(1) as f64,
+                sn / reps as f64,
+                pv / reps as f64,
+                lo / reps as f64
+            );
+        }
+    }
 }
 
 fn cmd_bench(sizes: &[usize], budget: usize, frameshift: bool) {
@@ -439,14 +658,34 @@ fn cmd_train(target: usize, pairs: usize, iters: usize, frameshift: bool) {
     truth.gamma_i = 0.02;
     truth.eps_c = 0.55;
     truth.eps_i = 0.65;
-    truth.tau_start = 0.0015;
-    truth.tau_stop = 0.0008;
+    // Genes short enough that a simulated sequence holds several of them, so
+    // that gene starts, gene stops and intergenic sequence are all observed
+    // often enough to be identifiable.
+    truth.tau_start = 0.006;
+    truth.tau_stop = 0.004;
     truth.psi = if frameshift { 0.25 } else { 0.0 };
 
     let mut data = Vec::new();
     for k in 0..pairs {
         let s = sim::simulate(&truth, target, 777 + k as u64 * 13);
         data.push((s.x, s.y));
+    }
+
+    let mut nseg = (0usize, 0usize, 0usize);
+    for (k, _) in data.iter().enumerate() {
+        let s = sim::simulate(&truth, target, 777 + k as u64 * 13);
+        let mut prev_cod = false;
+        for f in &s.frame_x {
+            let cod = *f != 3;
+            if cod && !prev_cod {
+                nseg.0 += 1;
+            }
+            if !cod && prev_cod {
+                nseg.1 += 1;
+            }
+            prev_cod = cod;
+        }
+        nseg.2 += s.frame_x.iter().filter(|&&f| f == 3).count();
     }
 
     let start = train::naive_start(Default::default());
@@ -461,6 +700,12 @@ fn cmd_train(target: usize, pairs: usize, iters: usize, frameshift: bool) {
     println!(
         "{} pairs of about {} bases, {} Baum-Welch iterations from a flat start, {:.1} s.",
         pairs, target, iters, dt
+    );
+    println!();
+    println!(
+        "The training sequences `x` hold {} gene starts, {} gene stops and {} \
+         non-coding bases, which is how much data each of those parameters has.",
+        nseg.0, nseg.1, nseg.2
     );
     println!();
     println!("| parameter | true | start | fitted |");
@@ -491,6 +736,42 @@ fn cmd_train(target: usize, pairs: usize, iters: usize, frameshift: bool) {
             name,
             train::mean_kl(&truth.pi[f], &start.pi[f]),
             train::mean_kl(&truth.pi[f], &fitted.pi[f])
+        );
+    }
+    println!();
+    {
+        let mut c = aligner::dp::Counts::default();
+        for (x, y) in &data {
+            let ex = SeqEmit::new(x, &fitted);
+            let ey = SeqEmit::new(y, &fitted);
+            let env = Envelope::full(x.len(), y.len());
+            let stride = choose_stride(x.len(), env.max_width(), 512);
+            Dp::new(&fitted, &ex, &ey, env).sweep(stride, 2.0, Some(&mut c));
+        }
+        let mut open_c = 0.0;
+        let mut open_i = 0.0;
+        let mut ext_c = 0.0;
+        for s in 0..states::NSTATE {
+            for t in 0..states::NSTATE {
+                let (sa, ta) = (states::align_of(s), states::align_of(t));
+                let coding = states::region_of(s) != states::INTERGENIC;
+                if sa == states::M && ta != states::M {
+                    if coding {
+                        open_c += c.trans[s][t];
+                    } else {
+                        open_i += c.trans[s][t];
+                    }
+                }
+                if sa != states::M && ta == sa && coding {
+                    ext_c += c.trans[s][t];
+                }
+            }
+        }
+        println!(
+            "Expected gap openings in the training set: {:.0} coding, {:.0} intergenic; \
+             {:.0} coding gap extensions. A coding gap is a whole number of codons, so \
+             only every third extension is informative about epsilon.",
+            open_c, open_i, ext_c
         );
     }
     println!();
@@ -574,7 +855,8 @@ fn cmd_real(set: &str, gbk: &str, refname: &str, others: &[String], iters: usize
     }
 
     let mut p = train::naive_start(Default::default());
-    p.pi = sim::codon_params(7, 0.02);
+    let all: Vec<&[u8]> = data.iter().flat_map(|(a, b)| [a.as_slice(), b.as_slice()]).collect();
+    p.pi = train::phase_init(&all, 0.5);
     p.t = [0.35, 0.22, 1.2, 0.9, 0.0];
     p.gamma_c = 0.006;
     p.gamma_i = 0.03;
@@ -662,6 +944,35 @@ fn cmd_real(set: &str, gbk: &str, refname: &str, others: &[String], iters: usize
     }
 }
 
+fn cmd_annot(gbk: &str) {
+    let a = genbank::read(gbk).expect("genbank");
+    let mut hist = [0usize; 8];
+    for &f in &a.frames {
+        hist[f as usize & 7] += 1;
+    }
+    let ncov = a.frames.iter().filter(|&&f| f != 0).count();
+    let nmulti = a.frames.iter().filter(|&&f| f.count_ones() > 1).count();
+    println!(
+        "{}: accession {}, {} bases, {} forward CDS features; {} bases in a CDS \
+         ({:.1}%), of which {} sit in more than one reading frame ({:.1}% of covered)",
+        gbk,
+        a.accession,
+        a.length,
+        a.n_cds,
+        ncov,
+        100.0 * ncov as f64 / a.length as f64,
+        nmulti,
+        100.0 * nmulti as f64 / ncov.max(1) as f64
+    );
+    print!("  codon-position mask histogram:");
+    for (k, h) in hist.iter().enumerate() {
+        if *h > 0 {
+            print!(" {:03b}={}", k, h);
+        }
+    }
+    println!();
+}
+
 fn cmd_states() {
     println!("# The state space");
     println!();
@@ -716,8 +1027,11 @@ fn main() {
     };
     match cmd {
         "validate" => cmd_validate(),
+        "frameshift" => cmd_frameshift(num(2, 1500), num(3, 4)),
+        "ablate" => cmd_ablate(num(2, 1200), num(3, 2), args.iter().any(|a| a == "--genes")),
         "states" => cmd_states(),
-        "accuracy" => cmd_accuracy(num(2, 3000), num(3, 3)),
+        "annot" => cmd_annot(args.get(2).expect("ann.gbk")),
+        "accuracy" => cmd_accuracy(num(2, 3000), num(3, 3), args.iter().any(|a| a == "--genes")),
         "train" => cmd_train(num(2, 3000), num(3, 3), num(4, 12), args.iter().any(|a| a == "--frameshift")),
         "bench" => {
             let sizes: Vec<usize> = args[2..]
@@ -737,7 +1051,7 @@ fn main() {
             cmd_real(set, gbk, refname, &others, iters)
         }
         _ => {
-            eprintln!("subcommands: validate states accuracy train bench band real");
+            eprintln!("subcommands: validate states accuracy ablate frameshift train bench band real");
         }
     }
     let _ = AMBIG;

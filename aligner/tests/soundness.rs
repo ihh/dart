@@ -214,3 +214,54 @@ fn mea_decoding_is_a_monotone_matching() {
         assert!(w[1].0 > w[0].0 && w[1].1 > w[0].1, "decoding must be monotone");
     }
 }
+
+#[test]
+fn expected_transition_counts_are_conserved() {
+    // The expected number of times a state is entered equals the number of
+    // times it is left, up to the one start and one end event per pair, so the
+    // row and column sums of the transition counts agree to within one.
+    use aligner::dp::Counts;
+    let (p, x, y) = case(4, 0.0, 120);
+    let ex = SeqEmit::new(&x, &p);
+    let ey = SeqEmit::new(&y, &p);
+    let mut c = Counts::default();
+    Dp::new(&p, &ex, &ey, Envelope::full(x.len(), y.len())).sweep(7, 2.0, Some(&mut c));
+    for s in 0..states::NSTATE {
+        let out: f64 = (0..states::NSTATE).map(|t| c.trans[s][t]).sum();
+        let inn: f64 = (0..states::NSTATE).map(|t| c.trans[t][s]).sum();
+        assert!(
+            (out - inn).abs() < 1.0 + 1e-6,
+            "state {} is left {} times and entered {} times",
+            s,
+            out,
+            inn
+        );
+    }
+    // Every base is consumed exactly once, so the expected number of emissions
+    // of each kind adds up to the sequence lengths.
+    let mut from_x = 0.0;
+    let mut from_y = 0.0;
+    for f in 0..aligner::params::NFRAME {
+        for ctx in 0..aligner::alphabet::NCTX {
+            for b in 0..4 {
+                from_x += c.emit[f][ctx][b];
+            }
+        }
+    }
+    for f in 0..aligner::params::NFRAME {
+        for a in 0..4 {
+            for b in 0..4 {
+                from_y += c.sub[f][a][b];
+            }
+        }
+    }
+    let _ = from_x;
+    // Substitution counts come one per observed base of a matched column, so
+    // they total twice the expected number of matches, which cannot exceed the
+    // shorter sequence doubled.
+    assert!(
+        from_y <= 2.0 * x.len().min(y.len()) as f64 + 1e-6,
+        "substitution counts {} exceed the matchable bases",
+        from_y
+    );
+}

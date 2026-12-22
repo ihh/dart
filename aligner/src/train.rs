@@ -15,7 +15,7 @@
 use crate::alphabet::NCTX;
 use crate::dp::{choose_stride, Counts, Dp, Envelope};
 use crate::emit::SeqEmit;
-use crate::params::{normalise, Params, IG, NFRAME, NUL};
+use crate::params::{normalise, Params, Pi, IG, NFRAME, NUL};
 use crate::states::NSTATE;
 use crate::subst::Hky;
 
@@ -304,6 +304,37 @@ pub fn mean_kl(a: &[[f64; 4]; NCTX], b: &[[f64; 4]; NCTX]) -> f64 {
         }
     }
     acc / NCTX as f64
+}
+
+/// Composition tables for a real genome, started from its own three-periodic
+/// structure: `pi[f]` counts positions whose index is congruent to `f` modulo
+/// three, and `pi[IG]` counts every position.
+///
+/// A protein-coding genome is three-periodic in composition whatever its genes'
+/// phase, so this separates the three codon positions from each other and from
+/// the mean without being told where any gene is. Which of the three tables
+/// ends up meaning "first codon position" depends on where the genome's coding
+/// happens to start, so the frame labels this produces are determined only up
+/// to a rotation; nothing downstream depends on which rotation it is.
+pub fn phase_init(seqs: &[&[u8]], prior: f64) -> Pi {
+    let mut pi: Pi = vec![[[prior; 4]; NCTX]; NFRAME];
+    for s in seqs {
+        for k in 0..s.len() {
+            let b = s[k];
+            if b == crate::alphabet::AMBIG {
+                continue;
+            }
+            let ctx = crate::alphabet::context_at(s, k);
+            pi[k % 3][ctx][b as usize] += 1.0;
+            pi[IG][ctx][b as usize] += 1.0;
+        }
+    }
+    for f in 0..NFRAME {
+        for ctx in 0..NCTX {
+            normalise(&mut pi[f][ctx]);
+        }
+    }
+    pi
 }
 
 /// A starting point that knows nothing about the truth: flat composition, a
