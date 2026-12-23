@@ -10,7 +10,7 @@ name: Pages
 
 on:
   push:
-    branches: [master]
+    branches: [main, master]
     paths:
       - 'web/**'
       - 'grammars/**'
@@ -60,11 +60,6 @@ jobs:
           ./emsdk install "$EMSDK_VERSION"
           ./emsdk activate "$EMSDK_VERSION"
 
-      - name: Build the site
-        run: |
-          source ~/emsdk/emsdk_env.sh
-          make web
-
       # The site is what is about to be published, so check that it runs an
       # analysis before it is uploaded, not only after.
       - name: Install Playwright
@@ -72,10 +67,16 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
 
-      - name: Test the site
+      # 'make test-web' builds the site through its 'web' prerequisite, so this
+      # one step does both. They cannot be split without sourcing emsdk in each:
+      # every run step is a fresh shell, and 'wasm' is a phony target, so the
+      # test target re-enters it and needs em++ on PATH too.
+      - name: Build and test the site
         env:
           REQUIRE_PLAYWRIGHT: 1
-        run: make test-web
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          make test-web
 
       - uses: actions/configure-pages@v5
 

@@ -25,8 +25,8 @@ it can be served from a subdirectory.
 ## The published site
 
 `.github/workflows/pages.yml` builds the site and publishes it to GitHub
-Pages at <https://evoldoers.github.io/xrate/> on each push to `master` that
-touches it, and can also be run by hand from the Actions tab. It runs
+Pages at <https://evoldoers.github.io/xrate/> on each push to the default
+branch that touches it, and can also be run by hand from the Actions tab. It runs
 `make test-web` before uploading, and then drives the deployed site itself:
 
 ```sh
