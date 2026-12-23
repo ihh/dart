@@ -6,7 +6,7 @@ the browser can align a region itself, but a figure has to be reproducible
 from pinned inputs, so the alignments are committed rather than rebuilt.
 
 Built by `tests/tools/align-viral-sets.sh`, which aligns each set in
-`../sets/` to its first member with the aligner in `../../../nextclade-align/`.
+`../sets/` to its first member with the aligner in `../../../third_party/nextclade-align/`.
 Re-running gives the same bytes: the aligner is deterministic and the sets are
 pinned.
 

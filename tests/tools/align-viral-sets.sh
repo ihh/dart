@@ -11,7 +11,7 @@
 # deterministic and the sets are pinned.
 set -u
 cd "$(dirname "$0")/../.."
-ALIGN=nextclade-align/target/release/align
+ALIGN=third_party/nextclade-align/target/release/align
 SETS=data/viral/sets
 OUT=data/viral/alignments
 

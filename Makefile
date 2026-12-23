@@ -132,7 +132,7 @@ XRATEDIR_DEFAULT ?= $(CURDIR)
 
 # Put every function and variable in its own section, and have the linker drop
 # the ones nothing reaches. xrate was carved out of the larger DART toolkit, so
-# a good deal of the retained code -- most of src/newmat, and much of the
+# a good deal of the retained code -- most of third_party/newmat, and much of the
 # sequence and alignment API that the removed programs used -- has no caller
 # left. On a release build this takes the native binary down by about a third,
 # and it matters more for the WebAssembly build, which a browser has to
@@ -153,7 +153,7 @@ CHIBI_CPPFLAGS := -I$(CHIBI_DIR)/include -DSEXP_USE_DL=0 -DSEXP_USE_MODULES=0 -D
 CHIBI_CFLAGS   ?= $(CHIBI_OPTFLAGS) -w
 CHIBI_CFLAGS   += $(SECTION_CFLAGS)
 
-CPPFLAGS += -Isrc $(CHIBI_CPPFLAGS) -DXRATEDIR_DEFAULT='"$(XRATEDIR_DEFAULT)"'
+CPPFLAGS += -Isrc -Ithird_party $(CHIBI_CPPFLAGS) -DXRATEDIR_DEFAULT='"$(XRATEDIR_DEFAULT)"'
 CXXFLAGS += -std=c++17 $(OPTFLAGS) -Wall $(SECTION_CFLAGS)
 LDFLAGS  += $(SECTION_LDFLAGS)
 LDLIBS   += -lm
@@ -168,10 +168,18 @@ endif
 # Sources
 
 # Library modules, in dependency order (each depends only on those after it).
-MODULES  := ecfg scfg hsm irrev tree seq util newmat randlib
+MODULES  := ecfg scfg hsm irrev tree seq util
+
+# Vendored libraries, built the same way but kept apart from xrate's own code.
+# -Ithird_party is what keeps their "newmat/..." and "randlib/..." includes
+# resolving from src/.
+VENDOR_MODULES := newmat randlib
 
 LIB_SRCS := $(filter-out src/ecfg/xrate.cc,$(foreach m,$(MODULES),$(wildcard src/$(m)/*.cc)))
 LIB_OBJS := $(patsubst src/%.cc,$(BUILD)/obj/%.o,$(LIB_SRCS))
+
+VENDOR_SRCS := $(foreach m,$(VENDOR_MODULES),$(wildcard third_party/$(m)/*.cc))
+VENDOR_OBJS := $(patsubst third_party/%.cc,$(BUILD)/obj/vendor/%.o,$(VENDOR_SRCS))
 
 # -ffast-math, for those objects only (see FASTMATH_SRCS above).
 FASTMATH_OBJS := $(patsubst src/%.cc,$(BUILD)/obj/%.o,$(FASTMATH_SRCS))
@@ -277,10 +285,10 @@ WEB_EXAMPLES := mammals.stk=tests/data/tree.stk codons.stk=tests/data/codon.stk 
   purine.stk=data/xrate/Purine.stock lysine.stk=data/xrate/Lysine.stock \
   sh2.stk=python/XGram/data/pf00017_withtree.stk
 
-# Nextclade's aligner (nextclade-align/), which supplies alignments to the
+# Nextclade's aligner (third_party/nextclade-align/), which supplies alignments to the
 # JBrowse plugin and precomputes them off line. Separate from the xrate build:
 # it needs a Rust toolchain, and nothing in xrate depends on it.
-ALIGNER_DIR  := nextclade-align
+ALIGNER_DIR  := third_party/nextclade-align
 ALIGNER_WASM := $(ALIGNER_DIR)/target/wasm32-unknown-unknown/release/nextclade_align.wasm
 
 aligner:
@@ -298,7 +306,7 @@ aligner-test:
 grammar-library: $(XRATE)
 	$(PYTHON) tests/tools/grammar-library.py
 
-# The WebAssembly build and its JavaScript bindings, in nextclade-align/pkg/,
+# The WebAssembly build and its JavaScript bindings, in $(ALIGNER_DIR)/pkg/,
 # which 'pnpm copy-xrate' copies into the plugin. wasm-bindgen's version has
 # to match the wasm-bindgen crate's, so install it with
 #   cargo install wasm-bindgen-cli --version 0.2.106 --locked
@@ -382,11 +390,15 @@ $(BUILD)/obj/chibi/gc.o: $(BUILD)/chibi-src/gc.c
 	$(CC) $(CHIBI_CPPFLAGS) $(CHIBI_CFLAGS) -I$(CHIBI_DIR) -MMD -MP -c -o $@ $<
 endif
 
-$(LIBXRATE): $(LIB_OBJS) $(CHIBI_OBJS)
+$(LIBXRATE): $(LIB_OBJS) $(VENDOR_OBJS) $(CHIBI_OBJS)
 	rm -f $@
 	$(AR) rcs $@ $^
 
 $(BUILD)/obj/%.o: src/%.cc
+	@mkdir -p $(dir $@)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c -o $@ $<
+
+$(BUILD)/obj/vendor/%.o: third_party/%.cc
 	@mkdir -p $(dir $@)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c -o $@ $<
 
@@ -396,14 +408,14 @@ $(BUILD)/obj/chibi/%.o: $(CHIBI_DIR)/%.c
 
 # The generated sources (see LOGTAGS and SCHEME_EMBEDDED_SRC above)
 generate:
-	$(PERL) tools/make-logtags.pl src > $(LOGTAGS).tmp && mv $(LOGTAGS).tmp $(LOGTAGS)
-	$(PERL) tools/make-logtags.pl --ts src > $(LOGTAGS_TS).tmp && mv $(LOGTAGS_TS).tmp $(LOGTAGS_TS)
+	$(PERL) tools/make-logtags.pl src third_party > $(LOGTAGS).tmp && mv $(LOGTAGS).tmp $(LOGTAGS)
+	$(PERL) tools/make-logtags.pl --ts src third_party > $(LOGTAGS_TS).tmp && mv $(LOGTAGS_TS).tmp $(LOGTAGS_TS)
 	$(PERL) tools/embed-scheme.pl $(SCHEME_EMBEDDED) > $(SCHEME_EMBEDDED_SRC).tmp && mv $(SCHEME_EMBEDDED_SRC).tmp $(SCHEME_EMBEDDED_SRC)
 
 check-generated:
 	@mkdir -p build/generated
-	@$(PERL) tools/make-logtags.pl src > build/generated/logtags.h
-	@$(PERL) tools/make-logtags.pl --ts src > build/generated/logTags.ts
+	@$(PERL) tools/make-logtags.pl src third_party > build/generated/logtags.h
+	@$(PERL) tools/make-logtags.pl --ts src third_party > build/generated/logTags.ts
 	@$(PERL) tools/embed-scheme.pl $(SCHEME_EMBEDDED) > build/generated/scheme_embedded.cc
 	@status=0; \
 	for f in $(LOGTAGS) $(LOGTAGS_TS) $(SCHEME_EMBEDDED_SRC); do \

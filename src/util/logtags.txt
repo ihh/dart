@@ -42,7 +42,7 @@ PLACER                       placing an unattached alignment row on the tree, ro
 PLACER_DEBUG                 the per-node scores the placer compares
 ALLOC                        each DP matrix as it is allocated, with its size, and the emission log-likelihoods in it
 
-# --- substitution-rate EM (src/hsm, src/irrev, src/newmat) ---
+# --- substitution-rate EM (src/hsm, src/irrev, third_party/newmat) ---
 RATE_EM                      rate-matrix EM: the expected log-likelihood before and after each M-step, and each M-step's convergence
 RATE_EM_PROGRESS             rate-matrix EM phase by phase: update statistics, Newton-Raphson, and why the loop stopped
 RATE_EM_INIT                 the up-down matrix and each position, as they are initialised
@@ -86,7 +86,6 @@ JOINTSUBMAT                  the joint substitution matrix at a given branch len
 CONDSUBMAT                   the conditional substitution matrix at a given branch length, for a reversible chain
 COND_SUBMAT                  the conditional substitution matrix at a given branch length, for an irreversible chain
 TREE_ALIGN                   building a tree from an alignment: each row, and each pairwise alignment it changes
-BENCHMARK                    each benchmark alignment as it is read, and the overlaps scored on it
 
 # --- sequences and alignments (src/seq, src/scfg) ---
 BIOSEQ                       each sequence and metascore as it is read
@@ -94,7 +93,6 @@ BIOSEQ_IO                    each sequence and metascore as it is read, from the
 STOCKHOLM                    each Stockholm alignment as it is read, and the annotations it does and does not carry
 DISTMATRIX                   the pairwise distance matrix, and the sequences it was estimated from
 COMPOSE                      the pairwise paths an alignment path is composed from, and the result
-SORTED_PAIRWISE_PATH         each pairwise path before sorting, and the columns the sort shunted
 FOLDENV                      the fold envelope as it is built, from a fold string or from scratch
 FOLDENV_START                the bounds chosen for a local or global fold envelope
 FOLDENV_DEBUG                the fold envelope on leaving the fold-string neighbourhood construction

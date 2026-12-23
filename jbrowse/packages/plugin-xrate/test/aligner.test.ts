@@ -67,7 +67,7 @@ describe('the Nextclade source', () => {
   it('is registered under a stable id and relaxes the seed-cover default', () => {
     expect(source.id).toBe(NEXTCLADE_SOURCE_ID)
     // Nextclade's own default of 0.33 is set for variation within a lineage
-    // and rejects most of a genus; see nextclade-align/README.md.
+    // and rejects most of a genus; see third_party/nextclade-align/README.md.
     expect(DEFAULT_MIN_SEED_COVER).toBeLessThan(0.33)
   })
 

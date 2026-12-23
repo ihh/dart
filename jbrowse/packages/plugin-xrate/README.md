@@ -26,11 +26,11 @@ server.
 The plugin includes xrate's WebAssembly build and the aligner's, so build
 those first, from the repository root (see
 [doc/WebAssembly.md](../../../doc/WebAssembly.md) and
-[nextclade-align/README.md](../../../nextclade-align/README.md)):
+[third_party/nextclade-align/README.md](../../../third_party/nextclade-align/README.md)):
 
 ```sh
 make wasm                # bin/xrate-web.mjs and bin/xrate-web.wasm
-make aligner-wasm        # nextclade-align/pkg/ (needs a Rust toolchain)
+make aligner-wasm        # third_party/nextclade-align/pkg/ (needs a Rust toolchain)
 cd jbrowse               # the pnpm workspace that holds the plugins
 pnpm install
 pnpm build               # packages/plugin-xrate/dist/ (and the other plugins)
@@ -117,7 +117,7 @@ Unaligned FASTA works too: the view offers to align it, and says what
 aligned it and what, if anything, it would not align. The first record is
 the reference and the rest are aligned to it, in its coordinates. The
 aligner is
-[Nextclade's](../../../nextclade-align/README.md), extracted and compiled to
+[Nextclade's](../../../third_party/nextclade-align/README.md), extracted and compiled to
 WebAssembly, whose gap penalties make indels in coding sequence prefer codon
 boundaries (a preference, not a constraint: see
 [data/viral/alignments/README.md](../../../data/viral/alignments/README.md)

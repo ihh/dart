@@ -29,15 +29,15 @@ const copies = [
   ['LICENSE-APACHE-2.0', 'dist/xrate/LICENSE-APACHE-2.0'],
   ['third_party/chibi-scheme/COPYING', 'dist/xrate/LICENSE-chibi-scheme'],
   // Nextclade's aligner, built by 'make aligner-wasm' in the repository root
-  ['nextclade-align/pkg/nextclade-align.js', 'dist/aligner/nextclade-align.js'],
-  ['nextclade-align/pkg/nextclade-align_bg.wasm', 'dist/aligner/nextclade-align_bg.wasm'],
-  ['nextclade-align/pkg/nextclade-align.d.ts', 'dist/aligner/nextclade-align.d.ts'],
-  ['nextclade-align/LICENSE', 'dist/aligner/LICENSE-nextclade'],
+  ['third_party/nextclade-align/pkg/nextclade-align.js', 'dist/aligner/nextclade-align.js'],
+  ['third_party/nextclade-align/pkg/nextclade-align_bg.wasm', 'dist/aligner/nextclade-align_bg.wasm'],
+  ['third_party/nextclade-align/pkg/nextclade-align.d.ts', 'dist/aligner/nextclade-align.d.ts'],
+  ['third_party/nextclade-align/LICENSE', 'dist/aligner/LICENSE-nextclade'],
 ]
 for (const [from, to] of copies) {
   const source = path.join(repo, from)
   if (!fs.existsSync(source)) {
-    const how = from.startsWith('nextclade-align/') ? 'make aligner-wasm' : 'make wasm'
+    const how = from.startsWith('third_party/nextclade-align/') ? 'make aligner-wasm' : 'make wasm'
     console.error(`${from} not found: run '${how}' in ${repo} first`)
     process.exit(1)
   }

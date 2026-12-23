@@ -17,11 +17,11 @@ take precedence for those parts:
     license (third_party/chibi-scheme/COPYING); so are the parts of its
     libraries copied into scheme/xrate-r7rs.scm, and its Scheme code
     embedded in the generated src/util/scheme_embedded.cc.
-  - src/newmat/: the Newmat matrix library, by R. B. Davies, who places no
+  - third_party/newmat/: the Newmat matrix library, by R. B. Davies, who places no
     restrictions on its use.
   - src/util/Regexp.*: based on Henry Spencer's regular-expression library,
     under the terms in the notice at the top of src/util/Regexp.cc.
-  - src/randlib/: randlib, from the RANLIB library, under its original terms.
+  - third_party/randlib/: randlib, from the RANLIB library, under its original terms.
   - python/XGram/: by Andreas Heger, under the GNU General Public License,
     version 2 or (at your option) any later version, only.
   - perl/Newick.pm: by Rutger A. Vos, under the same terms as Perl itself.

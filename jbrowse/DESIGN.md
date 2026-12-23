@@ -209,7 +209,7 @@ tool, in the browser or remote, can be a source.
 
 The near-term path and the research path are separate, deliberately. The
 analyses run on Nextclade's aligner (3), which is extracted as
-`nextclade-align/`, registered as a source, and used to precompute
+`third_party/nextclade-align/`, registered as a source, and used to precompute
 `data/viral/alignments/`. VIRULIGN (4) is the published codon-correct
 comparator any new aligner has to beat. The pair HMM of (2) is a research
 project on its own clock, and nothing that has to ship depends on it.
@@ -258,7 +258,7 @@ In order of value for the effort:
    reference-anchored. Nextclade is **MIT**,
    so nothing about the licence constrains us.
 
-   It lives in `nextclade-align/`, a standalone crate: `src/align/` and
+   It lives in `third_party/nextclade-align/`, a standalone crate: `src/align/` and
    `src/alphabet/` taken from Nextclade 3.30.0 and kept byte-identical so a
    later release can be diffed against them, with a 260-line `src/gene/`
    written here in place of upstream's feature graph, since the penalty code
@@ -266,7 +266,7 @@ In order of value for the effort:
    it for the browser, where the plugin loads it as it loads xrate's own
    wasm; `make aligner` builds the command line that precomputes
    `data/viral/alignments/`. Both agree with the Nextclade binary on every
-   aligned base. `nextclade-align/README.md` has the provenance and the
+   aligned base. `third_party/nextclade-align/README.md` has the provenance and the
    verification.
 
    A curated dataset is not needed: a reference FASTA alone aligns, and a

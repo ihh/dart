@@ -224,7 +224,7 @@ deterministic: accessions are pinned, and re-running gives the same bytes.
 | `fetch-viral.sh` | `data/viral/*.{fa,gbk}` | the reference genomes, from NCBI `eutils` |
 | `fetch-viral-sets.sh` | `data/viral/sets/*.fa` | the comparative sets, from the accessions pinned in `sets/accessions.tsv` |
 | `gbk-to-gff3.py` | `data/viral/annotations/*.gff3` | the CDS features of each reference, which make the aligner's gap penalties frame-aware |
-| `align-viral-sets.sh` | `data/viral/alignments/*.stock` | each set aligned to its reference, with `nextclade-align` (`make aligner`) |
+| `align-viral-sets.sh` | `data/viral/alignments/*.stock` | each set aligned to its reference, with `third_party/nextclade-align` (`make aligner`) |
 
 NCBI asks automated clients for a tool name, which the fetch scripts give; no
 contact details are sent.

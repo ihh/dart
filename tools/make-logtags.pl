@@ -33,18 +33,25 @@ if ($prog =~ /^(.*)\/([^\/]+)/) {
 my $typescript = 0;
 if (@ARGV && $ARGV[0] eq "--ts") { $typescript = 1; shift }
 
-my $topdir;
-if (@ARGV == 0) { $topdir = "$progdir/.." }
-elsif (@ARGV == 1) { $topdir = shift }
-else { die "Usage: $progname [--ts] [<top-level directory>]" }
+# More than one top-level directory, because the vendored libraries under
+# third_party/ carry tags of their own: newmat/linalg.cc defines
+# RATE_EM_NEWMAT. A module is keyed by its own name, so where it sits among
+# the roots makes no difference to what is written out.
+my @topdir;
+if (@ARGV == 0) { @topdir = ("$progdir/..") }
+else { @topdir = @ARGV }
 
-local *TOPDIR;
-opendir TOPDIR, $topdir or die "Couldn't open $topdir: $!";
-my @srcdir = grep !/^\./ && -d "$topdir/$_", readdir TOPDIR;
-closedir TOPDIR;
+my @root;
+foreach my $topdir (@topdir) {
+    local *TOPDIR;
+    opendir TOPDIR, $topdir or die "Couldn't open $topdir: $!";
+    push @root, map ([$topdir, $_], grep !/^\./ && -d "$topdir/$_", readdir TOPDIR);
+    closedir TOPDIR;
+}
 
 my %src;
-foreach my $srcdir (@srcdir) {
+foreach my $root (@root) {
+    my ($topdir, $srcdir) = @$root;
     my %srctag;
     
     my $srcpath = "$topdir/$srcdir";
@@ -102,7 +109,8 @@ foreach my $srcdir (keys %src) {
 # read the descriptions, and require that they and the tags are the same set:
 # a tag with no description, or a description naming no tag, is an error here
 # rather than a blank column in 'xrate -logtags'.
-my $descpath = "$topdir/util/logtags.txt";
+# The descriptions live with xrate's own sources, under the first root.
+my $descpath = "$topdir[0]/util/logtags.txt";
 my %desc;
 local *DESC;
 open DESC, "<$descpath" or die "Couldn't open $descpath: $!";

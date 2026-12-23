@@ -66,16 +66,16 @@ make jbrowse    # the JBrowse plugins, in jbrowse/packages/*/dist (needs pnpm)
 See [doc/WebAssembly.md](doc/WebAssembly.md).
 
 The alignments the JBrowse analyses run on come from a separate aligner, in
-`nextclade-align/`, which needs a [Rust](https://rustup.rs) toolchain and is
+`third_party/nextclade-align/`, which needs a [Rust](https://rustup.rs) toolchain and is
 not part of the xrate build:
 
 ```sh
-make aligner        # nextclade-align/target/release/align
+make aligner        # third_party/nextclade-align/target/release/align
 make aligner-test   # its tests
 make aligner-wasm   # the WebAssembly build the JBrowse plugin loads
 ```
 
-See [nextclade-align/README.md](nextclade-align/README.md).
+See [third_party/nextclade-align/README.md](third_party/nextclade-align/README.md).
 
 A pair HMM that infers the reading frame in the same dynamic program as the
 alignment, rather than scoring indels with frame-aware penalties as
@@ -108,7 +108,7 @@ after adding or changing a grammar. See
 | [doc/WebAssembly.md](doc/WebAssembly.md) | the WebAssembly build |
 | [web/README.md](web/README.md) | the web page, bubble plots of rate matrices, and running xrate from JavaScript |
 | [jbrowse/README.md](jbrowse/README.md) | the JBrowse 2 plugins |
-| [nextclade-align/README.md](nextclade-align/README.md) | the aligner that makes the alignments, and how it was extracted |
+| [third_party/nextclade-align/README.md](third_party/nextclade-align/README.md) | the aligner that makes the alignments, and how it was extracted |
 | [tests/README.md](tests/README.md) | the tests |
 
 ## Repository layout
@@ -159,7 +159,7 @@ version 2.0 ([LICENSE-APACHE-2.0](LICENSE-APACHE-2.0)), at your option
 (`GPL-2.0-only OR Apache-2.0`). It includes code from other projects, under
 their own (permissive) licenses: chibi-scheme (BSD license,
 `third_party/chibi-scheme/COPYING`), the Newmat matrix library by R. B.
-Davies (`src/newmat`), randlib (`src/randlib`) and Henry Spencer's
+Davies (`third_party/newmat`), randlib (`third_party/randlib`) and Henry Spencer's
 regular-expression library (`src/util/Regexp.*`). Two optional tools are
 under their authors' licenses only: the Python XGram package
 (`python/XGram`, GPL version 2 or later) and `perl/Newick.pm` (Perl's
