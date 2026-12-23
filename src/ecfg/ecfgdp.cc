@@ -956,7 +956,14 @@ void ECFG_EM_matrix::reconstruct_MAP (Stockholm& stock, const ECFG_cell_score_ma
 		    gs_val << (i > 0 ? "," : "") << rebuilt_cols[i];
 		  gs_val << ")";
 		  for_const_contents (Tuple_prob_map, tuple_postprob, tp)
-		    gs_val << " P(" << tp->first << ")=" << min(1.,tp->second);
+		    {
+		      if (tp->second > 1. + POSTPROB_TOLERANCE)
+			CTAG(9,POSTPROB) << "Posterior probability of tuple '" << tp->first
+					 << "' at node " << node_name << " is " << tp->second
+					 << ", above 1 by " << (tp->second - 1.)
+					 << ", which is more than rounding explains; reporting it as 1\n";
+		      gs_val << " P(" << tp->first << ")=" << min(1.,tp->second);
+		    }
 		  gs_val << '\n';
 		  annot_map[*n].push_front (gs_val);
 		}
@@ -1634,23 +1641,22 @@ Loge ECFG_inside_outside_matrix::compute_post_state_ll (int dest_state, int subs
   for_const_contents (vector<int>, inside.incoming[dest_state], s)
     NatsPSumAcc (state_ll, post_transition_ll (*s, dest_state, subseq_idx));
 
-  // debug
-  if (Nats2Prob(state_ll) > 2)
+  // A posterior above 1 by more than POSTPROB_TOLERANCE means the Inside and
+  // Outside matrices disagree. Report every term of the sum, not only the
+  // large ones: the sum can exceed the tolerance while each term is within it.
+  if (Nats2Prob(state_ll) > 1. + POSTPROB_TOLERANCE)
     {
+      CTAG(9,POSTPROB) << "Posterior probability of state " << dest_state
+		       << " over subsequence " << subseq_idx << " is "
+		       << Nats2Prob(state_ll) << ", above 1 by more than rounding"
+		       << " explains; its incoming transitions are\n";
       for_const_contents (vector<int>, inside.incoming[dest_state], s)
-	{
-	  Prob tp = Nats2Prob(post_transition_ll (*s, dest_state, subseq_idx));
-	  if (tp > 2)
-	    {
-	      CLOGERR<<"s="<<*s<<" dest="<<dest_state<<" subseq_idx="<<subseq_idx<<" post_trans="<<tp<<"\n";
-
-	      Score out_sc = Nats2Score(outside.cell_at (subseq_idx, *s));
-	      Score in_sc = Nats2Score(inside.cell_at (subseq_idx, dest_state));
-	      Score trans_sc = Nats2Score(inside.trans_ll (*s, dest_state));
-	      Score final_sc = Nats2Score(inside.final_loglike);
-	      CLOGERR<<"out="<<out_sc<<" in="<<in_sc<<" trans="<<trans_sc<<" final="<<final_sc<<"\n";
-	    }
-	}
+	CTAG(9,POSTPROB) << "  from state " << *s << ": "
+			 << Nats2Prob (post_transition_ll (*s, dest_state, subseq_idx))
+			 << " (Outside " << Nats2Score (outside.cell_at (subseq_idx, *s))
+			 << ", Inside " << Nats2Score (inside.cell_at (subseq_idx, dest_state))
+			 << ", transition " << Nats2Score (inside.trans_ll (*s, dest_state))
+			 << ", final " << Nats2Score (inside.final_loglike) << ")\n";
     }
 
   if (subseq_idx == inside.env.subseqs() - 1)
@@ -2362,7 +2368,6 @@ void ECFG_trainer::iterate_quick_EM (int forgive)
   vector <EM_matrix_params> best_params, old_params;  // the initial distributions & rate matrices for the Markov chains
   PScores best_pscores, old_pscores;  // the parameter values, for ECFGs in which the transitions/chains are parametric
 
-  bool reached_max_iter = false;
   int iters_done = 0;
   for (int iter = 0; ; ++iter)
   {
@@ -2370,7 +2375,6 @@ void ECFG_trainer::iterate_quick_EM (int forgive)
     if (em_max_iter >= 0 && iter >= em_max_iter)
     {
       CTAG(7,ECFG_EM ECFG_EM_PROGRESS) << "EM hit " << em_max_iter << " iterations; stopping\n";
-      reached_max_iter = true;
       break;
     }
 

@@ -426,6 +426,16 @@ more. Unnamed internal nodes are named after two of their descendants, as in
 #=GS root ancrec_CYK_MAP_PP  Nonterm S columns (6) P(c)=0.630252 P(t)=0.353197
 ```
 
+A posterior probability is a sum of exponentiated log-messages, so it lands a
+few ulps either side of its true value and one that should be exactly 1 --- the
+reconstruction at a leaf, for instance --- can come out just above it. Reported
+probabilities are clamped to 1. An excess beyond `POSTPROB_TOLERANCE`
+(`src/ecfg/ecfgdp.h`, 1e-6) is more than rounding and means the Inside and
+Outside matrices disagree; xrate then logs the value and the terms that made it
+up, and goes on reporting the clamped probability. The largest excess over the
+test corpus is 5e-13, on a 602-sequence RNA alignment with no supplied tree;
+the `ancrec-postprob` regression cases require that nothing is logged.
+
 ### Hidden classes
 
 For substitution models with hidden classes (`hidden-class` in a chain),

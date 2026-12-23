@@ -13,6 +13,16 @@
 // min postprob for ancrec reporting
 #define DEFAULT_MIN_ANCREC_POSTPROB 0.01
 
+// A posterior probability is a sum of exponentiated log-messages, so it lands
+// a few ulps either side of its true value and one that should be exactly 1
+// can come out just above it. Reported probabilities are clamped to 1, and an
+// excess beyond this tolerance is logged under the POSTPROB tag: it is more
+// than rounding, and means the Inside and Outside matrices disagree. The
+// largest excess over the test corpus is 5e-13, on the 602-sequence alignment
+// of python/XGram/data/rf00001.stk under `rev`; a four-taxon tree is within
+// two ulps.
+#define POSTPROB_TOLERANCE 1e-6
+
 // Emission log-likelihoods of the states of an ECFG, for the subsequences of an envelope.
 // The emission of a state that emits only on the left, with no context on the right,
 // depends only on the start of the subsequence; one that emits only on the right, with no
