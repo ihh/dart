@@ -61,11 +61,12 @@ PYTHON   ?= python3
 # valid score). The embedded Scheme interpreter (chibi-scheme, written in C)
 # never gets -ffast-math, which would break its arithmetic.
 #
-# Strictness does not make every build agree. gcc and clang do, and the
-# WebAssembly build still estimates its own tree for those 602 sequences. Not
-# through its distances, which are identical to the host's in all 362404
-# entries, nor through fused multiply-add, since -ffp-contract=off on the host
-# changes nothing: where the two part is not yet known. Tests that compare
+# Under it the tree estimate agrees everywhere: for the 602 sequences of
+# python/XGram/data/rf00001.stk, gcc, clang and the WebAssembly build compute
+# the same 362404 pairwise distances and 'xrate -nj' writes the same tree, byte
+# for byte. What differs between native and WebAssembly is the branch lengths
+# the EM of -obl fits afterwards, in about the ninth significant digit, well
+# inside the tolerance tests/tools/OutputCompare.pm applies. Tests that compare
 # output drawn on a tree supply that tree (see tests/regression/cases).
 FASTMATH ?=
 ifeq ($(FASTMATH),1)
