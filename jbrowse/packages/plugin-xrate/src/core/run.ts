@@ -42,6 +42,10 @@ export interface AnalysisContext {
   progress?: (progress: Progress) => void
   // xrate's log, line by line
   log?: (line: string) => void
+  // logging tags to turn on, passed to every run as '-log TAG'. They go on
+  // the command line, so they are part of what the cache key is computed
+  // from and a run with logging on does not answer one without it.
+  logTags?: string[]
   signal?: AbortSignal
   // the parts of the genome in view now: windows there run first
   focus?: () => GenomeRegion[]
@@ -142,6 +146,7 @@ export class AnalysisRun {
     } else if (spec.preset) {
       args.push('-p', spec.preset)
     }
+    for (const tag of this.context.logTags ?? []) args.push('-log', tag)
     if (spec.train) args.push('-t', TRAINED)
     args.push(...(spec.args ?? []))
     if (spec.wiggle) args.push('-wig', WIGGLE)

@@ -183,9 +183,12 @@ WASM_WEB_LDFLAGS  ?= -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createXrate -sI
 #                       'xrate -logtags' and '-logtaginfo'. Generating it
 #                       fails if a tag has no description, or a description
 #                       names no tag.
+#   logTags.ts          the same tags and descriptions as a TypeScript module,
+#                       for the JBrowse plugin's log panel
 #   scheme_embedded.cc  the Scheme files in SCHEME_EMBEDDED, compiled into
 #                       xrate so that it needs no files at run time
 LOGTAGS  := src/util/logtags.h
+LOGTAGS_TS := jbrowse/packages/plugin-xrate/src/logTags.ts
 SCHEME_EMBEDDED_SRC := src/util/scheme_embedded.cc
 
 # ---------------------------------------------------------------------------
@@ -364,14 +367,16 @@ $(BUILD)/obj/chibi/%.o: $(CHIBI_DIR)/%.c
 # The generated sources (see LOGTAGS and SCHEME_EMBEDDED_SRC above)
 generate:
 	$(PERL) tools/make-logtags.pl src > $(LOGTAGS).tmp && mv $(LOGTAGS).tmp $(LOGTAGS)
+	$(PERL) tools/make-logtags.pl --ts src > $(LOGTAGS_TS).tmp && mv $(LOGTAGS_TS).tmp $(LOGTAGS_TS)
 	$(PERL) tools/embed-scheme.pl $(SCHEME_EMBEDDED) > $(SCHEME_EMBEDDED_SRC).tmp && mv $(SCHEME_EMBEDDED_SRC).tmp $(SCHEME_EMBEDDED_SRC)
 
 check-generated:
 	@mkdir -p build/generated
 	@$(PERL) tools/make-logtags.pl src > build/generated/logtags.h
+	@$(PERL) tools/make-logtags.pl --ts src > build/generated/logTags.ts
 	@$(PERL) tools/embed-scheme.pl $(SCHEME_EMBEDDED) > build/generated/scheme_embedded.cc
 	@status=0; \
-	for f in $(LOGTAGS) $(SCHEME_EMBEDDED_SRC); do \
+	for f in $(LOGTAGS) $(LOGTAGS_TS) $(SCHEME_EMBEDDED_SRC); do \
 	  cmp -s build/generated/$$(basename $$f) $$f || { echo "$$f is out of date: run 'make generate' and commit the result" >&2; status=1; }; \
 	done; exit $$status
 

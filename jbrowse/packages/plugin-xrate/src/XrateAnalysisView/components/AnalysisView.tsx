@@ -24,6 +24,7 @@ import { getEnv } from '@jbrowse/mobx-state-tree'
 import { observer } from 'mobx-react'
 
 import GrammarField from './GrammarField'
+import LogPanel from './LogPanel'
 import { findAnalysis } from '../../analyses'
 import { type Alignment, columns, parseAlignment, parseUnalignedFasta, regionColumns, restrictToRegion, toStockholm } from '../../core/alignment'
 import { type AlignmentRequest, sourcesFor } from '../../core/alignmentSource'
@@ -214,6 +215,7 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
       run: model.useCache ? cachedExecutor(pool.run, resultStore(), { build: xrateBuild }) : pool.run,
       progress: (progress) => model.setProgress(progress),
       log: (line) => model.appendLog(line),
+      logTags: [...model.logTags],
       focus: () => visibleRegions(views()),
       partial: (partial) => {
         pending = partial
@@ -527,7 +529,6 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
 
 const Results = observer(function Results({ model }: { model: Model }) {
   const { result } = model
-  const [showLog, setShowLog] = useState(false)
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
       {model.error ? <Alert severity="error" sx={{ whiteSpace: 'pre-wrap' }}>{model.error}</Alert> : null}
@@ -624,18 +625,7 @@ const Results = observer(function Results({ model }: { model: Model }) {
           {model.running ? 'Running xrate…' : 'Results appear here, and as tracks in the genome view.'}
         </Typography>
       ) : null}
-      {model.log.length ? (
-        <Box>
-          <Button size="small" onClick={() => setShowLog(!showLog)}>
-            {showLog ? 'Hide' : 'Show'} xrate's log
-          </Button>
-          {showLog ? (
-            <Box component="pre" sx={{ ...mono, m: 0, p: 1, bgcolor: 'action.hover', borderRadius: 1, overflow: 'auto', maxHeight: 240 }}>
-              {model.log.join('\n')}
-            </Box>
-          ) : null}
-        </Box>
-      ) : null}
+      <LogPanel model={model} />
     </Box>
   )
 })
