@@ -27,9 +27,11 @@ void NJ_tree::build (const Node_name_vec& nn, const array2d<double>& distance_ma
   parent.clear();
   // copy distance matrix into a conveniently resizable data structure
   vector<vector<double> > dist = distance_matrix.all_columns();
-  // BioNJ carries the variance of each distance beside it. The variance of an
-  // observed distance is taken proportional to the distance, so the two
-  // matrices start out equal; Vanilla never reads this one.
+  // BioNJ carries the variance of each distance beside it. Under the
+  // first-order model of Gascuel (1997) the variance of an observed distance is
+  // proportional to the distance, and the constant of proportionality cancels
+  // out of the weight below, so the variance matrix starts out equal to the
+  // distance matrix. Vanilla never reads it.
   vector<vector<double> > var;
   if (method == BioNJ)
     var = dist;
@@ -92,11 +94,14 @@ void NJ_tree::build (const Node_name_vec& nn, const array2d<double>& distance_ma
       // the reduction below is stated in terms of these
       double d_ik = 0.5 * (d_ij + avg_dist[min_i] - avg_dist[min_j]);
       double d_jk = d_ij - d_ik;
-      // the weight the new node's distances are averaged with. At 1/2 the
-      // reduction below is the unweighted average of Saitou & Nei, since
-      // d_ik + d_jk is d_ij however the two are split; BioNJ moves it to
-      // minimise the variance of the distances it produces, and takes 1/2
-      // when the pair's own variance leaves the weight undefined.
+      // the weight the new node's distances are averaged with: equation (9)
+      // of Gascuel (1997), which is the weight minimising the variance of the
+      // distances the reduction produces. At 1/2 that reduction is the
+      // unweighted average of Saitou & Nei, since d_ik + d_jk is d_ij however
+      // the two are split. Estimated variances can put the weight outside
+      // [0,1], where the paper holds it; a pair whose own variance is zero
+      // leaves it undefined, and that case, which is not the paper's, takes
+      // the unweighted average.
       double lambda = 0.5;
       if (method == BioNJ)
 	{
@@ -112,7 +117,8 @@ void NJ_tree::build (const Node_name_vec& nn, const array2d<double>& distance_ma
 	    }
 	  CTAG(2,NJ) << "Reduction weight for the join of " << min_i << " and " << min_j << " is " << lambda << "\n";
 	}
-      // the new node's distance, and variance, to every other node
+      // the new node's distance to every other node by Gascuel's reduction
+      // (4), and its variance by his (10)
       dist.push_back (vector<double> (n_nodes + 1));
       if (method == BioNJ)
 	var.push_back (vector<double> (n_nodes + 1));
