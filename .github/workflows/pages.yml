@@ -1,0 +1,119 @@
+# Publishes the WebAssembly front end (web/, built by 'make web') to GitHub
+# Pages at https://evoldoers.github.io/xrate/.
+#
+# The page needs no cross-origin isolation headers, which Pages could not set
+# in any case: the WebAssembly build is single-threaded, so it asks for neither
+# SharedArrayBuffer nor JSPI, and every URL in the page is relative, so the
+# site works unchanged under the /xrate/ path Pages serves it from.
+
+name: Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'web/**'
+      - 'grammars/**'
+      - 'src/**'
+      - 'third_party/**'
+      - 'tests/web/**'
+      - 'Makefile'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time, and never cancel one half way: a cancelled deploy
+# can leave the site serving a half-written tree.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  EMSDK_VERSION: 7.0.5
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Cache the Emscripten SDK
+        id: emsdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ env.EMSDK_VERSION }}
+
+      - name: Install the Emscripten SDK
+        if: steps.emsdk-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone https://github.com/emscripten-core/emsdk.git ~/emsdk
+          cd ~/emsdk
+          ./emsdk install "$EMSDK_VERSION"
+          ./emsdk activate "$EMSDK_VERSION"
+
+      - name: Build the site
+        run: |
+          source ~/emsdk/emsdk_env.sh
+          make web
+
+      # The site is what is about to be published, so check that it runs an
+      # analysis before it is uploaded, not only after.
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Test the site
+        env:
+          REQUIRE_PLAYWRIGHT: 1
+        run: make test-web
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Drive the site that is actually being served, which catches what a local
+  # run cannot: a file Pages does not serve, or a path that resolves only
+  # under the directory the build wrote.
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run an analysis on the deployed site
+        env:
+          REQUIRE_PLAYWRIGHT: 1
+        run: node tests/web/test-browser.mjs "${{ needs.deploy.outputs.page_url }}"

@@ -17,7 +17,25 @@ browsers won't run WebAssembly or module workers from `file://` URLs.
 
 To publish the page, copy `build/web` to any static host. Serve `.wasm`
 files as `application/wasm` if you can (most servers do); the page still
-works otherwise, but loads more slowly.
+works otherwise, but loads more slowly. The page needs no cross-origin
+isolation headers: the WebAssembly build is single-threaded, so it uses
+neither SharedArrayBuffer nor JSPI. Every URL in the page is relative, so
+it can be served from a subdirectory.
+
+## The published site
+
+`.github/workflows/pages.yml` builds the site and publishes it to GitHub
+Pages at <https://evoldoers.github.io/xrate/> on each push to `master` that
+touches it, and can also be run by hand from the Actions tab. It runs
+`make test-web` before uploading, and then drives the deployed site itself:
+
+```sh
+node tests/web/test-browser.mjs https://evoldoers.github.io/xrate/
+```
+
+That second run is what catches a file the build wrote but Pages does not
+serve. Both runs set `REQUIRE_PLAYWRIGHT`, under which a missing Playwright
+fails rather than skipping, so the deployment cannot pass untested.
 
 `make test-web` checks the site: every grammar in the library loads, every
 example runs, and (if [Playwright](https://playwright.dev) is installed) the

@@ -50,6 +50,12 @@
       "description": "A PhastCons-style phylo-HMM that labels each column as conserved or not. Its posterior probabilities show up as #=GC annotation."
     },
     {
+      "group": "Phylo-HMMs",
+      "file": "analyses/conservation-acceleration.eg",
+      "title": "Conservation and acceleration",
+      "description": "A phylo-HMM that labels each column as conserved, neutral or accelerated, by scaling the branch lengths of a shared rate matrix."
+    },
+    {
       "group": "Codon models",
       "file": "nielsen-yang.eg",
       "title": "Nielsen-Yang",
@@ -66,6 +72,12 @@
       "file": "kosiol-holmes-goldman-2007/ecm-rest.eg",
       "title": "Empirical codon model (ECMrest)",
       "description": "The empirical codon model of Kosiol, Holmes and Goldman (2007), restricted to single-nucleotide changes."
+    },
+    {
+      "group": "Codon models",
+      "file": "analyses/dnds-m0.eg",
+      "title": "dN/dS (M0)",
+      "description": "The M0 codon model written with separate synonymous and nonsynonymous rates, Rs and Rn, whose ratio is dN/dS. Train it to fit that ratio to an alignment."
     },
     {
       "group": "RNA",
@@ -134,12 +146,12 @@
     },
     {
       "file": "no-tree.stk",
-      "title": "DNA without a tree (neighbor-joining)",
+      "title": "DNA without a tree (BIONJ)",
       "preset": "rev",
       "options": {
         "nj": true
       },
-      "description": "An alignment with no tree: xrate estimates one by neighbor-joining."
+      "description": "An alignment with no tree: xrate estimates one by BIONJ and fits its branch lengths."
     },
     {
       "file": "sh2.stk",
@@ -149,6 +161,34 @@
         "score": true
       },
       "description": "SH2 domains (Pfam PF00017) with a tree."
+    },
+    {
+      "file": "mammals.stk",
+      "title": "Ancestral reconstruction, four mammals",
+      "preset": "rev",
+      "options": {
+        "ancrec": true
+      },
+      "description": "Reconstructs the sequence at each ancestral node, with a per-column confidence track beside it."
+    },
+    {
+      "file": "mammals.stk",
+      "title": "Fitting a model by EM (HKY85)",
+      "grammar": "hky85.eg",
+      "options": {
+        "train": true
+      },
+      "description": "Fits HKY85's rate parameters to the alignment by expectation maximization, and plots the rate matrix it arrives at."
+    },
+    {
+      "file": "codons.stk",
+      "title": "dN/dS by maximum likelihood",
+      "grammar": "analyses/dnds-m0.eg",
+      "options": {
+        "train": true,
+        "score": true
+      },
+      "description": "Fits synonymous and nonsynonymous codon substitution rates; dN/dS is the ratio Rn/Rs of the two fitted rates."
     }
   ]
 }

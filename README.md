@@ -9,8 +9,8 @@ program, and a model written in a small grammar language, you can:
 - **train** a model's rates and probabilities on alignments by EM;
 - **annotate** alignments, for example with conserved regions, coding
   regions or RNA secondary structure, along with posterior probabilities;
-- **estimate trees**: neighbor-joining trees and maximum-likelihood branch
-  lengths under any model;
+- **estimate trees**: BIONJ trees and maximum-likelihood branch lengths
+  under any model;
 - **score** alignments, and reconstruct ancestral sequences.
 
 Models range from point substitution models (Jukes-Cantor, HKY85, general
@@ -22,6 +22,10 @@ write out.
 xrate runs on the command line, and, compiled to WebAssembly, in web
 browsers: this repository includes a web page that runs it and a plugin
 for the JBrowse 2 genome browser.
+
+The web page is at **<https://evoldoers.github.io/xrate/>**, with worked
+examples of each kind of model. It runs xrate in the browser, so alignments
+and grammars stay on the machine that opens it.
 
 ```sh
 make

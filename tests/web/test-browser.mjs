@@ -2,20 +2,35 @@
 // runs xrate, and checks the results. Skipped if Playwright is not
 // installed. Run by 'make test-web', or directly:
 //   node tests/web/test-browser.mjs build/web [screenshot.png]
+// The first argument may instead be the URL of a deployed site, which is then
+// driven as it stands rather than served from here:
+//   node tests/web/test-browser.mjs https://evoldoers.github.io/xrate/
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-const site = path.resolve(process.argv[2] || 'build/web');
+const target = process.argv[2] || 'build/web';
+// A URL names a site that is already being served; anything else is a directory
+// to serve from here.
+const live = /^https?:\/\//.test(target);
+const site = live ? '' : path.resolve(target);
 const screenshot = process.argv[3];
 
 let chromium;
 try {
   ({ chromium } = createRequire(import.meta.url)('playwright'));
-} catch {
-  console.log('# skipped: Playwright is not installed (npm install playwright)');
+} catch (err) {
+  // Skipping is right for a developer who has not installed Playwright, and
+  // wrong for a gate that is meant to hold a deployment back, since a skip
+  // exits 0. Set REQUIRE_PLAYWRIGHT to turn the skip into a failure.
+  const message = `Playwright is not installed (npm install playwright): ${err.message}`;
+  if (process.env.REQUIRE_PLAYWRIGHT) {
+    console.log(`not ok - ${message}`);
+    process.exit(1);
+  }
+  console.log(`# skipped: ${message}`);
   process.exit(0);
 }
 
@@ -37,8 +52,11 @@ const server = http.createServer((request, response) => {
   response.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'text/plain' });
   response.end(fs.readFileSync(file));
 });
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const url = `http://127.0.0.1:${server.address().port}/`;
+let url = target.endsWith('/') ? target : `${target}/`;
+if (!live) {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  url = `http://127.0.0.1:${server.address().port}/`;
+}
 
 let failures = 0;
 let count = 0;
@@ -133,7 +151,7 @@ try {
   check('no errors in the page', errors.length === 0, errors.join(' | '));
 } finally {
   await browser.close();
-  server.close();
+  if (!live) server.close();
 }
 
 console.log(`# ${count} checks, ${failures} failed`);
