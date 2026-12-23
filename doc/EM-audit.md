@@ -41,7 +41,7 @@ the "before" ones. See [Status](#status).
 
 | finding | what was wrong | commit |
 |---|---|---|
-| 2 | `irrev` is exact; a fitted irreversible matrix that becomes reducible defeated the eigensolver, and the symmetrised fallback it took instead is a different matrix | fixed |
+| 2 | `irrev` is exact; a fitted irreversible matrix that becomes reducible defeated the eigensolver, and the symmetrised fallback it took instead is a different matrix | `d4ab1b5` |
 | 3 | `rev` maximized the objective with its root term deleted, from symmetrized counts that are not the expected counts | `b59f859` |
 | 4 | `rind` was neither the F81 maximizer nor a maximizer of anything | `1f9e917` |
 | 6 | parametric frequency groups had no self-substitutions, so their M-step was the naive π ∝ *V'* | `d485eb4` |
@@ -53,9 +53,12 @@ the "before" ones. See [Status](#status).
 
 `1f8a9de` adds `preset-rev-train`, the suite's first test of a trained `rev`
 chain — there was none, which is why findings 3 and 4 could sit in the code
-without a regression failing. Findings 1, 5, 8 and 9 needed no change. The
-one thing this audit found and did not fix is the entry above for finding 2,
-which the promoted diagnostics turned up afterwards.
+without a regression failing. Findings 1, 5, 8 and 9 needed no change.
+
+Every finding that needed a change has one. Training the preset `irrev` chain
+on `tests/data/tree.stk`, which is what finding 2 was measured on, now climbs
+monotonically over ten iterations, from -162.636 to -128.921 bits, with no
+counts clamped.
 
 ## Contents
 
