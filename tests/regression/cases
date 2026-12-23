@@ -15,8 +15,21 @@ preset-aa-ancestors      | -p aa -ar python/XGram/data/pf00017_withtree.stk
 # require that nothing is logged: the guard fires only if Inside and Outside
 # disagree by more than rounding. The second runs the deepest alignment in the
 # corpus, where the excess is largest (5e-13 at the root).
+#
+# Both alignments supply their tree, which keeps the reconstruction portable.
+# Estimating one makes the whole output depend on the compiler: neighbour-
+# joining takes each join from the smallest distance in the matrix, and under
+# -ffast-math (the release default) the two distances of a near-tie land either
+# side of each other, so gcc, clang and Emscripten each join in a different
+# order and build a different topology from the 602 sequences of rf00001.
+# Everything downstream follows the topology, so the posteriors and the order
+# of the #=GS lines go with it. Given the tree, all three reconstructions agree
+# within the tolerance of tests/tools/OutputCompare.pm.
+# tests/data/rf00001-tree.stk is that alignment carrying the tree gcc and clang
+# agree on when built without -ffast-math; python/XGram/data/rf00001.stk is the
+# same alignment with none.
 ancrec-postprob          | -p aa -ar -arpp -marp 0.001 python/XGram/data/pf00017_withtree.stk | 0 | \A(?!(?s:.*above 1 by))
-ancrec-postprob-deep     | -g grammars/rev.eg -ar -arpp python/XGram/data/rf00001.stk | 0 | \A(?!(?s:.*above 1 by))
+ancrec-postprob-deep     | -g grammars/rev.eg -ar -arpp tests/data/rf00001-tree.stk | 0 | \A(?!(?s:.*above 1 by))
 preset-dinuc-score       | -p dinuc -s tests/data/small.stk
 # Run to convergence, the irreversible model drives some rates to round-off
 # noise (around 1e-18), and whether one of them comes out as exactly zero,
@@ -71,9 +84,12 @@ parametric-no-update-rates | -g tests/data/hky85-no-update-rates.eg -t $OUT/trai
 # "(annotate (row ROW))" for every other row, which could not be read back)
 rescaled-branch-train    | -g grammars/rescaled_branch_phylohmm.eg -t $OUT/trained.eg -noa tests/data/tree.stk
 nielsen-yang-train       | -g grammars/nielsen-yang.eg -t $OUT/trained.eg -noa tests/data/codon.stk
-# bug1 once crashed in training. Most of its trained rates are vanishingly
-# small (1e-70 and less), and which of them underflow to zero depends on the
-# compiler, so the trained grammar is not compared.
+# bug1 trains an irreversible model, and what this checks is that the training
+# runs to completion. Its rates mostly decay to nothing (1e-70 and less), and a
+# rate that reaches zero is left out of the trained grammar rather than written
+# as zero, so which lines the grammar holds depends on the compiler: gcc keeps
+# a->t where clang keeps c->t. The grammar therefore goes to /dev/null, and the
+# exit status is the whole test.
 irreversible-train       | -g tests/data/bug1.eg -t /dev/null tests/data/bug1.stock
 
 # Trees: neighbor-joining and branch-length optimization

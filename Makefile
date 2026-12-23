@@ -38,8 +38,18 @@ PYTHON   ?= python3
 
 # Optimization. The historical default for DART is -O3 -ffast-math.
 # -fno-finite-math-only keeps the IEEE semantics of infinities and NaNs, which
-# xrate relies on (log(0) = -inf is a valid score): with them, results differ
-# between compilers (gcc, clang, Emscripten) by rounding only.
+# xrate relies on (log(0) = -inf is a valid score).
+#
+# Each arithmetic result still differs between compilers (gcc, clang,
+# Emscripten) by rounding only, but a discrete choice taken on a near-tie turns
+# that into a different answer: neighbour-joining takes its next join from the
+# smallest distance in the matrix, and a reported posterior is the ones at or
+# above a threshold. Built with -ffast-math, gcc and clang estimate different
+# trees for the 602 sequences of python/XGram/data/rf00001.stk, and the
+# reconstruction follows the tree; built without it, the two agree exactly.
+# Tests that compare such output supply a tree, which makes it portable (see
+# tests/regression/cases). Leaving -ffast-math out costs about 15% on codon EM
+# and 3% on a deep reconstruction.
 # The embedded Scheme interpreter (chibi-scheme, written in C) is always
 # compiled without -ffast-math, which would break its arithmetic.
 FASTMATH ?= -ffast-math -fno-finite-math-only
