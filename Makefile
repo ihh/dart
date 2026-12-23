@@ -36,41 +36,47 @@
 PERL     ?= perl
 PYTHON   ?= python3
 
-# Optimization. -O3 everywhere; -ffast-math only where FASTMATH_SRCS says.
-# -fno-finite-math-only keeps the IEEE semantics of infinities and NaNs, which
-# xrate relies on (log(0) = -inf is a valid score).
+# Optimization: -O3, and strict IEEE arithmetic. 'make FASTMATH=1' adds
+# -ffast-math to the translation units in FASTMATH_SRCS, and to no others.
 #
-# -ffast-math lets the compiler reassociate and contract arithmetic, so each
-# result differs between compilers by rounding. That is harmless where a number
-# is the answer, and not where a comparison between two of them decides
-# something: neighbour-joining takes its next join from the smallest distance in
-# the matrix, so moving two near-equal distances either side of each other
-# builds a different tree, and everything drawn on that tree follows. So
-# -ffast-math is applied to the dynamic programming, which is where the time
-# goes, and withheld from everything else, tree estimation included.
+# -ffast-math is off because it buys nothing here and costs reproducibility. It
+# lets the compiler reassociate and contract arithmetic, so each result differs
+# between compilers by rounding. That is harmless where a number is the answer,
+# and not where a comparison between two of them decides something:
+# neighbour-joining takes its next join from the smallest distance in the
+# matrix, so moving two near-equal distances either side of each other builds a
+# different tree, and everything drawn on that tree follows. With it on, gcc and
+# clang estimate different trees for the 602 sequences of
+# python/XGram/data/rf00001.stk; with it off, they agree.
 #
-# This does not make the builds agree bit for bit. Emscripten's libm differs
-# from the host's, so the WebAssembly build still estimates its own tree for the
-# 602 sequences of python/XGram/data/rf00001.stk, with or without -ffast-math;
-# only gcc and clang agree. Tests that compare such output supply a tree (see
-# tests/regression/cases).
+# What it buys is not measurable. A Score is an integer (util/score.h), so the
+# recursions are mostly integer arithmetic and a table lookup, and -ffast-math
+# has little to work on; what it does reach is the matrix exponentials and the
+# distance estimation. Over five runs of codon EM the least CPU time was 6.56s
+# with -ffast-math everywhere, 6.91s with it on the recursions alone, and 6.47s
+# with it nowhere -- a spread this machine cannot resolve.
 #
-# 'make FASTMATH=' compiles everything strictly. That costs little or nothing:
-# a Score is an integer (util/score.h), so the recursions -ffast-math is kept
-# for are mostly integer arithmetic and a lookup table, and it has little to
-# work on. Over five runs of codon EM the least CPU time was 6.56s with
-# -ffast-math everywhere, 6.91s with it here, and 6.47s with it nowhere, a
-# spread this machine cannot resolve. The embedded Scheme interpreter
-# (chibi-scheme, written in C) never gets -ffast-math, which would break its
-# arithmetic.
-FASTMATH ?= -ffast-math -fno-finite-math-only
+# -fno-finite-math-only goes with it wherever it is used, to keep the IEEE
+# semantics of infinities and NaNs, which xrate relies on (log(0) = -inf is a
+# valid score). The embedded Scheme interpreter (chibi-scheme, written in C)
+# never gets -ffast-math, which would break its arithmetic.
+#
+# Strictness does not make the builds agree bit for bit: Emscripten's libm
+# differs from the host's, so the WebAssembly build estimates its own tree
+# either way. Only gcc and clang agree. Tests that compare output drawn on a
+# tree supply that tree (see tests/regression/cases).
+FASTMATH ?=
+ifeq ($(FASTMATH),1)
+# override, because FASTMATH=1 arrives on the command line
+override FASTMATH := -ffast-math -fno-finite-math-only
+endif
 
-# The translation units compiled with $(FASTMATH): the ECFG dynamic programming
-# recursions, and nothing else. In particular util/score.cc is strict, because
-# it fills the lookup tables every Score goes through (util/score.h) using exp
-# and log, so reassociating those would move every score in the program,
-# distances included; and tree/nj.cc, tree/subdistmat.cc and seq/distmat.cc are
-# strict because they are the tree estimate itself.
+# Where FASTMATH=1 puts it: the ECFG dynamic programming recursions, and
+# nothing else. util/score.cc stays out even then, because it fills the lookup
+# tables every Score goes through (util/score.h) using exp and log, so
+# reassociating those moves every score in the program, the pairwise distances
+# among them; tree/nj.cc, tree/subdistmat.cc and seq/distmat.cc stay out
+# because they are the tree estimate itself.
 FASTMATH_SRCS ?= src/ecfg/ecfgdp.cc src/ecfg/fastprune.cc src/ecfg/emitjob.cc
 ifeq ($(WASM),1)
 # WebAssembly, via Emscripten. Usually invoked as 'make wasm'.
