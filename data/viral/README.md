@@ -22,3 +22,7 @@ These are the references only. The related genomes the analyses are run
 against are in `sets/`, the alignments of each set to its reference in
 `alignments/`, and the CDS features of each reference, as GFF3 for the
 aligner, in `annotations/`.
+
+The aligner that this corpus was assembled for now lives in `ihh/frameup`,
+which carries its own copy of the corpus and of the staging scripts in
+`tests/tools/`. The copies here remain the ones xrate's own tests use.
