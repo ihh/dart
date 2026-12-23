@@ -9,7 +9,7 @@ import {
   sourceFromFeature,
   structureAttribute,
 } from '../src/feature'
-import { pairKind, plainFeature, reverseComplement, sequenceFromFeatures, toRna } from '../src/sequence'
+import { pairKind, reverseComplement, toRna } from '../src/sequence'
 
 describe('sequences', () => {
   it('reverse-complements DNA, keeping case and IUPAC codes', () => {
@@ -145,37 +145,5 @@ describe('preparing a structure', () => {
 
   it('throws on structures that cannot be read', () => {
     expect(() => prepareStructure({ structure: '((..)' })).toThrow(/Unbalanced/)
-  })
-})
-
-describe('sequence from sequence features', () => {
-  it('joins and trims the pieces that cover a region', () => {
-    const features = [
-      { start: 10, end: 20, seq: 'KLMNOPQRST' },
-      { start: 0, end: 10, seq: 'ABCDEFGHIJ' },
-    ]
-    expect(sequenceFromFeatures(features, 5, 15)).toBe('FGHIJKLMNO')
-    expect(sequenceFromFeatures(features, 0, 20)).toBe('ABCDEFGHIJKLMNOPQRST')
-    expect(sequenceFromFeatures(features, 15, 25)).toBeUndefined()
-    expect(sequenceFromFeatures([{ start: 3, end: 8, seq: 'DEFGH' }], 0, 5)).toBeUndefined()
-  })
-})
-
-describe('plainFeature', () => {
-  it('reads plain objects and JBrowse-style features with get()', () => {
-    class FakeFeature {
-      private data: Record<string, unknown>
-      constructor(data: Record<string, unknown>) {
-        this.data = data
-      }
-      get(key: string): unknown {
-        return this.data[key]
-      }
-    }
-    expect(plainFeature({ start: 3, end: 6, seq: 'ACG' })).toEqual({ start: 3, end: 6, seq: 'ACG' })
-    const feature = new FakeFeature({ start: 10, end: 14, seq: 'GGCC', refName: 'chr1' })
-    expect(plainFeature(feature)).toEqual({ start: 10, end: 14, seq: 'GGCC' })
-    expect(sequenceFromFeatures([plainFeature(feature)], 11, 13)).toBe('GC')
-    expect(plainFeature({ start: '2', end: '4' })).toEqual({ start: 2, end: 4, seq: undefined })
   })
 })

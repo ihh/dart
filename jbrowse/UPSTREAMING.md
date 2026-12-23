@@ -21,82 +21,61 @@ should that ever be wanted. Each one:
 The xrate plugin is different: it bundles xrate's WebAssembly build, which
 is built from this repository, so it stays here.
 
+Two of the three are now an adapter apiece, since JBrowse 5 draws what they
+used to draw (see [What JBrowse itself draws](#what-jbrowse-itself-draws)),
+which is most of what moving one would have been for.
+
 ## What moving a plugin would involve
 
 1. Copy `packages/<name>` to `plugins/<name>` (dropping `rollup.config.mjs`,
    `vitest.config.ts` and `test/e2e.mjs`), and rename the package
    `@jbrowse/plugin-<name>`, with `"main": "src/index.ts"` and the
-   monorepo's `build` script (tsc to ESM), as its other plugins have.
+   monorepo's own build script, as its other plugins have.
 2. Register it in `products/jbrowse-web` (and desktop, if wanted) as a
    core plugin, rather than loading it at run time from `dist/`.
 3. Add `.ts` extensions to relative imports, as the monorepo's lint rules
-   require (`import { arcPath } from './geometry.ts'`).
+   require (`import { readPairs } from './basePairs.ts'`).
 4. Move `test/*.test.ts` alongside the sources, or keep `test/`, for Jest;
    replace the Vitest imports with Jest's globals.
-5. Replace each `test/e2e.mjs` (which downloads JBrowse Web 4.3 and drives
+5. Replace each `test/e2e.mjs` (which fetches a JBrowse Web build and drives
    it with Playwright) with the monorepo's own integration tests, using its
    demo data or the plugins' own test data.
-6. Check against the JBrowse version current at the time. The plugins are
-   written for JBrowse 4.3; these are the JBrowse 5 changes that reach them,
-   from its
-   [upgrade guide](https://github.com/GMOD/jbrowse-components/blob/main/website/docs/developer_guides/upgrading_v5.md):
 
-   - A view or display state model is a lazy loader, so `stateModel` throws
-     at install or configure time and `session.addView` throws for a type
-     whose model has not loaded. `extendStateModel`, `extendViewType` /
-     `extendDisplayType` and `await session.launchView` replace the 4.3
-     idioms. Wrapping done inside a `Core-extendPluggableElement` callback
-     still sees a loaded model, because that point now fires when the loader
-     resolves.
-   - `addViewMenuItems` / `addDisplayMenuItems` add an item to a named menu
-     of a type you do not own, which is what `plugin-xrate`'s `src/menus.ts`
-     does by hand.
-   - An extension point whose `args` are an array is registered with
-     `contributeToExtensionPoint`, and `Core-extraFeaturePanel` accumulates
-     React components rather than taking a `{ name, Component }` descriptor
-     (`plugin-rna-structure` returns the descriptor).
-   - `MultiLinearWiggleDisplay` is gone and `LinearWiggleDisplay` draws one
-     source or many; `defaultRendering` is `mark`, and a wiggle's or a Hi-C
-     display's color is one `encoding.color` object. The tracks the xrate
-     analyses write set neither, so they are unaffected.
-   - The renderer registry is gone. None of these plugins registers a
-     renderer, and none imports a `@jbrowse/core` subpath that v5 stopped
-     publishing.
+## What JBrowse itself draws
+
+Both displays these plugins carried in JBrowse 4.3 are settings of JBrowse's
+own displays in 5, so neither plugin registers a display any more. Each
+adapter's track opens on the right one through `Core-preProcessTrackConfig`,
+and a track that names its own `displays` keeps them.
+
+- **Base pairs are `link` marks of `LinearMarkDisplay`**
+  (`plugin-rna-arcs/src/trackConfig.ts`): `bandPosition: 0.5` stands each foot
+  on the centre of its base rather than its left edge, and
+  `interpolate: "nested"` raises each curve as the square root of its width, so
+  a pair inside another never crosses it. Both were added to JBrowse for base
+  pairs
+  ([ADR-303](https://github.com/GMOD/jbrowse-components/blob/main/agent-docs/architecture-decision-records/adr-303-a-nested-link-rises-as-the-root-of-its-width.md)),
+  which is what `LinearBasePairArcDisplay` existed to do.
+- **Probabilities are `LinearHicDisplay`'s `encoding.color`**
+  (`plugin-rna-dotplot/src/trackConfig.ts`): a linear scale pinned from 0 to 1,
+  where the display's own follows the counts it has loaded. The adapter answers
+  `getHeader` with the bin sizes it offers, and
+  `getMultiRegionContactRecords` with a matrix per pair of displayed regions.
 
 ## The two menus the xrate plugin adds to
 
 `plugin-xrate` adds an item to two menus, so that an analysis can be started
-from a stretch of the genome: the linear genome view's rubber-band menu, and a
-feature's context menu on a linear display. Neither has a named extension
-point; both are reached by wrapping the state model's `rubberBandMenuItems` or
-`contextMenuItems` inside a `Core-extendPluggableElement` callback
-(`src/menus.ts`).
+from a stretch of the genome: the linear genome view's rubber-band menu
+(`rubberBandLaunchMenuItems`, under `Launch`) and a feature's context menu on
+`LinearBasicDisplay`. Both go through `addViewMenuItems` and
+`addDisplayMenuItems` (`src/menus.ts`), which take the menu by a name they
+check against a registry, capture the previous method and concatenate, so a
+typo is a compile error rather than an extension that silently stops applying.
 
-That is the supported way, not a workaround: JBrowse demonstrates it for the
-rubber-band menu in `products/jbrowse-react-linear-genome-view`'s
-`WithInlinePlugins` story, and
-[#1806](https://github.com/GMOD/jbrowse-components/issues/1806) ("Add ability
-to add extra items to the region select dropdown via plugins") was closed as
-completed on that basis. So there is nothing to ask for here.
+Both are registered from the plugin's `install()`. A plugin's `configure()`
+runs after the pluggable elements are created, and registering there throws.
 
-JBrowse 5 improves it anyway. `addDisplayMenuItems` takes the menu to add to by
-name, `contextMenuItems` among them, resolves the display type (or a list of
-them) and does the super-capture and concatenation itself;
-`extendViewType` / `extendDisplayType` replace matching on a name, and
-`addViewMenuItems` is the equivalent for a view. Whether its `menu` parameter
-accepts `rubberBandMenuItems` is not written down in the menus guide or the
-extension-points reference; it has the same shape as `menuItems`, so it
-probably does. Worth checking when the plugins move, rather than asking
-upstream before trying it.
+## Changes that could still go into JBrowse itself
 
-## Changes that could go into JBrowse itself instead
-
-`plugin-rna-arcs` adds its own display, `LinearBasePairArcDisplay`,
-because JBrowse's `LinearPairedArcDisplay` draws an arc from the left edge
-of one base to the left edge of the other (half a base off at base level),
-and caps each arc's depth at the track's height (so nested arcs cross);
-see the plugin's README. Both could instead be options of
-`LinearPairedArcDisplay`: an anchor (`start` or `center` of each end) and
-an arc shape whose depth at every point grows with the distance to both
-ends (`src/LinearBasePairArcDisplay/geometry.ts`), after which the plugin
-would need only its adapter and color function.
+Nothing outstanding. A base-pair track is an adapter and a mark list, and a
+probability track an adapter and a color scale.

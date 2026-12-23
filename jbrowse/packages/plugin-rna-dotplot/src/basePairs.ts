@@ -1,7 +1,7 @@
 // Base pairs and their probabilities, read from the shared `pairs` contract
 // (also used by plugin-rna-arcs and the xrate analyses), BEDPE or ViennaRNA
 // dot plots, and binned into the contact records that JBrowse's Hi-C
-// renderer draws. Nothing here depends on JBrowse, so it is unit-tested
+// display draws. Nothing here depends on JBrowse, so it is unit-tested
 // directly.
 
 // A base pair: i < j are the 0-based genome positions of the two bases, p
@@ -12,15 +12,17 @@ export interface BasePair {
   p: number
 }
 
-// What JBrowse's HicRenderer draws: one square per (bin1, bin2), at
-// bin1 * resolution of region region1Idx and bin2 * resolution of region
-// region2Idx, colored by counts (here: a probability).
-export interface ContactRecord {
-  bin1: number
-  bin2: number
-  counts: number
+// The contacts between two displayed regions, as JBrowse's Hi-C display reads
+// them: contact k is the bin starting at bin1[k] * resolution on region
+// region1Idx against bin2[k] * resolution on region region2Idx, and its count
+// is here a probability. region1Idx <= region2Idx, and bin1 <= bin2 within a
+// region, so every contact lies above the diagonal.
+export interface ContactMatrix {
   region1Idx: number
   region2Idx: number
+  bin1: Int32Array
+  bin2: Int32Array
+  counts: Float32Array
 }
 
 export interface Region {
@@ -29,9 +31,11 @@ export interface Region {
   end: number
 }
 
-// Bin sizes in bp, finest first. A 1-2-5 series, so that each zoom level gets
-// bins of 1-2 pixels (the same rule as HicAdapter, see chooseResolution).
-export const RESOLUTIONS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000]
+// The bin sizes on offer, in bp, finest first. The display takes the coarsest
+// at most twice the bp per pixel, reading any zoom closer than 1 bp per pixel
+// as 1; so the series has no 2, which it would take at base level, where each
+// pair should have a bin of its own.
+export const RESOLUTIONS = [1, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000]
 
 function position(value: unknown, what: string) {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
@@ -128,18 +132,6 @@ export function parseDotPlot(text: string, firstBase: number): BasePair[] {
   return pairs
 }
 
-// HicAdapter's rule: the coarsest bin size that is at most twice the bp per
-// pixel (times a multiplier), else the finest. bp is the view's bpPerPx
-// divided by the display's resolution setting (its "Finer/Coarser resolution"
-// menu items).
-export function chooseResolution(bp: number, multiplier = 1) {
-  let chosen = RESOLUTIONS[0]!
-  for (const r of RESOLUTIONS) {
-    if (r <= 2 * bp * multiplier) chosen = r
-  }
-  return chosen
-}
-
 // The pairs of one reference sequence, sorted by i for range queries.
 export class PairIndex {
   readonly pairs: BasePair[]
@@ -176,29 +168,43 @@ export class PairIndex {
   }
 }
 
-// The contact records of the pairs whose two bases are both in the displayed
-// regions, binned at the given resolution. A bin's value is the maximum
-// probability of its pairs (not the sum, as for Hi-C read counts), so that a
-// strong pair stays visible, with its own probability, when zoomed out.
-export function contactRecords(byRef: Map<string, PairIndex>, regions: Region[], resolution: number): ContactRecord[] {
-  const bins = new Map<string, ContactRecord>()
-  regions.forEach((region1, a) => {
-    const index = byRef.get(region1.refName)
-    if (!index) return
-    for (const { i, j, p } of index.withFirstBaseIn(region1.start, region1.end)) {
-      regions.forEach((region2, b) => {
-        if (region2.refName !== region1.refName || j < region2.start || j >= region2.end) return
-        // the renderer draws a record below the diagonal only if region1Idx
-        // <= region2Idx (and bin1 <= bin2 within a region)
-        const [pos1, idx1, pos2, idx2] = a <= b ? [i, a, j, b] : [j, b, i, a]
-        const bin1 = Math.floor(pos1 / resolution)
-        const bin2 = Math.floor(pos2 / resolution)
-        const key = `${idx1}:${idx2}:${bin1}:${bin2}`
-        const record = bins.get(key)
-        if (!record) bins.set(key, { bin1, bin2, counts: p, region1Idx: idx1, region2Idx: idx2 })
-        else if (p > record.counts) record.counts = p
+// The pairs whose two bases are both in the displayed regions, binned at the
+// given resolution, one matrix per pair of regions that has any. A bin's value
+// is the maximum probability of its pairs (not the sum, as for Hi-C read
+// counts), so that a strong pair stays visible, with its own probability, when
+// zoomed out.
+export function contactMatrices(byRef: Map<string, PairIndex>, regions: Region[], resolution: number): ContactMatrix[] {
+  const matrices: ContactMatrix[] = []
+  regions.forEach((region1, region1Idx) => {
+    regions.forEach((region2, region2Idx) => {
+      const index = byRef.get(region1.refName)
+      if (region2Idx < region1Idx || region1.refName !== region2.refName || !index) return
+      const bins = new Map<string, [number, number, number]>()
+      const add = (first: Region, second: Region) => {
+        for (const { i, j, p } of index.withFirstBaseIn(first.start, first.end)) {
+          if (j < second.start || j >= second.end) continue
+          const [pos1, pos2] = first === region1 ? [i, j] : [j, i]
+          const bin1 = Math.floor(pos1 / resolution)
+          const bin2 = Math.floor(pos2 / resolution)
+          const bin = bins.get(`${bin1}:${bin2}`)
+          if (!bin) bins.set(`${bin1}:${bin2}`, [bin1, bin2, p])
+          else if (p > bin[2]) bin[2] = p
+        }
+      }
+      add(region1, region2)
+      // a pair whose first base is in the later region (regions can be shown
+      // in any order)
+      if (region1Idx !== region2Idx) add(region2, region1)
+      if (!bins.size) return
+      const contacts = [...bins.values()]
+      matrices.push({
+        region1Idx,
+        region2Idx,
+        bin1: Int32Array.from(contacts, ([bin1]) => bin1),
+        bin2: Int32Array.from(contacts, ([, bin2]) => bin2),
+        counts: Float32Array.from(contacts, ([, , p]) => p),
       })
-    }
+    })
   })
-  return [...bins.values()]
+  return matrices
 }

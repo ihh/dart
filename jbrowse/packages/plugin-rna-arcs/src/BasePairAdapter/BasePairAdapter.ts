@@ -1,4 +1,4 @@
-import { BaseFeatureDataAdapter, isFeatureAdapter } from '@jbrowse/core/data_adapters/BaseAdapter'
+import { BaseFeatureDataAdapter, cachedSetup, isFeatureAdapter } from '@jbrowse/core/data_adapters/BaseAdapter'
 import { SimpleFeature, fetchAndMaybeUnzipText } from '@jbrowse/core/util'
 import { openLocation } from '@jbrowse/core/util/io'
 import { ObservableCreate } from '@jbrowse/core/util/rxjs'
@@ -49,7 +49,12 @@ function overlaps(pair: BasePair, query: Region) {
 export default class BasePairAdapter extends BaseFeatureDataAdapter {
   static capabilities = ['getFeatures', 'getRefNames']
 
-  private loaded?: Promise<Map<string, RefPairs>>
+  // the inline and BEDPE pairs, read once. JBrowse's own memo rather than a
+  // promise of our own: it gives the read a signal of its own, which aborts
+  // only once every caller waiting on it has, so one cancelled request cannot
+  // fail another that was not cancelled, and it clears itself on a failed read
+  // so the next request retries.
+  private load = cachedSetup({ setup: (opts: BaseOptions) => this.read(opts) })
 
   // read from the configuration once, not per pair: an adapter is remade
   // when its configuration changes
@@ -67,17 +72,6 @@ export default class BasePairAdapter extends BaseFeatureDataAdapter {
 
   private keep(pair: BasePair) {
     return pair.p === undefined || pair.p >= this.options.minProbability
-  }
-
-  // the inline and BEDPE pairs, read once
-  private load(opts?: BaseOptions) {
-    if (!this.loaded) {
-      this.loaded = this.read(opts)
-      this.loaded.catch(() => {
-        this.loaded = undefined
-      })
-    }
-    return this.loaded
   }
 
   private async read(opts?: BaseOptions) {
@@ -191,7 +185,7 @@ export default class BasePairAdapter extends BaseFeatureDataAdapter {
         }
       }
       observer.complete()
-    }, opts.stopToken)
+    }, opts.signal)
   }
 
   freeResources() {}

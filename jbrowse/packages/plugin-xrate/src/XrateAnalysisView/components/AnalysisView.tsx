@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 
-import { getSession, isSessionWithAddTracks } from '@jbrowse/core/util'
+import { getSession, isSessionWithAddTracks, isSessionWithSessionTracks } from '@jbrowse/core/util'
+import { isSameAssemblyName } from '@jbrowse/core/util/tracks'
 import {
   Alert,
   Box,
@@ -40,6 +41,7 @@ import { xrateBaseUrl } from '../../xrateBase'
 
 import type stateModel from '../stateModel'
 import type PluginManager from '@jbrowse/core/PluginManager'
+import type { AssemblyNameResolver } from '@jbrowse/core/util/tracks'
 import type { Instance } from '@jbrowse/mobx-state-tree'
 
 type Model = Instance<typeof stateModel>
@@ -98,38 +100,59 @@ function resultStore() {
 interface ViewLike {
   type: string
   initialized?: boolean
-  dynamicBlocks?: { contentBlocks: { refName: string; start: number; end: number }[] }
-  showTrack?: (id: string, init?: object, options?: object) => void
+  assemblyNames?: string[]
+  dynamicBlocks?: { contentBlocks: { assemblyName: string; refName: string; start: number; end: number }[] }
+  showTrack?: (id: string) => void
 }
 
-// The parts of the genome shown in the session's linear genome views.
-function visibleRegions(views: ViewLike[]): GenomeRegion[] {
+// A genome view a track on `assemblyName` can be shown in. JBrowse refuses a
+// track from another assembly, so a session holding views on two of them would
+// otherwise raise an error per view and per result track. The names compare
+// through the aliases, as showTrack itself compares them, so a run on hg38
+// reaches a view opened on GRCh38.
+function showsAssembly(
+  view: ViewLike,
+  assemblyName: string,
+  assemblyManager: AssemblyNameResolver,
+): view is ViewLike & { showTrack: (id: string) => void } {
+  return (
+    view.type === 'LinearGenomeView' &&
+    !!view.showTrack &&
+    !!view.assemblyNames?.some((name) => isSameAssemblyName(name, assemblyName, assemblyManager))
+  )
+}
+
+// The config node of a result track, whose adapter later results are written
+// into. Looked up by trackId for each write and never held: deleting the
+// track leaves the node it added dead, so a write throws, and an undo or a
+// session restore replaces sessionTracks with fresh nodes, so a write into the
+// old one lands in a tree nothing draws.
+interface TrackConf {
+  trackId: string
+  setSubschema: (slot: string, data: unknown) => unknown
+}
+// getTrackById answers a frozen entry, which has no setSubschema, so the live
+// node is taken from sessionTracks, where this run's tracks are.
+function resultTrackConf(session: unknown, trackId: string) {
+  return isSessionWithSessionTracks(session)
+    ? (session.sessionTracks as unknown as TrackConf[]).find((conf) => conf.trackId === trackId)
+    : undefined
+}
+
+// The parts of `assemblyName` shown in the session's linear genome views. A
+// block of another assembly is left out rather than taken for one of this
+// one's: refNames collide across assemblies, so a session on two of them would
+// otherwise focus the run on, or restrict it to, a chr1 that is not the
+// alignment's.
+function visibleRegions(views: ViewLike[], assemblyName: string, assemblyManager: AssemblyNameResolver): GenomeRegion[] {
   const regions: GenomeRegion[] = []
   for (const view of views) {
     if (view.type !== 'LinearGenomeView' || !view.initialized) continue
-    for (const block of view.dynamicBlocks?.contentBlocks ?? []) regions.push({ refName: block.refName, start: block.start, end: block.end })
+    for (const block of view.dynamicBlocks?.contentBlocks ?? []) {
+      if (isSameAssemblyName(block.assemblyName, assemblyName, assemblyManager)) regions.push({ refName: block.refName, start: block.start, end: block.end })
+    }
   }
   return regions
-}
-
-type SlotModel = { set?: (value: unknown) => void }
-type TrackConf = { adapter?: Record<string, unknown>; setSubschema?: (slot: string, data: Record<string, unknown>) => unknown }
-
-// Gives a track's adapter new settings (inline results), so the track
-// redraws without being removed and added again.
-function updateAdapter(conf: TrackConf, adapter: Record<string, unknown>) {
-  try {
-    if (conf.setSubschema) {
-      conf.setSubschema('adapter', adapter)
-      return
-    }
-  } catch {
-    // set the slots one by one, below
-  }
-  for (const [key, value] of Object.entries(adapter)) {
-    if (key === 'type') continue
-    ;(conf.adapter?.[key] as SlotModel | undefined)?.set?.(value)
-  }
 }
 
 // how often partial results redraw the tracks
@@ -152,47 +175,37 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
     }
   }
   const views = () => session.views as unknown as ViewLike[]
-  const hasAdapter = (type: string) => {
-    try {
-      return Boolean(pluginManager.getAdapterType(type))
-    } catch {
-      return false
-    }
-  }
-  const hasDisplay = (type: string) => {
-    try {
-      return Boolean(pluginManager.getDisplayType(type))
-    } catch {
-      return false
-    }
-  }
   const runId = `xrate-${analysis.id}-${Date.now()}`
-  // the tracks added so far, by id
-  const added = new Map<string, TrackConf>()
+  // the ids of the tracks added so far
+  const added = new Set<string>()
   const show = (result: AnalysisResult) => {
     const tracks = trackConfigurations(result, {
       assemblyName: model.assemblyName,
       runId,
       analysisName: analysis.name,
       metadata: { analysis: analysis.id, parameters: model.params, plugin: version, commands: result.commands.map((c) => c.command) },
-      hasAdapter,
-      hasDisplay,
+      hasAdapter: (type) => pluginManager.hasAdapterType(type),
     })
     if (!isSessionWithAddTracks(session)) return tracks
     const fresh = tracks.filter((track) => !added.has(track.trackId))
     for (const track of tracks) {
-      const conf = added.get(track.trackId)
-      if (conf) updateAdapter(conf, track.adapter as Record<string, unknown>)
-      else {
-        const conf = (session.addTrackConf(track) as unknown) ?? (session.tracks as unknown as { trackId: string }[]).find((t) => t.trackId === track.trackId)
-        added.set(track.trackId, conf as TrackConf)
+      if (!added.has(track.trackId)) {
+        session.addSessionTrackConf(track)
+        added.add(track.trackId)
+      } else {
+        // A later result holds more of the same analysis, so it is written
+        // into the track's own configuration and the track redraws where it
+        // is. updateTrackConfiguration would instead save it as a delta over
+        // the first result, which drops whatever the reader has changed on the
+        // track and leaves resetting its settings to bring the first result
+        // back. A track the reader has deleted answers nothing and is left
+        // alone.
+        resultTrackConf(session, track.trackId)?.setSubschema('adapter', track.adapter)
       }
     }
     for (const view of views()) {
-      if (view.type !== 'LinearGenomeView' || !view.showTrack) continue
-      // a Hi-C triangle is squeezed into the track's height, so long-range
-      // pairs are not cut off
-      for (const track of fresh) view.showTrack(track.trackId, {}, track.type === 'HicTrack' ? { mode: 'adjust' } : {})
+      if (!showsAssembly(view, model.assemblyName, session.assemblyManager)) continue
+      for (const track of fresh) view.showTrack(track.trackId)
     }
     if (fresh.length) model.addTrackIds(fresh.map((t) => t.trackId))
     return tracks
@@ -214,7 +227,7 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
       run: model.useCache ? cachedExecutor(pool.run, resultStore(), { build: xrateBuild }) : pool.run,
       progress: (progress) => model.setProgress(progress),
       log: (line) => model.appendLog(line),
-      focus: () => visibleRegions(views()),
+      focus: () => visibleRegions(views(), model.assemblyName, session.assemblyManager),
       partial: (partial) => {
         pending = partial
         timer ??= setTimeout(flush, Math.max(0, shown + PARTIAL_INTERVAL_MS - Date.now()))
@@ -298,7 +311,8 @@ const RegionRow = observer(function RegionRow({ model, alignment }: { model: Mod
     }
   }
   const takeVisible = () => {
-    const regions = visibleRegions(getSession(model).views as unknown as ViewLike[])
+    const session = getSession(model)
+    const regions = visibleRegions(session.views as unknown as ViewLike[], model.assemblyName, session.assemblyManager)
     const first = regions[0]
     if (!first) return
     // one span across the blocks on the same sequence as the first

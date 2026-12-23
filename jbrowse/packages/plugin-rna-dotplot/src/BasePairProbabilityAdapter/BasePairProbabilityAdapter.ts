@@ -3,21 +3,25 @@ import { SimpleFeature } from '@jbrowse/core/util'
 import { openLocation } from '@jbrowse/core/util/io'
 import { ObservableCreate } from '@jbrowse/core/util/rxjs'
 
-import { type BasePair, type ContactRecord, PairIndex, chooseResolution, contactRecords, parseBedpe, parseDotPlot, readPairs } from '../basePairs'
+import { type BasePair, PairIndex, RESOLUTIONS, contactMatrices, parseBedpe, parseDotPlot, readPairs } from '../basePairs'
 
 import type { BaseOptions } from '@jbrowse/core/data_adapters/BaseAdapter'
 import type { Feature } from '@jbrowse/core/util'
 import type { Region } from '@jbrowse/core/util/types'
 
-interface HicOptions extends BaseOptions {
-  // the display's "resolution" setting (1, or doubled/halved by its Finer and
-  // Coarser resolution menu items)
-  resolution?: number
+interface ContactOptions extends BaseOptions {
+  // the bin size in bp, one of the header's resolutions: the display picks it
+  // from the zoom and its "Finer"/"Coarser" menu items
+  resolution: number
 }
 
-// Serves base pairs to JBrowse's Hi-C track (HicTrack, LinearHicDisplay,
-// HicRenderer) as a contact matrix whose values are probabilities: the
-// methods below are the ones that track calls on its adapter.
+// Pairs have no normalization to choose between, and Hi-C's name for that is
+// NONE.
+const NORMALIZATION = 'NONE'
+
+// Serves base pairs to JBrowse's Hi-C track (HicTrack, LinearHicDisplay) as a
+// contact matrix whose values are probabilities: getHeader and
+// getMultiRegionContactRecords are what that display asks of its adapter.
 export default class BasePairProbabilityAdapter extends BaseFeatureDataAdapter {
   private loaded?: Promise<Map<string, PairIndex>>
 
@@ -77,25 +81,23 @@ export default class BasePairProbabilityAdapter extends BaseFeatureDataAdapter {
     return [...refNames]
   }
 
-  // LinearHicDisplay asks for this (CoreGetInfo) to find the normalizations
-  // it may offer: none here. It is also the track's "About this track" info.
+  // What LinearHicDisplay reads before it fetches anything (CoreGetInfo): the
+  // bin sizes and normalizations on offer.
   async getHeader(_opts: BaseOptions = {}) {
-    const loaded = await this.load()
-    let basePairs = 0
-    for (const index of loaded.values()) basePairs += index.pairs.length
-    return { basePairs, refNames: [...loaded.keys()] }
+    await this.load()
+    return { norms: [NORMALIZATION], resolutions: RESOLUTIONS }
   }
 
-  // HicRenderer calls this to draw the bins that getMultiRegionContactRecords
-  // made, so both must choose the same resolution.
-  async getResolution(bp: number, _opts: BaseOptions = {}) {
-    return chooseResolution(bp, this.getConf('resolutionMultiplier'))
-  }
-
-  async getMultiRegionContactRecords(regions: Region[], opts: HicOptions = {}): Promise<ContactRecord[]> {
-    const { bpPerPx = 1, resolution = 1 } = opts
-    const binSize = await this.getResolution(bpPerPx / resolution)
-    return contactRecords(await this.load(), regions, binSize)
+  async getMultiRegionContactRecords(regions: Region[], { resolution }: ContactOptions) {
+    const pairs = contactMatrices(await this.load(), regions, resolution).map((matrix) => ({
+      ...matrix,
+      appliedNormalization: NORMALIZATION,
+    }))
+    return {
+      pairs,
+      numContacts: pairs.reduce((total, { counts }) => total + counts.length, 0),
+      appliedNormalizations: [NORMALIZATION],
+    }
   }
 
   // Each pair as a feature from i to j (the HicTrack does not use these; they
@@ -119,13 +121,7 @@ export default class BasePairProbabilityAdapter extends BaseFeatureDataAdapter {
         }
       }
       observer.complete()
-    }, opts.stopToken)
-  }
-
-  // The Hi-C display checks feature density before drawing; like HicAdapter,
-  // never report too much data (a dense matrix is binned, not refused).
-  async getMultiRegionFeatureDensityStats(_regions: Region[], _opts?: BaseOptions) {
-    return { featureDensity: 0 }
+    }, opts.signal)
   }
 
   freeResources() {}

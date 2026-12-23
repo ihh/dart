@@ -14,22 +14,17 @@ import { prepareStructure, sourceFromFeature, structureAttribute } from '../feat
 import { fetchGenomeSequence } from '../genomeSequence'
 
 import type { PreparedStructure, StructureSource } from '../feature'
-import type { PanelProps } from '.'
+import type { FeaturePanelProps } from '@jbrowse/core/PluginManager'
 import type { AbstractSessionModel } from '@jbrowse/core/util'
-import type { IAnyStateTreeNode } from '@jbrowse/mobx-state-tree'
-
-interface WidgetLike {
-  view?: { assemblyNames?: string[] }
-}
 
 type GenomeSequence = { state: 'none' } | { state: 'loading' } | { state: 'done'; seq: string } | { state: 'error'; error: string }
 
-function useGenomeSequence(session: AbstractSessionModel | undefined, assemblyName: string | undefined, source?: StructureSource) {
+function useGenomeSequence(session: AbstractSessionModel, assemblyName: string | undefined, source?: StructureSource) {
   const [result, setResult] = useState<GenomeSequence>({ state: 'none' })
   const needed = source && !source.sequence && source.location && assemblyName ? source.location : undefined
   const key = needed ? `${assemblyName}:${needed.refName}:${needed.start}-${needed.end}:${needed.strand}` : ''
   useEffect(() => {
-    if (!needed || !session || !assemblyName) {
+    if (!needed || !assemblyName) {
       setResult({ state: 'none' })
       return undefined
     }
@@ -48,11 +43,11 @@ function useGenomeSequence(session: AbstractSessionModel | undefined, assemblyNa
 }
 
 /** The "Secondary structure" section of a feature's details. */
-const FeatureStructurePanel = observer(function FeatureStructurePanel({ feature, model }: PanelProps) {
-  const session = model ? getSession(model as IAnyStateTreeNode) : undefined
+const FeatureStructurePanel = observer(function FeatureStructurePanel({ feature, model }: Pick<FeaturePanelProps, 'feature' | 'model'>) {
+  const session = getSession(model)
   // (compared as text, so that the memos below hold across renders)
   const namesKey = structureAttributeNames(session).join('\n')
-  const assemblyName = (model as WidgetLike | undefined)?.view?.assemblyNames?.[0]
+  const assemblyName = (model as { view?: { assemblyNames?: string[] } }).view?.assemblyNames?.[0]
   const source = useMemo(
     () => sourceFromFeature(feature, namesKey.split('\n'), assemblyName),
     [feature, namesKey, assemblyName],
@@ -88,7 +83,7 @@ const FeatureStructurePanel = observer(function FeatureStructurePanel({ feature,
   const value = prepared.value
   const sequence = value.sequence
   const openView = () => {
-    session?.addView('RnaStructureView', {
+    session.addView('RnaStructureView', {
       displayName: source.name ? `Structure of ${source.name}` : 'RNA structure',
       name: source.name ?? '',
       structure: value.structure.dotBracket,

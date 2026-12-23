@@ -34,7 +34,7 @@ export default class XrateValuesAdapter extends BaseFeatureDataAdapter {
         }
       }
       observer.complete()
-    }, opts.stopToken)
+    }, opts.signal)
   }
 
   freeResources() {}

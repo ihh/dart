@@ -34,11 +34,11 @@ export default class XratePlugin extends Plugin {
     XrateValuesAdapterF(pluginManager)
     XrateViewF(pluginManager)
     XrateAnalysisViewF(pluginManager)
+    // the rubber-band and feature menus, which open an analysis on a region
+    installMenus(pluginManager)
   }
 
   configure(pluginManager: PluginManager) {
-    // the rubber-band and feature menus, which open an analysis on a region
-    installMenus(pluginManager)
     // no menus in RPC workers, or in embedded views
     if (isAbstractMenuManager(pluginManager.rootModel)) {
       pluginManager.rootModel.appendToMenu('Add', {

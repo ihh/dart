@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 
 import { getSession, isSessionWithAddTracks } from '@jbrowse/core/util'
+import { isSameAssemblyName } from '@jbrowse/core/util/tracks'
 import {
   Alert,
   Box,
@@ -252,7 +253,7 @@ const AddTrack = observer(function AddTrack({ model }: { model: XrateViewModel }
     const kind = annotation.split(':')[0]
     const trackId = `xrate-${model.id}-${Date.now()}`
     const label = model.useGrammar ? 'grammar' : model.preset
-    session.addTrackConf({
+    session.addSessionTrackConf({
       type: kind === 'wiggle' ? 'QuantitativeTrack' : 'FeatureTrack',
       trackId,
       name: `xrate ${annotation} (${label})`,
@@ -272,14 +273,21 @@ const AddTrack = observer(function AddTrack({ model }: { model: XrateViewModel }
       },
     })
     let shown = 0
-    for (const view of session.views as { type: string; showTrack?: (id: string) => void }[]) {
-      if (view.type === 'LinearGenomeView' && view.showTrack) {
+    // only the views on the track's own assembly: JBrowse refuses a track from
+    // another one, and a view that refused it has not shown it. The names
+    // compare through the aliases, as showTrack itself compares them.
+    for (const view of session.views as { type: string; assemblyNames?: string[]; showTrack?: (id: string) => void }[]) {
+      if (
+        view.type === 'LinearGenomeView' &&
+        view.showTrack &&
+        view.assemblyNames?.some((name) => isSameAssemblyName(name, assembly, session.assemblyManager))
+      ) {
         view.showTrack(trackId)
         shown++
       }
     }
     session.notify(
-      shown ? `Added the track "xrate ${annotation}"` : 'Added the track; open a linear genome view to see it',
+      shown ? `Added the track "xrate ${annotation}"` : `Added the track; open a linear genome view on ${assembly} to see it`,
       'success',
     )
   }

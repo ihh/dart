@@ -1,6 +1,6 @@
-import { getConf } from '@jbrowse/core/configuration'
+import { readConfObject } from '@jbrowse/core/configuration'
 
-import { plainFeature, reverseComplement, sequenceFromFeatures } from './sequence'
+import { reverseComplement } from './sequence'
 
 import type { GenomeLocation } from './feature'
 import type { AbstractSessionModel } from '@jbrowse/core/util'
@@ -25,28 +25,16 @@ export async function fetchGenomeSequence(
   if (!assembly) {
     throw new Error(`Assembly ${assemblyName} not found`)
   }
-  const adapterConfig = getConf(assembly, ['sequence', 'adapter'])
-  const refName = assembly.getSeqAdapterRefName(assembly.getCanonicalRefName2(location.refName))
-  const sessionId = 'rnaStructureSequence'
-  const region = { start, end, refName, assemblyName }
-  let seq: unknown
-  try {
-    // (fresh copies of the region: the RPC layer may change what it is given)
-    seq = await session.rpcManager.call(sessionId, 'CoreGetSequence', { adapterConfig, sessionId, region: { ...region } })
-  } catch (e) {
-    // some sequence adapters (FromConfigSequenceAdapter in JBrowse 4.3) have
-    // no getSequence: read the sequence from their features instead
-    const features: unknown = await session.rpcManager.call(sessionId, 'CoreGetFeatures', {
-      adapterConfig,
-      sessionId,
-      regions: [{ ...region }],
-    })
-    seq = sequenceFromFeatures(Array.isArray(features) ? features.map(plainFeature) : [], start, end)
-    if (seq === undefined) {
-      throw e
-    }
-  }
-  if (typeof seq !== 'string' || seq.length !== end - start) {
+  const seq = await session.rpcManager.call('rnaStructureSequence', 'CoreGetSequence', {
+    adapterConfig: readConfObject(assembly.configuration!, ['sequence', 'adapter']),
+    region: {
+      start,
+      end,
+      refName: assembly.getSeqAdapterRefName(assembly.getCanonicalRefName2(location.refName)),
+      assemblyName,
+    },
+  })
+  if (seq?.length !== end - start) {
     throw new Error(`No sequence for ${location.refName}:${start + 1}-${end}`)
   }
   return strand === -1 ? reverseComplement(seq) : seq

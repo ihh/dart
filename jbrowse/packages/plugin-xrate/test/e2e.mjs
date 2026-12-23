@@ -4,40 +4,23 @@
 //
 //   node test/e2e.mjs [screenshot-directory]
 //
-// JBrowse Web is downloaded from its GitHub release into .jbrowse/ on first
-// use (set JBROWSE_WEB to use another copy). `node test/e2e.mjs --serve`
+// scripts/jbrowse-web.mjs fetches JBrowse Web into the workspace's .jbrowse/ on
+// first use (set JBROWSE_WEB to use another copy). `node test/e2e.mjs --serve`
 // just serves the demo, at the printed URL, for trying the plugin by hand.
 
-import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
-const JBROWSE_VERSION = '4.3.0'
+import { jbrowseWeb } from '../../../scripts/jbrowse-web.mjs'
+
 const plugin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const workspace = path.resolve(plugin, '../..')
 const repo = path.resolve(workspace, '..')
 const serveOnly = process.argv[2] === '--serve'
 const screenshots = serveOnly ? undefined : process.argv[2]
-
-async function jbrowseWeb() {
-  if (process.env.JBROWSE_WEB) return path.resolve(process.env.JBROWSE_WEB)
-  const dir = path.join(workspace, '.jbrowse', `jbrowse-web-${JBROWSE_VERSION}`)
-  if (!fs.existsSync(path.join(dir, 'index.html'))) {
-    const url = `https://github.com/GMOD/jbrowse-components/releases/download/v${JBROWSE_VERSION}/jbrowse-web-v${JBROWSE_VERSION}.zip`
-    console.log(`# downloading ${url}`)
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`could not download JBrowse Web: ${response.status}`)
-    fs.mkdirSync(dir, { recursive: true })
-    const zip = path.join(dir, '..', 'jbrowse-web.zip')
-    fs.writeFileSync(zip, Buffer.from(await response.arrayBuffer()))
-    execFileSync('unzip', ['-q', '-o', zip, '-d', dir])
-    fs.rmSync(zip)
-  }
-  return dir
-}
 
 // The demo genome: chrT holds the human sequence of tests/data/tree.stk at
 // positions 1001-1046, and X83878.1 the purine riboswitch of the first row
@@ -183,7 +166,8 @@ async function test() {
   }
   const browser = await chromium.launch()
   try {
-    const page = await browser.newPage({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: screenshots ? 2 : 1 })
+    // tall, since JBrowse mounts only the views that are on screen
+    const page = await browser.newPage({ viewport: { width: 1400, height: 9000 }, deviceScaleFactor: screenshots ? 2 : 1 })
     const errors = []
     page.on('pageerror', (err) => errors.push(err.message))
     await page.goto(url)
@@ -248,14 +232,29 @@ async function test() {
     await location.fill('X83878.1:150-290')
     await location.press('Enter')
     await page.waitForTimeout(6000)
+    const displayShown = (analysisId, trackId, display) =>
+      page.evaluate(
+        ([analysisId, trackId, display]) =>
+          window.JBrowseSession.views[0].tracks.some(
+            (track) =>
+              new RegExp(`^xrate-${analysisId}-\\d+-${trackId}$`).test(track.configuration.trackId) &&
+              track.displays[0].type === display,
+          ),
+        [analysisId, trackId, display],
+      )
     for (const [id, display] of [['structures', 'LinearBasicDisplay'], ['paired', 'LinearWiggleDisplay']]) {
-      const shown = page.locator(`[data-testid^="display-xrate-rna-structure-"][data-testid$="-${id}-${display}"]`)
-      check(`the analysis shows its "${id}" track in the genome view (${display})`, (await shown.count()) === 1)
+      check(`the analysis shows its "${id}" track in the genome view (${display})`, await displayShown('rna-structure', id, display))
     }
     // the base-pair tracks of the RNA plugins: one arc (an SVG path) per
     // predicted pair, and a painted Hi-C triangle
     const analysisTrack = (id) => page.locator(`[data-testid^="trackRenderingContainer-demo-view-xrate-rna-structure-"][data-testid$="-${id}"]`)
-    const arcCount = await analysisTrack('pairs').locator('svg path').count()
+    // how many links the display of a base-pair track has loaded
+    const arcsOf = (testId) =>
+      page.evaluate((testId) => {
+        const track = window.JBrowseSession.views[0].tracks.find((t) => testId.endsWith(`-${t.configuration.trackId}`))
+        return Math.max(-1, ...[...(track?.displays[0].featurePayloads?.values() ?? [])].map(({ layers }) => layers[0].count))
+      }, testId)
+    const arcCount = await arcsOf(await analysisTrack('pairs').getAttribute('data-testid'))
     check('the analysis draws its base pairs as arcs (plugin-rna-arcs)', arcCount === 20, `${arcCount} arcs`)
     const painted = await analysisTrack('pair-probabilities')
       .locator('canvas')
@@ -274,8 +273,42 @@ async function test() {
     const regionTrack = analysisTrack('structures')
     await regionTrack.scrollIntoViewIfNeeded()
     if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-analysis-before-click.png') })
-    const regionBox = await regionTrack.boundingBox()
-    await regionTrack.click({ position: { x: regionBox.width / 2, y: 5 } })
+    // the middle of what the track has painted, in page coordinates
+    const paintedPoint = await regionTrack.locator('canvas').evaluateAll((canvases) => {
+      for (const canvas of canvases) {
+        const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+        const box = canvas.getBoundingClientRect()
+        const scale = canvas.width / box.width
+        for (let y = 0; y < canvas.height; y++) {
+          const row = []
+          for (let x = 0; x < canvas.width; x++) if (data[4 * (y * canvas.width + x) + 3] > 200) row.push(x)
+          if (row.length > 50) return { x: box.left + row[row.length >> 1] / scale, y: box.top + y / scale + 3 }
+        }
+      }
+      return { x: 0, y: 0 }
+    })
+
+    // both ways of starting an analysis from the genome: a right click on a
+    // feature, and a stretch dragged out on the ruler
+    const offered = page.getByText('Run an xrate analysis here')
+    await page.mouse.click(paintedPoint.x, paintedPoint.y, { button: 'right' })
+    await offered.waitFor({ timeout: 10000 }).catch(() => {})
+    check("a feature's context menu offers an analysis of its extent", await offered.isVisible())
+    await page.keyboard.press('Escape')
+    const ruler = await page.getByTestId('rubberband_controls').first().boundingBox()
+    await page.mouse.move(ruler.x + 300, ruler.y + ruler.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(ruler.x + 600, ruler.y + ruler.height / 2, { steps: 5 })
+    await page.mouse.up()
+    await page.getByText('Launch', { exact: true }).hover({ timeout: 10000 }).catch(() => {})
+    await offered.waitFor({ timeout: 10000 }).catch(() => {})
+    check('the rubber-band menu offers an analysis of the selection', await offered.isVisible())
+    if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-rubberband.png'), clip: { x: 0, y: 0, width: 1400, height: 1000 } })
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(500)
+
+    await page.mouse.click(paintedPoint.x, paintedPoint.y)
     const structurePanel = page.locator('[data-testid="rna-structure-panel"]')
     const drawn = await structurePanel
       .locator('svg[data-testid="rna-structure-diagram"]')
@@ -314,7 +347,7 @@ async function test() {
       const windowsRow = await page.locator('tr', { hasText: 'Windows' }).first().textContent()
       const toleranceRow = await page.locator('tr', { hasText: 'Window tolerance' }).first().textContent().catch(() => '')
       const pairsTrack = await newest('pairs')
-      const arcs = pairsTrack ? await page.getByTestId(pairsTrack).locator('svg path').count() : -1
+      const arcs = pairsTrack ? await arcsOf(pairsTrack) : -1
       return { predicted: Number(row.match(/(\d+)\s*$/)?.[1]), windows: Number(windowsRow.match(/Windows\s*(\d+)/)?.[1]), arcs, pairsTrack, toleranceRow }
     }
     const windowed = await runAgain()
@@ -342,7 +375,24 @@ async function test() {
       await box.press('Enter')
       await page.waitForTimeout(6000)
     }
+    // JBrowse mounts the views on screen and no others, so an analysis view
+    // under a page of finished ones never draws its summary: close them, as
+    // a reader would, keeping the tracks they left in the genome view. Waiting
+    // for them to go keeps a step from filling the last one's alignment box
+    // before the new view has mounted.
+    const closeAnalyses = async () => {
+      await page.evaluate(() => {
+        const session = window.JBrowseSession
+        for (const view of [...session.views]) {
+          if (view.type === 'XrateAnalysisView' && !view.running) {
+            session.removeView(view)
+          }
+        }
+      })
+      await page.locator('textarea[placeholder^="# STOCKHOLM 1.0 \u2026 (with"]').first().waitFor({ state: 'detached', timeout: 30000 })
+    }
     const runAnalysis = async (menuItem, alignmentFile, fields = {}) => {
+      await closeAnalyses()
       await page.getByRole('button', { name: 'Add', exact: true }).click()
       await page.getByText('xrate analyses').click()
       await page.getByText(menuItem).click()
@@ -362,10 +412,6 @@ async function test() {
         .last()
         .textContent({ timeout: 30000 })
         .catch((e) => String(e))) ?? ''
-    const displayShown = async (analysisId, trackId, display) =>
-      (await page
-        .locator(`[data-testid^="display-xrate-${analysisId}-"][data-testid$="-${trackId}-${display}"]`)
-        .count()) > 0
 
     // the mammal alignment's rows are not named NAME/start-end, so the view
     // needs to be told where it is in the genome, as for the XrateView above
@@ -398,7 +444,9 @@ async function test() {
     }
     // the per-branch wiggles: at most one for each branch it called, not one
     // for every branch of the tree
-    const branchWiggles = await page.locator('[data-testid^="display-xrate-lineage-"][data-testid*="-acc-"]').count()
+    const branchWiggles = await page.evaluate(() =>
+      window.JBrowseSession.views[0].tracks.filter((t) => /^xrate-lineage-\d+-acc-/.test(t.configuration.trackId)).length,
+    )
     check('the lineage analysis shows a wiggle only for the branches it called', branchWiggles < 6, `${branchWiggles} per-branch tracks`)
     check('no errors in the lineage tracks', (await trackError.count()) === 0, (await trackError.allTextContents()).join(' | '))
     if (screenshots) await page.screenshot({ path: path.join(screenshots, 'jbrowse-lineage.png'), fullPage: true })
@@ -435,9 +483,9 @@ async function test() {
     const query = [...reference.slice(0, 300), ...reference.slice(303)]
       .map((base, i) => (i % 97 === 50 ? { A: 'C', C: 'A', G: 'T', T: 'G' }[base] ?? base : base))
       .join('')
+    await closeAnalyses()
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await page.getByText('xrate analyses').click()
-    // by test id, not by text: an earlier view of the same analysis is open
     await page.getByTestId('cascading-menuitem-conserved_and_accelerated_regions').click()
     const alignBox = page.locator('textarea[placeholder^="# STOCKHOLM 1.0 … (with"]').last()
     await alignBox.waitFor({ timeout: 30000 })
@@ -464,6 +512,7 @@ async function test() {
     // Training a grammar: the view fetches the grammar library, trains the
     // grammar it is given by EM, and shows what each round did. Restricting
     // the run to a region is checked on the same view.
+    await closeAnalyses()
     await page.getByRole('button', { name: 'Add', exact: true }).click()
     await page.getByText('xrate analyses').click()
     await page.getByTestId('cascading-menuitem-train_a_grammar').click()
@@ -497,11 +546,9 @@ async function test() {
     check('training reports one row per EM round', roundRows >= 1 && roundRows <= 3, `${roundRows} rows`)
     const firstRound = await roundsTable.locator('tbody tr').first().textContent()
     check('each round carries a log-likelihood in bits', /-?\d+(\.\d+)?/.test(firstRound ?? ''), firstRound)
-    const trainedSummary = await page
-      .locator('tr', { hasText: 'Log-likelihood' })
-      .first()
-      .textContent({ timeout: 30000 })
-      .catch((e) => String(e))
+    // by the row's own label, since the dN/dS view's likelihood-ratio row
+    // mentions log-likelihoods too
+    const trainedSummary = await summaryValue('Log-likelihood')
     check('the summary gives the best log-likelihood in bits',
           /Log-likelihood\s*-\d+(\.\d+)?\s*bits/.test(trainedSummary ?? ''), trainedSummary)
     const parametersTable = page.locator('table', { hasText: 'Trained' }).last()
