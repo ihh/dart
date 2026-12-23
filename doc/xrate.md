@@ -117,9 +117,14 @@ When `xrate` runs, it performs these steps in order:
 2. **Estimate trees** (if requested, or if any tree is missing).
    - The tree-estimation grammar is loaded: the file given by `-e`, or else
      the main grammar (`-g`), or else the preset (`-p`).
-   - Alignments with no tree get one by neighbor-joining (`-nj`), using
-     distances from the first single-column substitution model (point
-     substitution matrix) in the tree-estimation grammar.
+   - Alignments with no tree get one (`-nj`), using distances from the first
+     single-column substitution model (point substitution matrix) in the
+     tree-estimation grammar. The tree is built by BIONJ, which gives a joined
+     pair's parent the weighted average of its children's distances to each
+     remaining node, the weight chosen to minimise that average's variance;
+     `-njv` uses the unweighted average of the original neighbour-joining
+     instead. Both pick the pair to join the same way, and either recovers a
+     tree exactly from distances that fit one.
    - Branch lengths of all trees are optimized by EM (`-obl`), using the whole
      tree-estimation grammar (or just its point substitution matrix, with
      `-ps`).

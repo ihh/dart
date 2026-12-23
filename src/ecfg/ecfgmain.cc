@@ -123,6 +123,7 @@ void ECFG_main::init_opts (const char* desc)
   opts.print_title ("Tree estimation algorithms");
 
   opts.add ("nj -neighbor-joining", do_neighbor_joining = false, "do neighbor-joining to estimate trees for alignments which have none already annotated");
+  opts.add ("njv -nj-vanilla", nj_vanilla = false, "estimate trees with the original neighbor-joining reduction (Saitou & Nei) rather than BIONJ's variance-weighted one");
   opts.add ("obl -optimize-branch-lengths", do_branch_length_EM = false, "optimize branch lengths in trees, using EM");
   opts.add ("ps -point-sub", avoid_ECFG_for_branch_length_EM = false, "modifies --optimize-branch-lengths option to use point-substitution model, rather than entire phylogrammar");
   opts.add ("at -attach", attach_rows = false, "attempt to place unattached alignment rows on the tree by adding extra branches");
@@ -380,9 +381,9 @@ void ECFG_main::estimate_trees (SExpr* grammar_alphabet_sexpr, Sequence_database
   // estimate missing trees by neighbor-joining
   if (do_neighbor_joining && missing_trees())
     {
-      CTAG(6,XRATE) << "Estimating missing trees by neighbor-joining\n";
+      CTAG(6,XRATE) << "Estimating missing trees by " << (nj_vanilla ? "neighbor-joining" : "BIONJ") << "\n";
       Subst_dist_func_factory dist_func_factory (*tree_estimation_chain->matrix);
-      align_db.estimate_missing_trees_by_nj (dist_func_factory);
+      align_db.estimate_missing_trees_by_nj (dist_func_factory, nj_vanilla ? NJ_tree::Vanilla : NJ_tree::BioNJ);
       // copy trees to Stockholm database (do this every time trees are changed)
       copy_trees_to_stock_db();
     }

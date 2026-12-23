@@ -61,10 +61,12 @@ PYTHON   ?= python3
 # valid score). The embedded Scheme interpreter (chibi-scheme, written in C)
 # never gets -ffast-math, which would break its arithmetic.
 #
-# Strictness does not make the builds agree bit for bit: Emscripten's libm
-# differs from the host's, so the WebAssembly build estimates its own tree
-# either way. Only gcc and clang agree. Tests that compare output drawn on a
-# tree supply that tree (see tests/regression/cases).
+# Strictness does not make every build agree. gcc and clang do, and the
+# WebAssembly build still estimates its own tree for those 602 sequences. Not
+# through its distances, which are identical to the host's in all 362404
+# entries, nor through fused multiply-add, since -ffp-contract=off on the host
+# changes nothing: where the two part is not yet known. Tests that compare
+# output drawn on a tree supply that tree (see tests/regression/cases).
 FASTMATH ?=
 ifeq ($(FASTMATH),1)
 # override, because FASTMATH=1 arrives on the command line
@@ -198,8 +200,9 @@ ifneq ($(filter 1,$(GC_STRESS) $(SANITIZE)),)
 XRATE    := $(BUILD)/xrate
 endif
 
-# C++ unit tests of the Scheme interpreter (tests/unit)
-UNIT_TEST := $(BUILD)/test_scheme
+# C++ unit tests (tests/unit): one binary per tests/unit/test_*.cc
+UNIT_TEST_SRCS := $(wildcard tests/unit/test_*.cc)
+UNIT_TESTS := $(patsubst tests/unit/%.cc,$(BUILD)/%,$(UNIT_TEST_SRCS))
 NODE     ?= node
 
 # WebAssembly outputs (each .js/.mjs file loads the .wasm file of the same name):
@@ -255,8 +258,8 @@ $(WASM_WEB): $(BUILD)/obj/ecfg/xrate.o $(LIBXRATE) | $(BINDIR)
 
 # Tests. TESTS selects some of them (see tests/run-tests.pl), e.g.
 #   make test TESTS=scheme
-test: $(XRATE) $(UNIT_TEST) check-generated
-	$(UNIT_TEST)
+test: $(XRATE) $(UNIT_TESTS) check-generated
+	@for t in $(UNIT_TESTS); do echo "$$t"; $$t || exit 1; done
 	$(PERL) tests/tools/test-chaindat.pl
 	$(PERL) tests/run-tests.pl --xrate $(XRATE) $(TESTS)
 
@@ -350,7 +353,7 @@ check-gc:
 	XRATE_GC_STRESS=1 build/gcstress/test_scheme
 	XRATE_GC_STRESS=1 $(PERL) tests/run-tests.pl --xrate build/gcstress/xrate scheme/
 
-gc-stress-binaries: $(XRATE) $(UNIT_TEST)
+gc-stress-binaries: $(XRATE) $(UNIT_TESTS)
 
 # Runs all the tests on the sanitizer build (build/sanitize), which stops
 # xrate with a report if it finds a memory error or undefined behaviour.
@@ -360,7 +363,7 @@ gc-stress-binaries: $(XRATE) $(UNIT_TEST)
 check-sanitize:
 	$(MAKE) SANITIZE=1 test
 
-$(UNIT_TEST): $(BUILD)/obj/tests/test_scheme.o $(LIBXRATE)
+$(BUILD)/test_%: $(BUILD)/obj/tests/test_%.o $(LIBXRATE)
 	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $< $(LIBXRATE) $(LDLIBS)
 
 $(BUILD)/obj/tests/%.o: tests/unit/%.cc
@@ -412,4 +415,5 @@ $(BINDIR):
 clean:
 	rm -rf build $(XRATE) $(WASM_NODE) $(WASM_NODE:.js=.wasm) $(WASM_WEB) $(WASM_WEB:.mjs=.wasm)
 
--include $(LIB_OBJS:.o=.d) $(CHIBI_OBJS:.o=.d) $(BUILD)/obj/ecfg/xrate.d $(BUILD)/obj/tests/test_scheme.d
+-include $(LIB_OBJS:.o=.d) $(CHIBI_OBJS:.o=.d) $(BUILD)/obj/ecfg/xrate.d \
+         $(patsubst tests/unit/%.cc,$(BUILD)/obj/tests/%.d,$(UNIT_TEST_SRCS))

@@ -86,6 +86,7 @@ struct ECFG_main
   const ECFG_chain* tree_estimation_chain;  // first point-substitution matrix in tree_estimation_grammars
 
   bool do_neighbor_joining;  // if true, will attempt neighbor-joining for alignments without trees
+  bool nj_vanilla;           // if true, the tree is built with the unweighted reduction rather than BioNJ's
   bool do_branch_length_EM;  // if true, will attempt to optimize branch lengths by EM
   bool avoid_ECFG_for_branch_length_EM;  // if false, will use the entire ECFG to do branch-length EM, not just a single matrix
   bool attach_rows;  // if true, will attempt to place unattached alignment rows on the tree

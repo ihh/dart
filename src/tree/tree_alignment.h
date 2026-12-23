@@ -1,6 +1,7 @@
 #ifndef TREE_ALIGNMENT_INCLUDED
 #define TREE_ALIGNMENT_INCLUDED
 
+#include "tree/nj.h"
 #include "tree/phylogeny.h"
 #include "seq/alignment.h"
 #include "seq/stockholm.h"
@@ -102,7 +103,8 @@ struct Tree_alignment
   // NB: may break if alignment contains ancestral sequences with DART node-munged names
   //  (e.g. "A::B" for most recent common ancestor of A and B)
   // ...this shouldn't happen if this method is only called when tree is uninitialised (fingers crossed)
-  void estimate_tree_by_nj (Dist_func_factory& dist_func_factory);
+  void estimate_tree_by_nj (Dist_func_factory& dist_func_factory,
+			    NJ_tree::Method method = NJ_tree::BioNJ);
 
   // copy a tree into a Stockholm alignment (messy)
   void copy_tree_to_Stockholm (Stockholm& stock) const;
@@ -128,7 +130,8 @@ struct Tree_alignment_database
   void load (const char* index_filename);
   void initialise_from_Stockholm_database (const Stockholm_database& stock, bool die_if_trees_missing = TRUE);
   // helper method, ensures database has trees
-  void estimate_missing_trees_by_nj (Dist_func_factory& dist_func_factory);
+  void estimate_missing_trees_by_nj (Dist_func_factory& dist_func_factory,
+				     NJ_tree::Method method = NJ_tree::BioNJ);
   // helper method, forces entire database to be binary
   void force_binary();
   // constructors

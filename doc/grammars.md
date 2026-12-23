@@ -17,7 +17,7 @@ xrate -g grammars/ancestral_gc.eg -x expanded.eg -noa alignment.stk   # write th
 ```
 
 The alignment is a [Stockholm](formats.md) file. If it has no tree (`#=GF NH`
-line), `xrate` estimates one by neighbor-joining and optimizes its branch
+line), `xrate` estimates one by BIONJ and optimizes its branch
 lengths, using the main grammar or the one given with `-e` (for example
 `-e grammars/jukescantor.eg`). See the [command-line reference](xrate.md)
 and the [tutorial](tutorial.md) for the options, and

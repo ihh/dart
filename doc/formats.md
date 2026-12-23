@@ -111,9 +111,9 @@ Tree nodes are matched to alignment rows by name:
 - A row whose name is not in the tree is ignored, without a warning, unless
   `-at` is given, which adds it to the tree.
 
-If an alignment has no `#=GF NH` line, `xrate` estimates a tree by
-neighbour-joining and optimizes its branch lengths, with a warning (see the
-[tree estimation options](xrate.md#tree-estimation)). `xrate` replaces the
+If an alignment has no `#=GF NH` line, `xrate` estimates a tree by BIONJ (or
+by neighbour-joining, with `-njv`) and optimizes its branch lengths, with a
+warning (see the [tree estimation options](xrate.md#tree-estimation)). `xrate` replaces the
 `#=GF NH` line in its output when it estimates or changes a tree.
 
 **`#=GC` rows named in the grammar: constraints.** If the grammar annotates

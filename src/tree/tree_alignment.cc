@@ -585,7 +585,7 @@ void Tree_alignment::show_decomposition (ostream& o, const Alignment_path::Decom
     }
 }
 
-void Tree_alignment::estimate_tree_by_nj (Dist_func_factory& dist_func_factory)
+void Tree_alignment::estimate_tree_by_nj (Dist_func_factory& dist_func_factory, NJ_tree::Method method)
 {
   CTAG(5,TREE_ALIGN) << "Estimating tree for the following sequences: " << align.row_name << "\n";
   // note: this function may break if alignment contains rows with names like "A::B"
@@ -597,8 +597,8 @@ void Tree_alignment::estimate_tree_by_nj (Dist_func_factory& dist_func_factory)
   Dist_func* dist_func = dist_func_factory.create_dist_func (align);
   Dist_matrix dist_mat (align.rows(), *dist_func);
   delete dist_func;
-  // do neighbor-joining
-  NJ_tree nj;
+  // build the tree
+  NJ_tree nj (method);
   nj.build (align.row_name, dist_mat);
   // update
   tree = nj;
@@ -744,11 +744,11 @@ void Tree_alignment_database::initialise_from_Stockholm_database (const Stockhol
     }
 }
 
-void Tree_alignment_database::estimate_missing_trees_by_nj (Dist_func_factory& dist_func_factory)
+void Tree_alignment_database::estimate_missing_trees_by_nj (Dist_func_factory& dist_func_factory, NJ_tree::Method method)
 {
   for_contents (list<Tree_alignment>, tree_align_list, ta)
     if (ta->tree.nodes() == 0)
-      ta->estimate_tree_by_nj (dist_func_factory);
+      ta->estimate_tree_by_nj (dist_func_factory, method);
 }
 
 Insertion_database::Insertion_database (const Stockholm& orig)

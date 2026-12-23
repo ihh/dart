@@ -1,9 +1,20 @@
+#include <cmath>
+
 #include "tree/nj.h"
 #include "util/vector_output.h"
 
 #define NJ_NODE_NAME_PREFIX "node_"
 
-NJ_tree::NJ_tree() : PHYLIP_tree() { }
+NJ_tree::NJ_tree (Method method) : PHYLIP_tree(), method (method) { }
+
+// True if candidate is smaller than incumbent by more than NJ_TIE_TOLERANCE.
+// Pairs are scanned in increasing node order, so refusing to displace the
+// incumbent on a near-tie keeps the pair with the lower indices.
+static bool clearly_less (double candidate, double incumbent)
+{
+  const double larger = max (fabs (candidate), fabs (incumbent));
+  return candidate < incumbent - NJ_TIE_TOLERANCE * max (larger, 1.);
+}
 
 void NJ_tree::build (const Node_name_vec& nn, const array2d<double>& distance_matrix)
 {
@@ -16,8 +27,12 @@ void NJ_tree::build (const Node_name_vec& nn, const array2d<double>& distance_ma
   parent.clear();
   // copy distance matrix into a conveniently resizable data structure
   vector<vector<double> > dist = distance_matrix.all_columns();
-  // estimate tree by neighbor-joining
-  // algorithm follows description in Durbin et al, pp170-171
+  // BioNJ carries the variance of each distance beside it. The variance of an
+  // observed distance is taken proportional to the distance, so the two
+  // matrices start out equal; Vanilla never reads this one.
+  vector<vector<double> > var;
+  if (method == BioNJ)
+    var = dist;
   // first, initialise the list of active nodes
   set<Node> active_nodes;
   for (Node n = 0; n < (int) nn.size(); ++n)
@@ -63,7 +78,7 @@ void NJ_tree::build (const Node_name_vec& nn, const array2d<double>& distance_ma
 	    const double compensated_dist = dist [*node_i_p] [*node_j_p] - avg_dist [*node_i_p] - avg_dist [*node_j_p];
 	    if (CTAGGING(2,NJ))
 	      CL << "Compensated distance from node " << *node_i_p << " to node " << *node_j_p << " is " << compensated_dist << "\n";
-	    if (first_pair || compensated_dist < min_dist)
+	    if (first_pair || clearly_less (compensated_dist, min_dist))
 	      {
 		min_i = *node_i_p;
 		min_j = *node_j_p;
@@ -72,15 +87,50 @@ void NJ_tree::build (const Node_name_vec& nn, const array2d<double>& distance_ma
 	      }
 	  }
       // nodes min_i and min_j are neighbors -- join them with new index k
-      // first, calculate new distances as per NJ algorithm
-      dist.push_back (vector<double> (n_nodes + 1));
-      const int k = n_nodes++;
-      dist[k][k] = 0;
       const double d_ij = dist[min_i][min_j];
-      for (Node m = 0; m < k; ++m)
-	dist[m].push_back (dist[k][m] = 0.5 * (dist[min_i][m] + dist[min_j][m] - d_ij));
+      // estimate the branch lengths to the new node, before any correction:
+      // the reduction below is stated in terms of these
       double d_ik = 0.5 * (d_ij + avg_dist[min_i] - avg_dist[min_j]);
       double d_jk = d_ij - d_ik;
+      // the weight the new node's distances are averaged with. At 1/2 the
+      // reduction below is the unweighted average of Saitou & Nei, since
+      // d_ik + d_jk is d_ij however the two are split; BioNJ moves it to
+      // minimise the variance of the distances it produces, and takes 1/2
+      // when the pair's own variance leaves the weight undefined.
+      double lambda = 0.5;
+      if (method == BioNJ)
+	{
+	  const double v_ij = var[min_i][min_j];
+	  if (v_ij > 0.)
+	    {
+	      double var_diff = 0;
+	      for_const_contents (set<Node>, active_nodes, node_m_p)
+		if (*node_m_p != min_i && *node_m_p != min_j)
+		  var_diff += var[min_j][*node_m_p] - var[min_i][*node_m_p];
+	      lambda = 0.5 + var_diff / (2. * (double) (n_active_nodes - 2) * v_ij);
+	      lambda = min (1., max (0., lambda));
+	    }
+	  CTAG(2,NJ) << "Reduction weight for the join of " << min_i << " and " << min_j << " is " << lambda << "\n";
+	}
+      // the new node's distance, and variance, to every other node
+      dist.push_back (vector<double> (n_nodes + 1));
+      if (method == BioNJ)
+	var.push_back (vector<double> (n_nodes + 1));
+      const int k = n_nodes++;
+      dist[k][k] = 0;
+      if (method == BioNJ)
+	var[k][k] = 0;
+      for (Node m = 0; m < k; ++m)
+	{
+	  const double d_km = lambda * (dist[min_i][m] - d_ik) + (1. - lambda) * (dist[min_j][m] - d_jk);
+	  dist[m].push_back (dist[k][m] = d_km);
+	  if (method == BioNJ)
+	    {
+	      const double v_km = lambda * var[min_i][m] + (1. - lambda) * var[min_j][m]
+		- lambda * (1. - lambda) * var[min_i][min_j];
+	      var[m].push_back (var[k][m] = v_km);
+	    }
+	}
       CTAG(1,NJ) << "Before Kuhner-Felsenstein:\ni=" << min_i << ", j=" << min_j << ", k=" << k << ", d_ij=" << d_ij << ", d_ik=" << d_ik << ", d_jk=" << d_jk << "\nDistances from k to other nodes: " << dist[k] << "\n";
       // apply Kuhner-Felsenstein correction to prevent negative branch lengths
       if (d_ik < 0)
@@ -118,12 +168,12 @@ void NJ_tree::build (const Node_name_vec& nn, const array2d<double>& distance_ma
   const Node k = add_node (i, d/2);
   if (k != n_nodes)
     THROWEXPR ("Tree returned unexpected Node index -- CAREFUL; this will probably cause code to break");
-  add_branch (j, k, d/2); 
+  add_branch (j, k, d/2);
   parent[i] = parent[j] = k;
   root = k;
   node_name.push_back (DART_ROOT_IDENTIFIER);
   parent.push_back (-1);
   CTAG(3,NJ) << "Making root node: joining nodes " << i << " (" << node_name[i] << ") and " <<  j<< " (" << node_name[j] << ") to common ancestor " << k << " (" << node_name[k] << ") (branch length " << d/2 << " to each child)\n";
   // print tree
-  if (CTAGGING(4,NJ)) { CL << "Neighbor-joining tree: "; write(CL); }
+  if (CTAGGING(4,NJ)) { CL << (method == BioNJ ? "BioNJ tree: " : "Neighbor-joining tree: "); write(CL); }
 }
