@@ -728,17 +728,19 @@ directive.
   or `;e` applies the directive to the log file or standard error only.
 - `-log '!PATTERN'` or `-nolog PATTERN` turns messages off.
 
-`-loghelp` prints the full syntax. Some useful tags:
+`-loghelp` prints the full syntax.
 
-| Directive | Shows |
-|---|---|
-| `-log ECFG_EM` | Progress and expected counts during EM training. |
-| `-log ECFGDP` | Progress of dynamic programming. |
-| `-log ALLOC` | Memory allocation for alignments and dynamic-programming matrices. |
-| `-log SEXPR_MACROS` | Each macro and `&include` processed by the preprocessor. |
-| `-log SEXPR_EXPAND` | Each value of each iteration macro. |
-| `-log SCHEME` | Evaluation of Scheme expressions. |
-| `-log XRATE` | The main steps of a run (shown by default). |
+`-logtags` prints every tag with a line saying what it shows. That list is the
+one description of the tags: `src/util/logtags.txt` holds the text,
+`make generate` builds the list from it and from the logging statements
+themselves, and fails if a tag has no description or a description names no
+tag, so the two cannot drift apart. `make test` checks that the built list is
+current.
+
+Starting points: `-log XRATE` names the stages of a run and is on by default,
+`-log ECFG_EM` and `-log RATE_EM_PROGRESS` follow the two EM loops,
+`-log ECFGDP` times the dynamic programming and `-log ALLOC` reports what it
+allocates, and `-log SEXPR_MACROS` follows the grammar preprocessor.
 
 Messages go to standard error, or to a file with `-logfile` (or to both with
 `-logcopy`). Messages in log files are preceded by timestamps such as

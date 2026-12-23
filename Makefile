@@ -178,8 +178,11 @@ WASM_WEB_LDFLAGS  ?= -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createXrate -sI
 # Generated sources. They are committed, so that building xrate doesn't need
 # perl; 'make generate' regenerates them, and 'make test' checks that they
 # are up to date.
-#   logtags.h           every logging tag (CTAG and CLOG statements), for
-#                       'xrate -logtags' and '-logtaginfo'
+#   logtags.h           every logging tag (CTAG and CLOG statements) with its
+#                       description from src/util/logtags.txt, for
+#                       'xrate -logtags' and '-logtaginfo'. Generating it
+#                       fails if a tag has no description, or a description
+#                       names no tag.
 #   scheme_embedded.cc  the Scheme files in SCHEME_EMBEDDED, compiled into
 #                       xrate so that it needs no files at run time
 LOGTAGS  := src/util/logtags.h
