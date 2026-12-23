@@ -824,18 +824,17 @@ void ECFG_EM_matrix::reconstruct_MAP (Stockholm& stock, const ECFG_cell_score_ma
     {
       const int node = (*b).second;
 
-      // get node name
+      // get node name, for the log
       const sstring node_name = tree.node_specifier (node);
 
-      // is row in alignment?
-      const bool row_in_alignment = stock.row_index.find (node_name) != stock.row_index.end();
+      // which alignment row is this node's, if any? Stockholm_tree has already
+      // matched them up, and a row and its node need not spell the name the
+      // same way, so go by that rather than by looking the name up here
+      const int row_index = tree.node2row[node];
 
       // get row_path
-      if (row_in_alignment)
-	{
-	  const int row_index = tree.node2row[node];
-	  row_path[node] = stock.path.row (row_index);
-	}
+      if (row_index >= 0)
+	row_path[node] = stock.path.row (row_index);
       else
 	row_path[node] = vector<bool> (stock.columns(), true);
 
@@ -978,18 +977,19 @@ void ECFG_EM_matrix::reconstruct_MAP (Stockholm& stock, const ECFG_cell_score_ma
   for_const_contents (vector<int>, nodes_to_build, n)
     {
       // get node name
-      const sstring node_name = tree.node_specifier (*n);
+      sstring node_name = tree.node_specifier (*n);
 
-      // is row in alignment?
-      const bool row_in_alignment = stock.row_index.find (node_name) != stock.row_index.end();
-
-      // if no row in alignment, add it, so that the #=GR annot will show up
-      if (!row_in_alignment)
+      // if the node has no row, add one, so that the #=GR annot will show up;
+      // if it has one, annotate it under the name it carries, which is not
+      // always the name the tree gives the node
+      if (tree.node2row[*n] < 0)
 	{
 	  const int new_row_index = stock.add_row (row_path[*n], node_name);
 	  stock.update_row_index();
 	  tree.node2row[*n] = new_row_index;
 	}
+      else
+	node_name = stock.row_name[tree.node2row[*n]];
 
       // set #=GS annotations
       if (annotate_postprobs && annot_map.find(*n) != annot_map.end())

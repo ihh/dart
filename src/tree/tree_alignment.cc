@@ -12,6 +12,28 @@
 #define ORIG_COLUMNS_TAG "COLS"
 #define ROOT_TAG         "ROOT"
 
+// Stockholm rows conventionally carry the subsequence coordinates, as in
+// "human/1-46", while the tree names the sequence alone. Return the name with
+// a trailing "/START-END" removed, or the name unchanged if it has none.
+static sstring strip_coord_suffix (const sstring& name)
+{
+  const size_t slash = name.rfind ('/');
+  if (slash == sstring::npos || slash + 1 >= name.size())
+    return name;
+  size_t i = slash + 1;
+  const size_t digits_start = i;
+  while (i < name.size() && isdigit ((unsigned char) name[i])) ++i;
+  if (i == digits_start || i >= name.size() || name[i] != '-')
+    return name;
+  const size_t second_start = ++i;
+  while (i < name.size() && isdigit ((unsigned char) name[i])) ++i;
+  if (i == second_start || i != name.size())
+    return name;
+  sstring bare;
+  bare.append (name.begin(), name.begin() + slash);
+  return bare;
+}
+
 Stockholm_tree::Stockholm_tree (const Stockholm& stock, bool die_if_tree_missing)
 {
   // check if the Stockholm alignment has a "#=GF NH" tag
@@ -28,15 +50,54 @@ Stockholm_tree::Stockholm_tree (const Stockholm& stock, bool die_if_tree_missing
       // create the node-to-row mapping
       node2row = vector<int> (nodes(), -1);
       vector<int> in_tree (stock.rows(), (int) false);
+      // A row and the tree node it belongs to need not spell the name the same
+      // way: either may carry the subsequence coordinates. Index the rows by
+      // their bare names as well, leaving out any bare name that two rows
+      // share, since that one names neither of them.
+      map<sstring,int> bare_row;
+      for_const_contents (Phonebook, stock.row_index, r)
+	{
+	  const sstring bare = strip_coord_suffix (r->first);
+	  if (bare == r->first)
+	    continue;
+	  const map<sstring,int>::iterator b = bare_row.find (bare);
+	  if (b == bare_row.end())
+	    bare_row[bare] = r->second;
+	  else
+	    b->second = -1;
+	}
       for (int n = 0; n < nodes(); ++n)
 	{
 	  const sstring& nn = node_name[n];
 	  if (nn.size())
 	    {
+	      int row = -1;
 	      const Phonebook::const_iterator r_iter = stock.row_index.find (nn);
 	      if (r_iter != stock.row_index.end())
+		row = r_iter->second;
+	      else
 		{
-		  const int row = r_iter->second;
+		  // the row carries coordinates the tree leaves off
+		  const map<sstring,int>::const_iterator b = bare_row.find (nn);
+		  if (b != bare_row.end())
+		    row = b->second;
+		  else
+		    {
+		      // or the tree carries them and the row leaves them off
+		      const sstring bare = strip_coord_suffix (nn);
+		      if (bare != nn)
+			{
+			  const Phonebook::const_iterator s_iter = stock.row_index.find (bare);
+			  if (s_iter != stock.row_index.end())
+			    row = s_iter->second;
+			}
+		    }
+		  if (row >= 0)
+		    CTAG(3,TREE_ALIGN) << "Tree node '" << nn << "' is alignment row '"
+				       << stock.row_name[row] << "'\n";
+		}
+	      if (row >= 0)
+		{
 		  node2row[n] = row;
 		  in_tree[row] = (int) true;
 		}
@@ -191,28 +252,6 @@ void Tree_alignment::set_alignment (const Alignment& new_align)
 }
 
 
-
-// Stockholm rows conventionally carry the subsequence coordinates, as in
-// "human/1-46", while the tree names the sequence alone. Return the name with
-// a trailing "/START-END" removed, or the name unchanged if it has none.
-static sstring strip_coord_suffix (const sstring& name)
-{
-  const size_t slash = name.rfind ('/');
-  if (slash == sstring::npos || slash + 1 >= name.size())
-    return name;
-  size_t i = slash + 1;
-  const size_t digits_start = i;
-  while (i < name.size() && isdigit ((unsigned char) name[i])) ++i;
-  if (i == digits_start || i >= name.size() || name[i] != '-')
-    return name;
-  const size_t second_start = ++i;
-  while (i < name.size() && isdigit ((unsigned char) name[i])) ++i;
-  if (i == second_start || i != name.size())
-    return name;
-  sstring bare;
-  bare.append (name.begin(), name.begin() + slash);
-  return bare;
-}
 
 void Tree_alignment::build_maps_from_names()
 {

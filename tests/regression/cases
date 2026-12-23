@@ -86,6 +86,15 @@ analysis-dnds-classes    | -g grammars/analyses/dnds-classes.eg -wig $OUT/tracks
 # Training
 hky85-train              | -g grammars/hky85.eg -t $OUT/trained.eg tests/data/tree.stk
 
+# A Stockholm row conventionally carries the subsequence coordinates that the
+# tree leaves off, as in 'human/1-46' against a node named 'human'.
+# tests/data/tree-coords.stk is tests/data/tree.stk with one row named that
+# way, so these two score the same alignment and must agree to the last digit;
+# they would not if the row stopped reaching its node, which costs more than
+# leaving the row out altogether.
+coords-suffix-score      | -g grammars/rev.eg -s tests/data/tree-coords.stk
+coords-suffix-ancrec     | -g grammars/rev.eg -ar tests/data/tree-coords.stk
+
 # --params gives a parameter the value another grammar file gives the parameter
 # of that name, and --freeze-params then holds those values while the rest of
 # the grammar trains. tests/data/hky85-trained.eg is grammars/hky85.eg fitted

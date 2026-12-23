@@ -1,0 +1,26 @@
+# STOCKHOLM 1.0
+#=GF NH                           ((human:0.1000000000,chimp:0.1200000000)hc:0.0500000000,(mouse:0.3000000000,rat:0.2800000000)mr:0.0700000000)root;
+#=GF SC_max_rev                   -149.536 bits
+#=GF SC_sum_rev                   -149.536 bits
+human/1-46                        acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
+#=GR human/1-46 ancrec_CYK_MAP    acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
+#=GR human/1-46 ancrec_CYK_MAP_PP ++++++++++++++++++++++++++++++++++++++++++++++
+chimp                             acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
+#=GR chimp ancrec_CYK_MAP         acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
+#=GR chimp ancrec_CYK_MAP_PP      ++++++++++++++++++++++++++++++++++++++++++++++
+mouse                             acgtatgtaatgcgcacgatgcagttagcatgcatcgattgaatgc
+#=GR mouse ancrec_CYK_MAP         acgtatgtaatgcgcacgatgcagttagcatgcatcgattgaatgc
+#=GR mouse ancrec_CYK_MAP_PP      ++++++++++++++++++++++++++++++++++++++++++++++
+rat                               acgtatgtaatgcgcacgatgaagttagcatgcgtcgattgaatgc
+#=GR rat ancrec_CYK_MAP           acgtatgtaatgcgcacgatgaagttagcatgcgtcgattgaatgc
+#=GR rat ancrec_CYK_MAP_PP        ++++++++++++++++++++++++++++++++++++++++++++++
+hc                                **********************************************
+#=GR hc ancrec_CYK_MAP            acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
+#=GR hc ancrec_CYK_MAP_PP         ++++++++++++++++++++++++++++++++++++++++++++++
+mr                                **********************************************
+#=GR mr ancrec_CYK_MAP            acgtatgtaatgcgcacgatgcagttagcatgcatcgattgaatgc
+#=GR mr ancrec_CYK_MAP_PP         ++++++++++++++++++++++++++++++++++++++++++++++
+root                              **********************************************
+#=GR root ancrec_CYK_MAP          acgtacgtaatgcgtacgatgcagctagcatgcatcgatcgaatgc
+#=GR root ancrec_CYK_MAP_PP       +++++6++++++++6+++++++++6++++++++++++++6++++++
+//

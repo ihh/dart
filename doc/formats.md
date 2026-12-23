@@ -108,8 +108,14 @@ Tree nodes are matched to alignment rows by name:
 - A row whose name is an internal node of the tree is an observed ancestral
   sequence, and contributes to the likelihood.
 - A tree node with no matching row (leaf or internal) is unobserved.
-- A row whose name is not in the tree is ignored, without a warning, unless
+- A row whose name is not in the tree is ignored, with a warning, unless
   `-at` is given, which adds it to the tree.
+
+A row and the node it belongs to need not spell the name the same way. Stockholm
+rows conventionally carry the subsequence coordinates, as in `human/1-46`, where
+the tree names the sequence alone; either name may carry a trailing
+`/START-END`, and the two still match. Two rows whose names differ only in those
+coordinates name no node between them, and `xrate` stops rather than choose one.
 
 If an alignment has no `#=GF NH` line, `xrate` estimates a tree by BIONJ (or
 by neighbour-joining, with `-njv`) and optimizes its branch lengths, with a
