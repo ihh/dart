@@ -17,7 +17,7 @@ typedef EM_matrix_base::Column_matrix Column_matrix;
 // number retries if MatrixExpEigenPrepare fails
 #define MATRIXEXP_RETRIES 20
 // amount to perturb matrix if MatrixExpEigenPrepare fails
-#define MATRIXEXP_PERTURB 2e-14
+#define MATRIXEXP_PERTURB 1e-8 /* fraction of the uniform rate matrix mixed in on each retry: enough to make a reducible matrix irreducible, small enough to shift the spectrum by about as much */
 
 // Irreversible EM algorithm
 struct Irrev_EM_matrix : EM_matrix_base

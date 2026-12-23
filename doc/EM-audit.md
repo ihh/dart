@@ -41,7 +41,7 @@ the "before" ones. See [Status](#status).
 
 | finding | what was wrong | commit |
 |---|---|---|
-| 2 | `irrev` is exact, but on a small alignment the counts it is handed are partly clamped, and then it is not a maximizer of anything — pre-existing, now visible | diagnosed, not fixed |
+| 2 | `irrev` is exact; a fitted irreversible matrix that becomes reducible defeated the eigensolver, and the symmetrised fallback it took instead is a different matrix | fixed |
 | 3 | `rev` maximized the objective with its root term deleted, from symmetrized counts that are not the expected counts | `b59f859` |
 | 4 | `rind` was neither the F81 maximizer nor a maximizer of anything | `1f9e917` |
 | 6 | parametric frequency groups had no self-substitutions, so their M-step was the naive π ∝ *V'* | `d485eb4` |
@@ -333,23 +333,44 @@ model with its own likelihood, and fits it exactly. The π an `irrev` chain
 reports is therefore the fitted root distribution, not an equilibrium, and
 should not be read as one.
 
-**One asterisk, found after the fixes and not an effect of them.** The update
-is exact *given the counts it is handed*, and on a small alignment those
-counts are not always the expected counts. Training the preset `irrev` chain
-on `tests/data/tree.stk`, four taxa, the observed-data log-likelihood climbs
-to −129.188 bits over six iterations and then falls 6.1 bits in one step, to
-−135.286; the best-parameters net catches it and reports iteration 6. The
-two diagnostics promoted in [Smaller things](#10-smaller-things) identify the
-cause between them, and they fire on the same iteration: the E-step at
-iteration 6 produced three negative counts out of sixteen, they were clamped,
-and the M-step built from the clamped counts *lowered* the expected
-complete-data log-likelihood by 6.50 nats, which is the 6.1 bits. A
-maximizer cannot do that from a given set of counts, so the counts are the
-problem, and the clamping is where they stop being expectations. Both the
-binary before these fixes and the one after give this trajectory digit for
-digit, so nothing here is new behaviour — only newly visible. Fixing it means
-addressing the cancellation in the back-transform rather than clamping its
-output, which is a larger piece of work than anything in this audit.
+**The counts the update is handed.** The update is exact *given the counts*,
+and those counts come from an eigendecomposition of the rate matrix, so they
+are the expected counts only if the decomposition is of that matrix. Training
+the preset `irrev` chain on `tests/data/tree.stk`, four taxa, drives one
+state's rates all to zero by the sixth iteration: the fitted matrix is
+
+```
+       a         c         g         t
+a  -0.0837    0         0.0837    0
+c   0.1100   -0.6436    0         0.5336
+g   0         0         0         0
+t   0         0.0367    0        -0.0367
+```
+
+which is a rate matrix, but a reducible one — *g* is absorbing, and the chain
+does not communicate. `MatrixExpEigenPrepare` reports an error on it, although
+its spectrum (−0.6743, −0.0837, −0.0060, 0) is ordinary and its eigenvector
+matrix has condition number 4. `diagonalize` answers an error by mixing a
+fraction `MATRIXEXP_PERTURB` of the uniform rate matrix into *R* and retrying.
+The mixture is a rate matrix too — its rows sum to zero and its off-diagonals
+are non-negative — so its spectrum is still non-positive and the counts that
+follow are still expectations, of a model a fraction `MATRIXEXP_PERTURB` away
+from the fitted one: at the default 10<sup>−8</sup> the matrix above becomes
+irreducible, its spectrum moves by 4×10<sup>−9</sup>, and one retry is enough.
+The EM trajectory then ascends to −128.921 bits, where
+`tests/regression/preset-irrev-train-long` requires that nothing report a
+drop.
+
+If no admixture makes the decomposition succeed, the fallback is `Jacobi` on
+the symmetrised matrix *S*. That is a different matrix: symmetrising destroys
+the zero row sums, so *S* has positive eigenvalues, `sanitize_eigenvalues`
+rounds them to zero, and the eigensystem that results reconstructs neither
+*R* nor *S*. The counts from such an E-step are not expectations of anything,
+and an M-step built on them can lower the observed-data likelihood. The
+best-parameters net catches that and reports the previous iteration, and the
+clamp summary in [Smaller things](#10-smaller-things) reports how much count
+mass was clamped, against the positive mass, so that rounding (entries at
+10<sup>−18</sup>) can be told from a decomposition that has failed.
 
 ### 3. `rev` maximizes the objective without its root term
 
@@ -1361,21 +1382,23 @@ back-transform. Clamping is a reasonable defence, but it introduces a
 positive bias in the affected entries and the message is at log level 4, so
 it is invisible by default. Worth promoting if a run clamps many.
 
-**Fixed** in `0eb4c50`. A run that clamps at least three entries and more than a tenth of
-them now says so without a log tag. Measured over the test suite, the
-threshold separates the two regimes cleanly: nothing in it clamps between 3
-and 10%, `irreversible-train` clamps one or two of sixteen and stays quiet,
-and the grammars that do trip it trip it hard. Every codon chain does —
-`nielsen-yang-train`, `analysis-dnds-m0`, `analysis-dnds-classes` and the
-`analyses/dnds-*` pipelines all clamp around 1550 of 4096 statistics, 38% of
-them, on every M-step. That is not a surprise on fifteen codons, where most
-of the 61 × 61 transition counts are zero to within the cancellation, but it
-is worth knowing that more than a third of what those M-steps work from is
-clamped rather than computed, and it is another reason not to read
-`nielsen-yang-train`'s parameter values as estimates. The other grammar that
-trips it is `tests/data/bug1.eg`, whose trained rates are 10<sup>−70</sup>
-and smaller, and the `xrange` case named `No_substitution_information`, which
-clamps 5 of 16 — in both of which the warning is telling the truth.
+**Fixed** in `0eb4c50`, and the criterion is the mass clamped, not the number
+of entries. The summary reports the total clamped, the largest single value
+and the chain's positive count mass, and the warning fires on a thousandth of
+that mass over at least two entries.
+
+The number of entries is a measure of the model's sparsity rather than of any
+bias. Every codon chain clamps around 1550 of 4096 statistics, 38% of them, on
+every M-step — most of the 61 × 61 transition counts are forbidden by the
+model, so they are zero to within the cancellation — but on
+`grammars/nielsen-yang.eg` and `tests/data/codon.stk` those 1548 entries total
+4.7×10<sup>−14</sup> against 31.2 of positive mass, the largest of them
+2.7×10<sup>−14</sup>. That is rounding, and it biases nothing:
+`nielsen-yang-train`'s parameter values are not to be read as estimates, but
+the clamping is not the reason. `tests/data/bug1.eg`, whose trained rates are
+10<sup>−70</sup> and smaller, clamps one or two entries at
+10<sup>−29</sup> and below. Nothing in the test suite clamps a share of mass
+that the warning reports.
 
 **`update_ecfg_rates` runs on parametric chains too.** The loop in
 `update_ecfg_rates` calls `quick_M` for every non-hybrid chain, including
@@ -1621,8 +1644,11 @@ In order of how much they matter.
    level 4 to a warning when more than a handful of entries are clamped
    (section 10). Two lines.
 
-   **Done**, at three entries and a tenth of them. It turns out to fire on
-   every codon chain in the test suite, which is informative.
+   **Done**, and then sharpened: the number of entries clamped does not say
+   how much was clamped, and three entries at 10<sup>−18</sup> are rounding
+   where one at 10<sup>−2</sup> is not. The summary reports the mass clamped
+   and the largest single value against the chain's positive count mass, and
+   the warning fires on a thousandth of that mass over two entries.
 
 ## Reproducing the measurements
 

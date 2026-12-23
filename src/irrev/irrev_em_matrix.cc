@@ -53,6 +53,8 @@ void Irrev_EM_matrix::diagonalize()
   Matrix Sb_tmp = Sb;		// MatrixExpEigenPrepare destroys the input matrix, so use Sb_tmp as a temporary matrix
 
   SimpleIntArray cplx (m());
+  cplx = 0;	// MatrixExpEigenPrepare leaves it untouched when it reports an error,
+		// and the copy-out below reads it
   Matrix U_mx (m(), m());
   Matrix Uinv_mx (m(), m());
   DiagonalMatrix mu_diag (m());
@@ -71,10 +73,27 @@ void Irrev_EM_matrix::diagonalize()
       if (++MatrixExp_retries > MATRIXEXP_RETRIES)
 	break;
 
-      // perturb if matrix is singular
+      // MatrixExpEigenPrepare fails on a reducible rate matrix: a state whose
+      // rates have all gone to zero leaves a zero row, which it cannot handle
+      // even though the matrix is otherwise benign (the four-state case this
+      // was traced on has eigenvector condition number 4). Mix in a little of
+      // the uniform rate matrix, whose rows also sum to zero, so the result is
+      // still a rate matrix with a non-positive spectrum; then rebuild Sb from
+      // it. Perturbing toward the symmetrised matrix S instead would not be: S
+      // has positive eigenvalues, and a decomposition of it is of another model.
+      double diag_scale = 0.;
+      for (int i = 1; i <= m(); ++i)
+	diag_scale += -R(i,i);
+      diag_scale = max (diag_scale / m(), TINY);
+      const double off = m() > 1 ? MATRIXEXP_PERTURB * diag_scale / (m() - 1) : 0.;
+
       for (int i = 0; i < m(); i++)
 	for (int j = 0; j < m(); j++)
-	  Sb(i+1,j+1) += MATRIXEXP_PERTURB * (S(i+1,j+1) - Sb(i+1,j+1));	// small perturbation toward symmetric matrix
+	  {
+	    const double Rp = (1. - MATRIXEXP_PERTURB) * R(i+1,j+1)
+	      + (i == j ? -MATRIXEXP_PERTURB * diag_scale : off);
+	    Sb(i+1,j+1) = Rp * sqrt_pi_transform[i] / sqrt_pi_transform[j];
+	  }
 
       Sb_tmp = Sb;
     }
@@ -90,8 +109,13 @@ void Irrev_EM_matrix::diagonalize()
 
   if (MatrixExp_retries > 0)
     {
-      double perturb = MATRIXEXP_PERTURB;
-      CTAG(3,RATE_EM RATE_EM_NEWMAT) << "Retried MatrixExpEigenPrepare " << MatrixExp_retries << " time(s); perturbation ~ " << perturb << "\n";
+      // each retry mixes in a fraction MATRIXEXP_PERTURB of the uniform rate
+      // matrix, so after n of them the mixture is 1 - (1 - p)^n; report that,
+      // not p, which says nothing about how far the matrix has been moved
+      const double mixed = 1. - pow (1. - MATRIXEXP_PERTURB, (double) MatrixExp_retries);
+      CTAG(3,RATE_EM RATE_EM_NEWMAT) << "Retried MatrixExpEigenPrepare " << MatrixExp_retries
+				     << " time(s); the matrix diagonalized is " << mixed
+				     << " of the way to the uniform rate matrix\n";
     }
 
   // copy into our eigensystem data structures

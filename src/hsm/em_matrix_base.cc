@@ -1,3 +1,4 @@
+#include <sstream>
 #include "hsm/phylo_em.h"
 #include "hsm/em_matrix_base.h"
 #include "newmat/newmatap.h"
@@ -20,8 +21,8 @@
    and is left to show as one. */
 #define HSM_NEGLIGIBLE_COUNT_FRACTION 1e-6
 
-#define HSM_CLAMP_WARNING_SHARE  .1 /* the share of a chain's statistics that may be clamped before it is reported without asking for a log tag */
-#define HSM_CLAMP_WARNING_COUNT   3 /* ... and the number, so that one bad entry in a four-state chain stays quiet */
+#define HSM_CLAMP_WARNING_SHARE  .001 /* the share of a chain's positive count mass that may be clamped before it is reported without asking for a log tag */
+#define HSM_CLAMP_WARNING_COUNT   2 /* ... and the number of entries, so that a single one stays quiet */
 #define HSM_MINIMUM_NONZERO_RATE TINY  /* rates smaller than this value are treated as zero */
 
 typedef EM_matrix_base::Update_statistics Update_statistics;
@@ -381,6 +382,7 @@ void EM_matrix_base::Update_statistics::check_waits_transitions (const EM_matrix
   // (this latter problem reported by Carolin Kosiol, 10/5/2005)
   // also zero anything that is nan (not a number), issuing a loud warning/complaint - added 4/20/2010
   int zeroes = 0;
+  double clamped_mass = 0., worst_clamp = 0., positive_mass = 0.;
   for (int ci = 0; ci < C; ++ci)
     for (int ai = 0; ai < A; ++ai)
     {
@@ -394,6 +396,8 @@ void EM_matrix_base::Update_statistics::check_waits_transitions (const EM_matrix
       else if (s[i] < 0)
 	{
 	  CTAG(4,RATE_EM_WARNING) << "Warning: zeroing negative start count (s[" << i << "] = " << s[i] << ")\n";
+	  clamped_mass -= s[i];
+	  worst_clamp = max (worst_clamp, -s[i]);
 	  s[i] = 0;
 	  ++zeroes;
 	}
@@ -426,6 +430,8 @@ void EM_matrix_base::Update_statistics::check_waits_transitions (const EM_matrix
           else if (u(i,j) < 0)
 	    {
 	      CTAG(4,RATE_EM_WARNING) << "Warning: zeroing negative transition usage (u(" << i << "," << j << ") = " << u(i,j) << ")\n";
+	      clamped_mass -= u(i,j);
+	      worst_clamp = max (worst_clamp, -u(i,j));
 	      u(i,j) = 0;
 	      ++zeroes;
 	    }
@@ -443,28 +449,51 @@ void EM_matrix_base::Update_statistics::check_waits_transitions (const EM_matrix
           else if (u(i,j) < 0)
 	    {
 	      CTAG(4,RATE_EM_WARNING) << "Warning: zeroing negative transition usage (u(" << i << "," << j << ") = " << u(i,j) << ")\n";
+	      clamped_mass -= u(i,j);
+	      worst_clamp = max (worst_clamp, -u(i,j));
 	      u(i,j) = 0;
 	      ++zeroes;
 	    }
         }
     }
 
+  // the positive mass the clamped entries are to be judged against
+  for (int ci = 0; ci < C; ++ci)
+    for (int ai = 0; ai < A; ++ai)
+      {
+	const int i = hsm.ca (ci, ai);
+	if (s[i] > 0)
+	  positive_mass += s[i];
+	for (int aj = 0; aj < A; ++aj)
+	  if (ai != aj && u (i, hsm.ca (ci, aj)) > 0)
+	    positive_mass += u (i, hsm.ca (ci, aj));
+	for (int cj = 0; cj < C; ++cj)
+	  if (ci != cj && u (i, hsm.ca (cj, ai)) > 0)
+	    positive_mass += u (i, hsm.ca (cj, ai));
+      }
+
   // log. Clamping is a reasonable defence against cancellation in the
   // eigenvector back-transform, but it biases the entries it touches upwards,
-  // and at log level 5 that was invisible by default. A handful is routine; a
-  // large share of the statistics means the M-step is working from numbers
-  // that are partly made up, and the user should be told without having to
-  // ask for a log tag.
+  // and at log level 5 that was invisible by default. What matters is the
+  // mass clamped, not the number of entries: three entries at -1e-18 are
+  // rounding, and one at -1e-2 is the back-transform's cancellation reaching
+  // the result, so report the mass and the largest single value.
   const int entries = C * A * (A + C - 1);
   if (zeroes == 0)
     CTAG(5,RATE_EM) << "Checked start counts, wait times and transition counts; no negative or nan values found\n";
   else
     {
-      CTAG(5,RATE_EM) << "Checked start counts, wait times and transition counts; zeroed " << zeroes << " nan/negative value" << (zeroes > 1 ? "s" : "") << "\n";
-      if (zeroes >= HSM_CLAMP_WARNING_COUNT && zeroes > HSM_CLAMP_WARNING_SHARE * entries)
+      CTAG(5,RATE_EM) << "Checked start counts, wait times and transition counts; zeroed "
+		      << zeroes << " nan/negative value" << (zeroes > 1 ? "s" : "")
+		      << ", totalling " << clamped_mass << " against " << positive_mass
+		      << " of positive mass, the largest being " << worst_clamp << "\n";
+      if (clamped_mass > HSM_CLAMP_WARNING_SHARE * positive_mass
+	  && zeroes >= HSM_CLAMP_WARNING_COUNT)
 	CLOGERR << "Warning: " << zeroes << " of " << entries << " expected counts came out"
-		<< " negative or nan and were clamped; this M-step's estimates are"
-		<< " biased upwards by that much\n";
+		<< " negative or nan and were clamped, totalling " << clamped_mass
+		<< ", which is " << (100. * clamped_mass / positive_mass)
+		<< "% of the positive mass; the M-step's estimates are biased upwards"
+		<< " by that much, and EM's monotonicity does not cover this step\n";
     }
 }
 
