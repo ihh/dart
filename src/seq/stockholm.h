@@ -100,7 +100,6 @@ struct Stockholm : Alignment, Fold_char_enum
   // Thus write_Stockholm_NSE effectively displays the interesting "local" part of the alignment.
   // The co-ordinates of the local part are munged artlessly into the sequence name, using NSE (Name/Start-End) notation. (eugh)
   void write_Stockholm (ostream& out) const;
-  void write_Stockholm_NSE (ostream& out, char annotation_wildcard_char = Default_annotation_wildcard_char) const;  // writes a local alignment with NSE encoding
 
   // lower level I/O
   static void write_Stockholm_header (ostream& out);   // writes format & version identifiers
@@ -113,7 +112,6 @@ struct Stockholm : Alignment, Fold_char_enum
   // after calling add_row(), caller needs to call update_row_index() to update the row_index lookup.
   int add_row();  // appends a new (empty) row
   int add_row (const vector<bool>& new_row, const sstring& new_row_name, Named_profile* new_np = 0);  // appends a new row
-  void set_np (int row, const Named_profile& row_np);
 
   // override Alignment::discard_wild_sequences to update np
   void discard_wild_sequences (const Alphabet& alphabet);
@@ -126,7 +124,6 @@ struct Stockholm : Alignment, Fold_char_enum
 
   // nonconst annotation accessors
   // GF is problematic, can be split over multiple lines (well, all of them can really, but we ignore this)
-  void clear_annot();
   void clear_gf_annot();
   void clear_gf_annot (const sstring& tag);
   void add_gf_annot (const sstring& tag, const sstring& val);  // GF accessor; can only add lines
@@ -141,9 +138,6 @@ struct Stockholm : Alignment, Fold_char_enum
   void assert_flush() const;  // check that all rows & annotations have same length
 
   // accessors for specific annotations
-  double get_alignment_weight() const;  // returns "#=GF WT" tag
-  sstring get_fold_string (const sstring& seqname) const;  // returns "#=GR SS" tag (with gaps removed) or empty string
-  void set_fold_string (const sstring& seqname, const sstring& fold_string);  // sets "#=GR SS" tag (adding gaps)
   void add_gff (const GFF& gff);
   void add_gff (const GFF_list& gff_list);
   sstring get_ID() const;
@@ -151,8 +145,6 @@ struct Stockholm : Alignment, Fold_char_enum
   sstring get_name() const;  // returns ID (if it exists), AC (if it exists & ID doesn't) or empty string
 
   // helpers for specific annotations
-  void propagate_consensus_fold (bool override_row_folds = FALSE);  // maps "#=GC SS_cons" to "#=GR SS" for each row
-  void make_consensus_fold();  // maps "#=GR SS" to "#=GC SS_cons"
 };
 
 // Stockade class: owns a Stockholm & Named_profiles
@@ -198,7 +190,6 @@ public:
   bool read_Stockholm_or_FASTA (istream& in, Sequence_database& seq_db);
 
   // helpers for various annotations
-  void propagate_consensus_folds (bool override_row_folds = FALSE);  // calls propagate_consensus_fold() on each alignment
 
 private:
   // method to update align_row & align_index: called by read(), read_Stockholm_or_FASTA()

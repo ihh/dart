@@ -104,32 +104,13 @@ void Alignment_path::erase_rows (const Row_index_set& row_set)
   erase_rows (j, rows() - j);
 }
 
-bool Alignment_path::is_ungapped() const
-{
-  for_const_contents (vector<Row>, path_data, row)
-    for_const_contents (Row, *row, c)
-    if (!*c)
-      return false;
-  return true;
-}
 
 Alignment_path::Sequence_coords Alignment_path::seq_coords_begin() const
 {
   return create_seq_coords();
 }
 
-Alignment_path::Sequence_coords Alignment_path::seq_coords_end() const
-{
-  Sequence_coords seq_coords = create_seq_coords();
-  for (int col = 0; col < columns(); ++col) inc_seq_coords (seq_coords, col);
-  return seq_coords;
-}
 
-void Alignment_path::zero_seq_coords (Sequence_coords& seq_coords) const
-{
-  if ((int) seq_coords.size() != rows()) THROWEXPR ("Sequence_coords size doesn't match number of rows in alignment");
-  for (int i = 0; i < rows(); i++) seq_coords[i] = 0;
-}
 
 void Alignment_path::inc_seq_coords (Sequence_coords& seq_coords, int col) const
 {
@@ -137,11 +118,6 @@ void Alignment_path::inc_seq_coords (Sequence_coords& seq_coords, int col) const
   for (int i = 0; i < rows(); i++) seq_coords[i] += path_data[i][col];
 }
 
-void Alignment_path::dec_seq_coords (Sequence_coords& seq_coords, int col) const
-{
-  if ((int) seq_coords.size() != rows()) THROWEXPR ("Sequence_coords size doesn't match number of rows in alignment");
-  for (int i = 0; i < rows(); i++) seq_coords[i] -= path_data[i][col];
-}
 
 void Alignment_path::explode_row (int row, const Alignment_path& exploded_path)
 {
@@ -661,99 +637,9 @@ Pairwise_path::Pairwise_path (const Alignment_path& path, int row0, int row1, bo
   if (collapse_empty_columns) erase_empty_columns();
 }
 
-int Pairwise_path::match_columns() const
-{
-  int c = 0;
-  for (int i = 0; i < columns(); ++i)
-    if (parent()[i] && child()[i])
-      ++c;
-  return c;
-}
 
-int Pairwise_path::match_overlap (const Pairwise_path& p) const
-{
-  int overlap = 0;
-  Sequence_coords coords_i = create_seq_coords();
-  Sequence_coords coords_j = p.create_seq_coords();
-  int col_i = 0;
-  for (int col_j = 0; col_j < p.columns(); p.inc_seq_coords (coords_j, col_j++))
-    {
-      if (p.parent()[col_j] && p.child()[col_j])
-	{
-	  while (col_i < columns())
-	    if (coords_i[0] < coords_j[0] || coords_i[1] < coords_j[1])
-	      inc_seq_coords (coords_i, col_i++);
-	    else
-	      break;
-	  if (coords_i == coords_j)
-	    ++overlap;
-	}
-    }
-  return overlap;
-}
 
-double Pairwise_path::mean_match_displacement() const
-{
-  int total_d = 0;
-  int matches = 0;
-  Sequence_coords coords = create_seq_coords();
-  for (int col = 0; col < columns(); inc_seq_coords (coords, col++))
-    if (parent()[col] && child()[col])
-      {
-	total_d += coords[0] - coords[1];
-	++matches;
-      }
-  return matches == 0 ? 0 : ((double) total_d) / (double) matches;
-}
 
-void Pairwise_path::sort_indels()
-{
-  // pre log
-  if (CTAGGING(2,SORTED_PAIRWISE_PATH))
-    {
-      CL << "Sorting the following pairwise path:\n";
-      vector<sstring> row_name (2);
-      row_name[0] << "Anc";
-      row_name[1] << "Des";
-      show (CL, row_name);
-    }      
-
-  // move I's before D's
-  int last_nondel_col = -1;
-  int n_shunts = 0;
-  for (int col = 0; col < columns(); ++col)
-    {
-      const bool is_insert = !parent()[col] && child()[col];
-      const bool is_delete = parent()[col] && !child()[col];
-      if (is_insert && last_nondel_col >= 0 && last_nondel_col < col - 1)  // try to shunt this column left?
-	{
-	  for (int r = 0; r < rows(); ++r)
-	    {
-	      // have to do the swap explicitly, since STL's swap<> template apparently can't handle std::_Bit_reference as a type... sigh (IH, 5/20/09)
-	      const bool tmp = row(r)[last_nondel_col+1];
-	      row(r)[last_nondel_col+1] = row(r)[col];
-	      row(r)[col] = tmp;
-	    }
-	  ++last_nondel_col;
-	  ++n_shunts;
-	}
-      else if (!is_delete)
-	last_nondel_col = col;
-    }
-
-  // post log
-  if (n_shunts && CTAGGING(4,SORTED_PAIRWISE_PATH))
-    CL << "Shunted " << n_shunts << " insert columns leftwards past delete columns\n";
-
-  if (CTAGGING(2,SORTED_PAIRWISE_PATH))
-    {
-      CL << "Sorted pairwise path (" << n_shunts << " insert columns moved):\n";
-      vector<sstring> row_name (2);
-      row_name[0] << "Anc";
-      row_name[1] << "Des";
-      show (CL, row_name);
-    }
-}
 
 Pairwise_path& Pairwise_path::operator*= (const Pairwise_path& p2)
 {
@@ -1060,49 +946,9 @@ Score Alignment::null_emit_score (const vector<Score>& null_model) const
   return sc;
 }
 
-const Symbol_score_map& Alignment::get_ssm (int row, int col) const
-{
-  if (is_gap(row,col)) THROW Standard_exception ("Attempt to retrieve gap character"); 
-  return (*prof[row]) [path.get_seq_pos (row, col)];
-}
 
-int Alignment::residue_pairs() const
-{
-  int pairs = 0;
-  for (int col = 0; col < path.columns(); ++col)
-    {
-      int rows = 0;
-      for (int row = 0; row < path.rows(); ++row)
-	if (path (row, col))
-	  ++rows;
-      pairs += rows * (rows - 1) / 2;
-    }
-  return pairs;
-}
 
-int Alignment::count_pairwise_insertions() const
-{
-	int inserts = 0;
-	Pairwise_gap_set my_gap_set = pairwise_insertions();
-	Pairwise_gap_set::iterator it;	
-	for(it = my_gap_set.begin(); it != my_gap_set.end(); it++)
-	{
-		inserts += it->second.size();
-	}
-	return inserts;
-}
 
-int Alignment::count_pairwise_deletions() const
-{
-	int deletes = 0;
-	Pairwise_gap_set my_gap_set = pairwise_deletions();
-	Pairwise_gap_set::iterator it;	
-	for(it = my_gap_set.begin(); it != my_gap_set.end(); it++)
-	{
-		deletes += it->second.size();
-	}
-	return deletes;
-}
 
 int Alignment::residue_pair_overlap (const Alignment& align) const
 {
@@ -1125,48 +971,9 @@ int Alignment::residue_pair_overlap (const Residue_pair_set& my_pair_set, const 
   return overlap;
 }
 
-int Alignment::pairwise_deletion_overlap (const Alignment& align) const
-{
-	Pairwise_gap_set my_gap_set = pairwise_deletions();
-	Pairwise_gap_set your_gap_set = align.pairwise_deletions();
-	return pairwise_gap_overlap(my_gap_set, your_gap_set);
-}
 
-int Alignment::pairwise_insertion_overlap (const Alignment& align) const
-{
-	Pairwise_gap_set my_gap_set = pairwise_insertions();
-	Pairwise_gap_set your_gap_set = align.pairwise_insertions();
-	return pairwise_gap_overlap(my_gap_set, your_gap_set);
-}
 
-int Alignment::pairwise_gap_overlap (const Pairwise_gap_set& my_gap_set, const Pairwise_gap_set& your_gap_set)
-{
-	int overlap = 0;
-	for_const_contents (Pairwise_gap_set, my_gap_set, my_name_pset)
-	{
-		Pairwise_gap_set::const_iterator your_name_pset = your_gap_set.find (my_name_pset->first);
-		if (your_name_pset != your_gap_set.end())
-			for_const_contents (Gap_coord_set, my_name_pset->second, my_coord)
-				if(your_name_pset->second.find (*my_coord) != your_name_pset->second.end())
-					++overlap;
-	}
-	return overlap;
-} 
 
-float Alignment::ama_similarity (const Alignment &align) const
-{
-	float score_builder = 0;
-	int length_sum = 0;
-	for (int x = 0; x < rows(); ++x)
-	{
-		length_sum += (int) path.count_steps_in_row(x);
-	}
-	length_sum = length_sum * (rows() - 1);
-	int HH_HI_HD = 2 * residue_pair_overlap(align) + pairwise_insertion_overlap(align) + pairwise_deletion_overlap(align);
-	score_builder = length_sum - HH_HI_HD; 
-	score_builder = 1 - (score_builder / length_sum); 
-	return score_builder;
-}	
 
 int Alignment::column_overlap (const Alignment& align) const
 {
@@ -1261,58 +1068,8 @@ const Alignment::Row_index_set Alignment::sorted_rows() const
 }
 
 
-Alignment::Pairwise_gap_set Alignment::pairwise_deletions() const
-{
-	Row_index_set rows = sorted_rows();
-	Pairwise_gap_set pair_set;
-	Alignment_path::Sequence_coords seq_coords = path.create_seq_coords();
-	for  (int col = 0; col < path.columns(); path.inc_seq_coords(seq_coords, col), ++col)
-	{	
-		for(int i = 0; i < (int) rows.size(); i++)
-			for(int j = i + 1; j < (int) rows.size(); j++)
-				{
-					if((path(rows[i], col)) && (!path (rows[j], col)))
-					{
-						sstring name1 = row_name[rows[i]];
-						sstring name2 = row_name[rows[j]];
-						int coord1 = seq_coords[rows[i]];
-						pair_set [Row_name_pair (name1, name2)].insert (coord1);
-					}
-				}
-			
-	}
-	return pair_set;
-}
 
-Alignment::Pairwise_gap_set Alignment::pairwise_insertions() const
-{
-	Row_index_set rows = sorted_rows();
-	Pairwise_gap_set pair_set;
-	Alignment_path::Sequence_coords seq_coords = path.create_seq_coords();
-	for  (int col = 0; col < path.columns(); path.inc_seq_coords(seq_coords, col), ++col)
-	{
-		for(int i = 0; i < (int) rows.size(); i++)
-				for(int j = i + 1; j < (int) rows.size(); j++)
-				{
-					if((!path (rows[i], col)) && (path (rows[j], col)))
-					{
-						sstring name1 = row_name[rows[i]];
-						sstring name2 = row_name[rows[j]];
-						int coord2 = seq_coords[rows[j]]; 
-						pair_set [Row_name_pair (name1, name2)].insert (coord2);
-					}
-				}
-			
-	}
-	return pair_set;
-}
 
-void Alignment::swap_rows (int row1, int row2)
-{
-  swap (row_name[row1], row_name[row2]);
-  swap (path[row1], path[row2]);
-  swap (prof[row1], prof[row2]);
-}	
 
 void Aligned_score_profile::init (const Alignment& align, const vector<Named_profile*>& np, const Alphabet& alph)
 {

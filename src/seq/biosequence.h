@@ -35,14 +35,10 @@ public:
   Digitized_biosequence (const vector<int>& intvec) : vector<int> (intvec) { }
   Digitized_biosequence (size_type sz, int i = -1) : vector<int> (sz, i) { }
   int  null_score (const vector<int>& null_model) const;
-  int  stuttered_null_score (const vector<int>& null_model, const int stutter_sc) const;
   void count_symbol_frequencies (vector<double>& composition) const;
   // the "context" methods a Digitized_biosequence where every site
   // encodes the last 'context_order' residues of the parent sequence
   // ...a hacky way of doing higher-order Markov chains. probably best to ignore these methods.
-  Digitized_biosequence make_context_dsq (int alphabet_size, int context_order) const;
-  Digitized_biosequence make_reverse_context_dsq (int alphabet_size, int context_order) const;
-  static Digitized_biosequence context_to_nmer (int context, int alphabet_size, int context_order);
 };
 
 // a Weight_profile is an ungapped profile in probability space
@@ -100,12 +96,8 @@ class Score_profile : public vector <Symbol_score_map>
   void           normalise();               // for each residue, re-scales symbol scores so that probability sum is 1
   
   Digitized_biosequence consensus_dsq() const;
-  Digitized_biosequence sample_dsq (double kT = 1) const;
 
-  Score_profile  evolve (const array2d<int>& substitution_matrix) const;            // evolves the sequence (substitutions only)
-  vector<int>    null_scores_by_residue (const vector<int>& null_model) const;      // returns null score for each residue in the sequence
 
-  int            inner_product (const Score_profile& prof) const;    // score of product_{columns} sum_{residues in column} P(residue|this) . P(residue|prof)
   
   Weight_profile score2weight() const;         // turns this Score_profile into a Weight_profile
 
@@ -337,18 +329,11 @@ class Alphabet
   // sequence conversion methods that dynamically allocate & return a new sequence
 
   Digitized_biosequence  new_seq2dsq  (const Biosequence& seq) const;
-  Biosequence            new_dsq2seq  (const Digitized_biosequence& dsq) const;
 
-  Weight_profile         new_seq2weight  (const Biosequence& seq) const;
-  Biosequence            new_weight2seq  (const Weight_profile& prof)     const;
 
-  Score_profile          new_seq2score  (const Biosequence& seq) const;
-  Biosequence            new_score2seq  (const Score_profile& prof) const;
 
-  Weight_profile         new_dsq2weight  (const Digitized_biosequence& dsq) const;
   Digitized_biosequence  new_weight2dsq  (const Weight_profile& prof) const;   // no implementation yet
 
-  Score_profile          new_dsq2score  (const Digitized_biosequence& dsq) const;
   Digitized_biosequence  new_score2dsq  (const Score_profile& prof) const;  // no implementation yet
 
   // wildcard stuff
@@ -362,7 +347,6 @@ class Alphabet
   bool                    has_complement() const { return nondegen_comp.size() != 0; }
   int                     complement (int sym) const;
 
-  Symbol_weight_map       complement_weight (const Symbol_weight_map& m) const;
   Symbol_score_map        complement_score (const Symbol_score_map& m) const;
   char                    complement_char (char c) const;
 
@@ -376,7 +360,6 @@ class Alphabet
   int nmer_token (const char* nmer);
 
   // regular expression helper
-  sstring degenerate_seq_pattern (const Biosequence& seq) const;  // converts IUPAC degenerate sequence to regexp, e.g. "n" -> "[acgt]" for DNA
 
   // method to return the affinity of an alphabet for a particular character
   // used to figure out which alphabet corresponds to an anonymous input sequence (typically "is it DNA or Protein?")
@@ -581,20 +564,14 @@ struct Sequence_database : list<Named_profile>, Profile_flags_enum
 
   void seqs_update (const Alphabet& a, Profile_flags convert = ALL);
 
-  void scores2seqs (const Alphabet& a);
-  void scores2weights();
   void scores2dsqs();      // no implementation yet
 
-  void weights2seqs (const Alphabet& a);
-  void weights2scores();
   void weights2dsqs();     // no implementation yet
 
   void dsqs2seqs (const Alphabet& a);   // no implementation yet
   void dsqs2scores();                   // no implementation yet
   void dsqs2weights();                  // no implementation yet
 
-  void consensus_scores2seqs (const Alphabet& a);
-  void consensus_weights2seqs (const Alphabet& a);
 
   void consensus_scores2dsqs (const Alphabet& a);       // no implementation yet
   void consensus_weights2dsqs (const Alphabet& a);      // no implementation yet
@@ -609,14 +586,12 @@ struct Sequence_database : list<Named_profile>, Profile_flags_enum
 
   Sequence_database revcomp (const Alphabet& a, const char* name_suffix = "", const char* cruft_suffix = "") const;
 
-  bool            matches_alphabet (const Alphabet& alphabet, double threshold = .95) const;   // returns TRUE if fraction of symbols represented by alphabet is greater than threshold
   double alphabet_similarity (const Alphabet& alphabet) const;  // each nondegenerate symbol score 1, each degenerate scores 0.5
   const Alphabet& detect_alphabet() const;  // returns DNA_alphabet, RNA_alphabet, Protein_alphabet or Text_alphabet, or dies
 
   void count_symbol_frequencies (vector<double>& composition) const;   // requires Digitized_biosequence's to be pre-computed by e.g. calling seqs2dsqs()
   vector<Prob> get_null_model (int alphabet_size, double pseudocount = 0.) const;
   Prob get_null_extend (double pseudocount = 0.) const;  // optimal extension prob. for null model
-  double mean_length() const;
   int total_residues() const;
 
   // helper to append an entire Sequence_database
@@ -674,10 +649,8 @@ public:
 
   // helpers for updating index, alphabet
   void update_index() { index.update (*this); }
-  void update_alphabet (const Alphabet* alphabet = 0);
 
   // helper for manually adding sequences
-  void add_seq (const char* name, const char* seq, Profile_flags convert = ALL);  // calls seq_update() on new sequence
 
   // helper to append an entire Sequence_database (overrides Sequence_database method)
   // returns iterator pointing to first new sequence

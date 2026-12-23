@@ -94,15 +94,11 @@ class Alignment_path
   inline int get_seq_pos (int r, int c) const;
 
   // method to test if an alignment is ungapped
-  bool is_ungapped() const;
 
   // Sequence_coords methods
   inline Sequence_coords create_seq_coords() const;  // create a sequence co-ordinates vector, initialise to all 0's
   Sequence_coords seq_coords_begin() const;  // same as create_seq_coords()
-  Sequence_coords seq_coords_end() const;    // calls create_seq_coords() then advances through whole alignment path
   void inc_seq_coords (Sequence_coords& seq_coords, int col) const;   // seq_coords += get_column(col)
-  void dec_seq_coords (Sequence_coords& seq_coords, int col) const;   // seq_coords -= get_column(col)
-  void zero_seq_coords (Sequence_coords& seq_coords) const;
 
   // methods to create empty & full Rows
   inline Row create_empty_row() const;  // return a row of 0's
@@ -233,15 +229,11 @@ struct Pairwise_path : Alignment_path
   inline void append_column (const vector<bool>& col_data);
 
   // methods to count match columns & overlap
-  int match_columns() const;  // returns total number of match columns
-  int match_overlap (const Pairwise_path& p) const;  // returns number of overlapping match columns for two paths through the same (lengths of) sequences
 
   // not-very-useful method for finding mean displacement of match columns from central diagonal
   // (used for ordered over-relaxation attempt)
-  double mean_match_displacement() const;
 
   // method for sorting columns such that insertions are collected before deletions
-  void sort_indels();
   
   // shorthand composition operators
   Pairwise_path& operator*= (const Pairwise_path& p2);
@@ -325,7 +317,6 @@ struct Alignment : Named_rows, Stream_saver
   // wrapper methods for asking what Symbol_score_map (or gap) is at a particular row & column
   inline bool not_gap (int row, int col) const;
   inline bool is_gap (int row, int col) const;
-  const Symbol_score_map& get_ssm (int row, int col) const;
 
   // reset methods
   void reset (int rows = 0, int cols = 0);
@@ -348,7 +339,6 @@ struct Alignment : Named_rows, Stream_saver
   const Alignment::Row_index_set sorted_rows() const;
 
   // method to swap rows
-  void swap_rows (int row1, int row2);
 
   // Various analysis methods.
   // null_emit_score() method returns emit score under a null model.
@@ -368,27 +358,18 @@ struct Alignment : Named_rows, Stream_saver
   typedef map<Row_name_pair,Pairform_alignment> Residue_pair_set;
   // method to find the set of residue pairs
   Residue_pair_set residue_pair_set() const;
-  Pairwise_gap_set pairwise_deletions() const;  // map from row-pairs to h_D
-  Pairwise_gap_set pairwise_insertions() const;  // map from row-pairs to h_I  
   //method returning set of columns in alignment
   Col_set col_set() const;
   // method returning size of residue_pair_set()
-  int residue_pairs() const;
   //methods returning # of insertions and deletions
-  int count_pairwise_insertions() const;
-  int count_pairwise_deletions() const;
   // comparison methods
   // residue_pair_overlap() computes number of residue pairs shared between two alignments
   int residue_pair_overlap (const Alignment& align) const;
   static int residue_pair_overlap (const Residue_pair_set& set1, const Residue_pair_set& set2);
-  int pairwise_deletion_overlap (const Alignment& align) const;
-  int pairwise_insertion_overlap (const Alignment& align) const; 
-  static int pairwise_gap_overlap (const Pairwise_gap_set& set1, const Pairwise_gap_set& set2);
   // method to compute the number of columns exactly shared between two alignments
   int column_overlap (const Alignment& align) const;
   static int column_overlap (const Col_set& set1, const Col_set& set2);
   // method to compute the normalized AMA similarity score given two alignments
-  float ama_similarity (const Alignment& align) const;
 };
 
 // dummy singleton object to set Alignment static data

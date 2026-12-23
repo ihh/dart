@@ -204,17 +204,9 @@ struct Subseq : Subseq_coords, Fold_char_enum, Connection_enum, Stream_saver
   inline int out_lr() const { return out[CONN_LR]; }
 
   // test methods
-  bool test_coords() const;
-  bool test_flags() const;
-  bool test_in_l (const Subseq& l_subseq) const;
-  bool test_in_r (const Subseq& r_subseq) const;
-  bool test_in_lr (const Subseq& lr_subseq) const;
-  bool test_in_b (const Subseq& l_subseq, const Subseq& r_subseq) const;
   bool test_fold_string (const sstring& fold_string) const;  // tests in[] validity & ">" vs "<" balancing
 
   // display methods
-  sstring terse_desc (int index, const Biosequence& seq, bool show_out = 0) const;
-  sstring terser_desc() const;
 };
 
 // pull out the Subseq_pointer typedef
@@ -234,7 +226,6 @@ struct Local_fold_string
   inline int end() const;
   bool is_global() const;
   // method to create global fold string
-  sstring global_fold() const;
   // merge method
   void add (const Local_fold_string& local_fold_string);
 };
@@ -272,7 +263,6 @@ public:
   inline int subseqs() const;
   int bifurcations() const;
   int find_subseq_idx (int start, int len) const;  // returns -1 if not found
-  int first_start_subseq() const;  // returns index of first Subseq with start_flag==TRUE
 
   // Public build methods.
   // In general, building an envelope involves calling an initialise_*() method,
@@ -331,11 +321,9 @@ public:
 
   // The following methods initialise from a set of subsequences, adding all emissions & bifurcations.
   // First, a Subseq_coords_set.
-  void initialise_from_subseq_coords (int seqlen, const Subseq_coords_set& subseq_coords, int min_loop_len = 0);
 
   // Next, a Subseq_coords_set *with* another envelope that is used to constrain the connection flags
   // (this is used by stemloc for multiple sequence alignment, to avoid adding new connections when extending alignments)
-  void initialise_from_subseq_coords_with_cflag_mask (const Subseq_coords_set& subseq_coords, const Fold_envelope& cflag_mask_env, int min_loop_len = 0);
 
   // Now, a list of GFF features.
   void initialise_from_gff_list (const GFF_list& gff_list, const sstring& seqname, int min_loop_len = 0);
@@ -357,10 +345,7 @@ public:
   void remove_empty_bifurcations();
 
   // The following methods can be used to test envelope correctness in various ways.
-  bool test_consistent() const;  // painfully slow (uses bifurcation pseudovecs inefficiently)
   bool test_fold_string (const sstring& fold_string) const;
-  bool test_grounded() const;  // tests that every subseq has a path to an empty subseq
-  bool test_bifs() const;  // tests consistency of bifurcation co-ordinates
 
   // accessor to check if an envelope is global
   bool is_global() const;
@@ -382,7 +367,6 @@ public:
   // creates a Subseq_coords_count object, then calls render_dotplot_from_counts()
   void render_dotplot (ostream& out, const Biosequence& seq, bool use_ansi_color = TRUE) const;
   // annotates a dotplot with symbols representing connection flags, & colors by number of bifurcations
-  void render_annotated_dotplot (ostream& out, const Biosequence& seq, bool use_ansi_color = TRUE) const;
 
 protected:
   // Protected builder methods, called by initialise_*().

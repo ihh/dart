@@ -143,19 +143,7 @@ void Tree_alignment::reset_maps()
   node2row = vector<int> (tree.nodes(), -1);
 }
 
-void Tree_alignment::clear_tree()
-{
-  tree.clear();
-  reset_maps();
-  tree_changed();
-}
 
-void Tree_alignment::clear_align()
-{
-  align.clear();
-  reset_maps();
-  align_changed();
-}
 
 void Tree_alignment::clear_node_profiles()
 {
@@ -202,31 +190,7 @@ void Tree_alignment::set_alignment (const Alignment& new_align)
   align_changed();
 }
 
-void Tree_alignment::update_tree_node_names_from_maps()
-{
-  for_iterator (Phylogeny::Node_const_iter, n, tree.leaves_begin(), tree.leaves_end())
-    if (node2row[*n] != -1)
-      tree.node_name[*n] = align.row_name[node2row[*n]];
-    else
-      {
-	tree.node_name[*n].clear();
-	tree.node_name[*n] << "row_" << node2row[*n]+1;
-      }
-  tree_changed();
-}
 
-void Tree_alignment::update_alignment_row_names_from_maps()
-{
-  for (int r = 0; r < align.rows(); r++)
-    if (row2node[r] != -1)
-      align.row_name[r] = tree.node_specifier (row2node[r]);
-    else
-      {
-	align.row_name[r].clear();
-	align.row_name[r] << "row_" << r+1;
-      }
-  align_changed();
-}
 
 // Stockholm rows conventionally carry the subsequence coordinates, as in
 // "human/1-46", while the tree names the sequence alone. Return the name with
@@ -313,59 +277,8 @@ void Tree_alignment::check_map_sizes() const
   return;
 }
 
-void Tree_alignment::make_empty_alignment()
-{
-  align.reset (tree.nodes());
-  node2row = vector<int> (tree.nodes(), -1);
-  row2node = Phylogeny::Node_vector (tree.nodes(), -1);
-  for (int n = 0; n < tree.nodes(); n++) node2row[n] = row2node[n] = n;
-  update_alignment_row_names_from_maps();
-  align_changed();
-}
 
-void Tree_alignment::add_empty_alignment_row_for_node (Phylogeny::Node node)
-{
-  check_map_sizes();
-  if (node2row[node] != -1)
-    {
-      int r = node2row[node];
-      sstring ex;
-      ex << "Attempt to add empty row for node " << tree.node_specifier(node) << " failed - node already represented by row #" << r;
-      if (align.row_name[r].size()) ex << " (" << align.row_name[r] << ")";
-      THROW Standard_exception (ex.c_str());
-    }
-  align.prof.push_back (0);
-  align.row_name.push_back (tree.node_specifier (node));
-  align.path.append_row (align.path.create_empty_row());
-  row2node.push_back (node);
-  node2row[node] = align.rows() - 1;
-  align_changed();
-}
 
-void Tree_alignment::attach_sequences (const Sequence_database& db)
-{
-  for_iterator (Sequence_database::const_iterator, seq, db.begin(), db.end())
-    {
-      Phylogeny::Node node = tree.find_node ((*seq).name.c_str());
-      if (node < 0 || node > tree.nodes())
-	CLOGERR << "Warning - sequence '" << (*seq).name << "' not found in tree\n";
-      else
-	if (node2row[node] < 0)
-	  ERRSTR << "Sequence " << (*seq).name << " not found in alignment" << THROWSTR;
-	else
-	  align.prof[node2row[node]] = &(*seq).prof_sc;
-    }
-  for (int r = 0; r < align.rows(); ++r)
-    if (row2node[r] >= 0)
-      if (tree.is_leaf (row2node[r]))
-	if (align.prof[r] == 0)
-	  {
-	    sstring e;
-	    e << "No sequence for leaf node '" << tree.node_specifier (row2node[r]) << "'";
-	    THROW Standard_exception (e);
-	  }
-  align_changed();
-}
 
 void Tree_alignment::assert_nodes_equal_rows() const
 {
@@ -405,36 +318,7 @@ void Tree_alignment::assert_leaves_equal_rows() const
 }
 
 
-bool Tree_alignment::nodes_equal_rows() const
-{
-  check_map_sizes();
-  if (align.rows() != tree.nodes()) return 0;
-  for (int row = 0; row < align.rows(); row++)
-    {
-      Phylogeny::Node node = row2node[row];
-      if (node < 0 || node >= tree.nodes()) return 0;
-      if (node2row[node] != row) return 0;
-      if (tree.find_node (align.row_name[row].c_str()) != node)
-	return 0;
-    }
-  return 1;
-}
 
-bool Tree_alignment::leaves_equal_rows() const
-{
-  check_map_sizes();
-  if (align.rows() != tree.leaves()) return 0;
-  for (int row = 0; row < align.rows(); row++)
-    {
-      Phylogeny::Node node = row2node[row];
-      if (node < 0 || node >= tree.nodes()) return 0;
-      if (!tree.is_leaf (node)) return 0;
-      if (node2row[node] != row) return 0;
-      if (tree.find_node (align.row_name[row].c_str()) != node)
-	return 0;
-    }
-  return 1;
-}
 
 bool Tree_alignment::has_unattached_rows() const
 {
@@ -531,59 +415,7 @@ Pairwise_path Tree_alignment::realign_pair (const Phylogeny::Node_pair& pair, co
   return delta;
 }
 
-Pairwise_path Tree_alignment::realign_node (const Phylogeny::Node node, const Pairwise_path& align_to_new_row_map)
-{
-  if (CTAGGING(4,TREE_ALIGN))
-    CL << "Changing alignment for node " << tree.node_specifier(node) << "\n";
 
-  // create a subalignment containing all the rows that are directly or indirectly connected to the node being realigned,
-  // and a list of the row-to-row dependencies within that subalignment
-  //
-  vector<int>                      connected_row_index (tree.nodes(), -1);
-  vector<int>                      connected_rows;
-  vector<Alignment_path::Row_pair> connected_pairs;
-
-  connected_row_index[node] = connected_rows.size();
-  connected_rows.push_back (node2row[node]);
-
-  for_iterator (Phylogeny::Branch_iter, b,
-		tree.branches_begin (node, -1, 1),
-		tree.branches_end())
-    if (connected_row_index[(*b).first] != -1 && node2row[(*b).second] != -1)
-      {
-	connected_row_index [(*b).second] = connected_rows.size();
-	connected_rows.push_back (node2row[(*b).second]);
-	connected_pairs.push_back (Alignment_path::Row_pair (connected_row_index[(*b).first], connected_row_index[(*b).second]));
-      }
-  
-  Subalignment_path subpath (align.path, connected_rows, 0);
-
-  // realign the node within the subalignment, then substitute the new subalignment for the old one
-  //
-  Pairwise_path nonempty_columns_map;
-  nonempty_columns_map.row(0) = subpath.flag_nonempty_columns();
-  nonempty_columns_map.row(1) = subpath.create_full_row();
-
-  Pairwise_path subpath_delta = subpath.realign_row (connected_row_index[node], align_to_new_row_map, connected_pairs);
-  Pairwise_path align_delta = align.path.realign_subpath (connected_rows, subpath, nonempty_columns_map * subpath_delta);
-
-  align.assert_rows_fit_sequences();
-  align_changed();
-  return align_delta;
-}
-
-void Tree_alignment::show_decomposition (ostream& o, const Alignment_path::Decomposition& decomp) const
-{
-  for_const_contents (Alignment_path::Decomposition, decomp, npair_path)
-    {
-      vector<sstring> row_name (2, sstring());
-      row_name[0] = "0:";
-      row_name[0].append (tree.node_specifier ((*npair_path).first.first));
-      row_name[1] = "1:";
-      row_name[1].append (tree.node_specifier ((*npair_path).first.second));
-      (*npair_path).second.show (o, align.row_name);
-    }
-}
 
 void Tree_alignment::estimate_tree_by_nj (Dist_func_factory& dist_func_factory, NJ_tree::Method method)
 {
@@ -626,33 +458,8 @@ void Tree_alignment::copy_tree_to_Stockholm (Stockholm& stock) const
     }
 }
 
-void Tree_alignment::read_benchmark_alignment (const char* benchmark_filename, Sequence_database& db)
-{
-  CTAG(4,BENCHMARK) << "Reading benchmark alignment from " << benchmark_filename << "\n";
-  ifstream benchmark_file (benchmark_filename);
-  if (!benchmark_file) THROWEXPR ("Benchmark file '" << benchmark_filename << "' not found");
-  ref_align.read_MUL (benchmark_file, db);
-  ref_pair_set = ref_align.residue_pair_set();
-  has_ref_align = TRUE;
-}
 
-int Tree_alignment::benchmark_residue_pair_overlap() const
-{
-  Alignment::Residue_pair_set my_pair_set = align.residue_pair_set();
-  return Alignment::residue_pair_overlap (ref_pair_set, my_pair_set);
-}
 
-void Tree_alignment::log_benchmark_results (const char* alignment_name) const
-{
-  if (has_ref_align)
-    {
-      const int overlap = benchmark_residue_pair_overlap();
-      int max_overlap = 0;
-      for_const_contents (Alignment::Residue_pair_set, ref_pair_set, rps)
-	max_overlap += rps->second.size();
-      CTAG(9,BENCHMARK) << alignment_name << " overlaps " << overlap << " out of " << max_overlap << " residue-pairs in benchmark alignment\n";
-    }
-}
 
 void Tree_alignment::write_Stockholm (ostream& out, const Alphabet& alphabet) const
 {

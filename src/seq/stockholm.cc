@@ -156,43 +156,6 @@ void Stockholm::read_Stockholm (istream& in, Sequence_database& db, int max_line
     Alignment::set_gap_chars (old_gap_chars);
 }
 
-void Stockholm::write_Stockholm_NSE (ostream& out, char annotation_wildcard_char) const
-{
-  // create local output mask
-  Output_mask out_mask;
-  out_mask.initialise_local (path);
-  // extend the output mask using annotations (hacky, intended to fix bug where unaligned fold chars are sometimes chopped off; 2/27/2008)
-  Alignment_path::Sequence_coords seq_coords (path.create_seq_coords());
-  for (int col = 0; col < path.columns(); ++col)
-    {
-      for (int row = 0; row < path.rows(); ++row)
-	if (path (row, col))
-	  {
-	    bool found_annot = false;
-	    for_const_contents (Annotation, ((Stockholm&)*this).gr_annot[row_name[row]], tag_val)
-	      if (tag_val->second[col] != annotation_wildcard_char)
-		{
-		  found_annot = true;
-		  break;
-		}
-	    if (found_annot)
-	      {
-		const int seq_pos = seq_coords[row];
-		if (seq_pos > out_mask.last_match[row])
-		  out_mask.last_match[row] = seq_pos;
-		if (seq_pos < out_mask.first_match[row])
-		  out_mask.first_match[row] = seq_pos;
-	      }
-	  }
-      // increment sequence coords
-      path.inc_seq_coords (seq_coords, col);
-    }
-  out_mask.update_printable_columns (path);
-  // print
-  write_Stockholm_header (out);
-  write_Stockholm_body (out, out_mask, TRUE);
-  write_Stockholm_separator (out);
-}
 
 void Stockholm::write_Stockholm (ostream& out) const
 {
@@ -387,13 +350,6 @@ void Stockholm::write_Stockholm_separator (ostream& out)
   out << Stockholm_alignment_separator << '\n';
 }
 
-void Stockholm::set_np (int row, const Named_profile& row_np)
-{
-  np[row] = (Named_profile*) &row_np;
-  prof[row] = &row_np.prof_sc;
-  row_name[row] = row_np.name;
-  update_row_index();
-}
 
 void Stockholm::discard_wild_sequences (const Alphabet& alphabet)
 {
@@ -465,13 +421,6 @@ sstring Stockholm::get_gs_annot (const sstring& seqname, const sstring& tag) con
   return s;
 }
 
-void Stockholm::clear_annot()
-{
-  clear_gf_annot();
-  gc_annot.clear();
-  gs_annot.clear();
-  gr_annot.clear();
-}
 
 void Stockholm::clear_gf_annot()
 {
@@ -567,208 +516,10 @@ void Stockholm::assert_flush() const
 		 << "' has " << (int) gr_row->second.size() << " columns; expected " << cols);
 }
 
-double Stockholm::get_alignment_weight() const
-{
-  double w = 1.;
-  const sstring wt = get_gf_annot (Stockholm_Dart_alignment_weight_tag);
-  if (wt.size()) w = wt.to_double();
-  return w;
-}
 
-sstring Stockholm::get_fold_string (const sstring& seqname) const
-{
-  sstring fold_string;
-  const sstring ss_annot = get_gr_annot (seqname, sstring (Stockholm_secondary_structure_tag));
-  if (ss_annot.size())
-    {
-      if ((int) ss_annot.size() != columns())
-	THROWEXPR ("Secondary structure for '" << seqname << "' has wrong number of columns");
-      const Phonebook::const_iterator row_iter = row_index.find (seqname);
-      if (row_iter == row_index.end())
-	{
-	  THROWEXPR ("Alignment row index doesn't contain name '" << seqname << "'\n");
-	}
-      else
-	{
-	  fold_string.reserve (columns());
-	  const int row = row_iter->second;
-	  for (int col = 0; col < columns(); ++col)
-	    if (path(row,col))
-	      fold_string.push_back (ss_annot[col]);
-	}
-    }
-  else
-    CTAG(2,STOCKHOLM) << "No secondary structure annotation found for sequence '" << seqname << "'\n";
-  return fold_string;
-}
 
-void Stockholm::set_fold_string (const sstring& seqname, const sstring& fold)
-{
-  if (row_index.find (seqname) == row_index.end())
-    THROWEXPR ("While trying to set fold string: sequence '" << seqname << "' not in alignment");
-  const int r = row_index[seqname];
-  if (path.count_steps_in_row(r) != (int) fold.size())
-    THROWEXPR ("Fold string '" << fold << "' is wrong length for alignment row '" << seqname << "'");
-  sstring gapped_fold (columns());
-  int x = 0;
-  for (int c = 0; c < columns(); ++c)
-    gapped_fold[c] = path(r,c) ? fold[x++] : Alignment::gap_char();
-  gr_annot[seqname][sstring (Stockholm_secondary_structure_tag)] = gapped_fold;
-}
 
-void Stockholm::propagate_consensus_fold (bool override_row_folds)
-{
-  // get secondary structure
-  const sstring ss_cons_tag = StockholmConsensus (Stockholm_secondary_structure_tag);
-  const sstring ss_tag = Stockholm_secondary_structure_tag;
-  Annotation::const_iterator ss_iter = gc_annot.find (ss_cons_tag);
-  if (ss_iter == gc_annot.end())
-    {
-      CTAG(2,STOCKHOLM) << "Alignment has no '" << ss_cons_tag << "' tag, so can't propagate consensus structure\n";
-      return;
-    }
-  const sstring& cons_ss = ss_iter->second;
-  // map secondary structure to a set of column pairs
-  typedef pair<int,int> Pair_index;
-  set<Pair_index> pairs;
-  set<int> singles;
-  stack<int> left_pair_index;
-  for (int pos = 0; pos < (int) cons_ss.size(); ++pos)
-    {
-      const char c = cons_ss[pos];
-      if (Fold_char_enum::is_lchar (c))
-	left_pair_index.push (pos);
-      else if (Fold_char_enum::is_rchar (c))
-	{
-	  if (left_pair_index.empty())
-	    THROWEXPR ("Too many >'s!");
-	  pairs.insert (Pair_index (left_pair_index.top(), pos));
-	  left_pair_index.pop();
-	}
-      else
-	singles.insert (pos);
-    }
-  if (!left_pair_index.empty())
-    THROWEXPR ("Too many <'s!");
-  // loop through rows
-  for (int row = 0; row < rows(); ++row)
-    {
-      const sstring& rname = row_name[row];
-      Annotation& annot = gr_annot[rname];
-      if (annot.find (ss_tag) != annot.end())
-	{
-	  if (override_row_folds)
-	    CTAG(3,STOCKHOLM) << "Overwriting '" << ss_tag << "' tag for sequence '" << rname[row] << "'\n";
-	  else
-	    {
-	      CTAG(3,STOCKHOLM) << "Sequence '" << rname[row] << "' already has a '" << ss_tag << "' tag; skipping\n";
-	      continue;
-	    }
-	}
-      sstring ss (cons_ss.size(), gap_char());
-      for_const_contents (set<int>, singles, s)
-	if (path(row,*s))
-	  ss[*s] = cons_ss[*s];
-      for_const_contents (set<Pair_index>, pairs, p)
-	if (path(row,p->first) && path(row,p->second))
-	  {
-	    ss[p->first] = cons_ss[p->first];
-	    ss[p->second] = cons_ss[p->second];
-	  }
-      annot[ss_tag] = ss;
-    }
-}
 
-void Stockholm::make_consensus_fold()
-{
-  // get all fold strings
-  vector<sstring> fold_seqname;
-  vector<sstring> fold_string;
-  for_const_contents (vector<sstring>, row_name, seqname)
-    {
-      const sstring ss_annot = get_gr_annot (*seqname, sstring (Stockholm_secondary_structure_tag));
-      if (ss_annot.size())
-	{
-	  if ((int) ss_annot.size() != columns())
-	    THROWEXPR ("Fold string for '" << *seqname << "' has " << ss_annot.size() << " columns, whereas alignment has " << columns());
-	  fold_seqname.push_back (*seqname);
-	  fold_string.push_back (ss_annot);
-	}
-    }
-
-  // make consensus fold
-  sstring cons (columns(), NOFOLD_CHAR);
-  if (fold_string.size())  // if no fold strings, consensus fold is null
-    {
-      // liberally assign basepairs, checking for conflicts
-      vector<int> paired_col (columns(), -1);
-      vector<int> paired_source_row (columns(), -1);  // keep track of which rows contributed basepairs, so we can identify conflicts
-      for (int i = 0; i < (int) fold_string.size(); ++i)
-	{
-	  stack<int> lcol_stack;
-	  for (int col = 0; col < columns(); ++col)
-	    {
-	      // parse fold string character
-	      const char c = fold_string[i][col];
-	      if (is_lchar (c))  // fold string '<'
-		lcol_stack.push (col);
-	      else if (is_rchar (c))  // fold string '>'
-		{
-		  // check fold string validity
-		  if (lcol_stack.empty())
-		    THROWEXPR ("Too many >'s at column " << col << " of fold string for sequence '" << fold_seqname[i] << "'");
-		  // pop paired column from stack
-		  const int lcol = lcol_stack.top();
-		  lcol_stack.pop();
-		  // check for mismatches
-		  if (paired_col[lcol] != -1 && paired_col[lcol] != col)
-		    THROWEXPR ("Paired columns (" << lcol << "," << col << ") of sequence '" << fold_seqname[i] << " don't match paired columns (" << lcol << "," << paired_col[lcol] << ") of sequence '" << fold_seqname[paired_source_row[lcol]] << "'");
-		  if (paired_col[col] != -1 && paired_col[col] != lcol)
-		    THROWEXPR ("Paired columns (" << lcol << "," << col << ") of sequence '" << fold_seqname[i] << " don't match paired columns (" << paired_col[col] << "," << col << ") of sequence '" << fold_seqname[paired_source_row[col]] << "'");
-		  // write paired columns and contributing row
-		  paired_col[lcol] = col;
-		  paired_col[col] = lcol;
-		  paired_source_row[col] = paired_source_row[lcol] = i;
-		}
-	    }
-	  // check fold string validity
-	  if (!lcol_stack.empty())
-	    THROWEXPR ("Too many <'s in fold string for sequence '" << fold_seqname[i] << "'");
-	}
-
-      // write consensus fold for all paired columns with no unpaired gaps
-      for (int lcol = 0; lcol < columns(); ++lcol)
-	{
-	  const int rcol = paired_col[lcol];
-	  if (rcol > lcol)
-	    {
-	      bool no_unpaired_gaps = TRUE;
-	      for (int row = 0; row < rows(); ++row)
-		if (is_gap (row, lcol) != is_gap (row, rcol))
-		  {
-		    no_unpaired_gaps = FALSE;
-		    break;
-		  }
-	      if (no_unpaired_gaps)
-		{
-		  // check that more than 50% of sequences have basepairs in these two columns
-		  int n_paired = 0;
-		  for_const_contents (vector<sstring>, fold_string, fs)
-		    if ((*fs)[lcol] == FOLD_LCHAR)
-		      ++n_paired;
-		  if (n_paired > (int) fold_string.size() / 2)
-		    {
-		      cons[lcol] = FOLD_LCHAR;
-		      cons[rcol] = FOLD_RCHAR;
-		    }
-		}
-	    }
-	}
-    }
-
-  // store consensus fold
-  gc_annot[StockholmConsensus (Stockholm_secondary_structure_tag)] = cons;
-}
 
 void Stockholm::add_gff (const GFF& gff)
 {
@@ -939,11 +690,6 @@ void Stockholm_database::update_index()
       CTAG(8,STOCKHOLM) << "Warning: duplicate sequence name " << nc->first << " (occurs " << nc->second << " times)\n";
 }
 
-void Stockholm_database::propagate_consensus_folds (bool override_row_folds)
-{
-  for_contents (list<Stockholm>, align, stock)
-    stock->propagate_consensus_fold (override_row_folds);
-}
 
 void Stockholm_database::add (const Stockholm& stock)
 {

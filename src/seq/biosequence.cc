@@ -22,20 +22,6 @@ int Digitized_biosequence::null_score (const vector<int>& null_model) const
   return sc;
 }
 
-int Digitized_biosequence::stuttered_null_score (const vector<int>& null_model, const int stutter_sc) const
-{
-  int sc = 0;
-  int prev_sym = back();
-  for_const_contents (Digitized_biosequence, *this, i)
-    {
-      if (*i < 0)
-	THROW Standard_exception ("Can't handle ambiguous symbols yet");
-      else
-	ScorePMulAcc (sc, *i == prev_sym ? stutter_sc : null_model[*i]);
-      prev_sym = *i;
-    }
-  return sc;
-}
 
 void Digitized_biosequence::count_symbol_frequencies (vector<double>& composition) const
 {
@@ -46,49 +32,8 @@ void Digitized_biosequence::count_symbol_frequencies (vector<double>& compositio
       composition[*i]++;
 }
 
-Digitized_biosequence Digitized_biosequence::make_context_dsq (int alphabet_size, int context_order) const
-{
-  Digitized_biosequence dsq (size());
-  for (int i = 0; i < (int) size(); ++i) {
-    if ((*this)[i] < 0 || (*this)[i] >= alphabet_size) THROW Standard_exception ("Bad symbol in sequence");
-    int context = 0;
-    int mul = 1;
-    for (int j = 0; j <= context_order; ++j) {
-      int pos = i - j;
-      while (pos < 0) pos += size();
-      context += mul * (*this)[pos];
-      mul *= alphabet_size;
-    }
-    dsq[i] = context;
-  }
-  return dsq;
-}
 
-Digitized_biosequence Digitized_biosequence::make_reverse_context_dsq (int alphabet_size, int context_order) const
-{
-  Digitized_biosequence dsq (size());
-  for (int i = 0; i < (int) size(); ++i) {
-    if ((*this)[i] < 0 || (*this)[i] >= alphabet_size) THROW Standard_exception ("Bad symbol in sequence");
-    int context = 0;
-    int mul = 1;
-    for (int j = 0; j <= context_order; ++j) {
-      int pos = i + j;
-      while (pos >= (int) size()) pos -= size();
-      context += mul * (*this)[pos];
-      mul *= alphabet_size;
-    }
-    dsq [size() - 1 - i] = context;
-  }
-  return dsq;
-}
 
-Digitized_biosequence Digitized_biosequence::context_to_nmer (int context, int alphabet_size, int context_order)
-{
-  Digitized_biosequence dsq;
-  for (int b = context_order; b >= 0; --b)
-    dsq.push_back ((context / (int) pow((double)alphabet_size,(double)b)) % alphabet_size);
-  return dsq;
-}
 
 Weight_profile::Weight_profile (const Digitized_biosequence& dsq)
 {
@@ -216,51 +161,9 @@ Digitized_biosequence Score_profile::consensus_dsq() const
   return dsq;
 }
 
-Digitized_biosequence Score_profile::sample_dsq (double kT) const
-{
-  Digitized_biosequence dsq (size(), -1);
-  for (int pos = 0; pos < (int) size(); pos++) dsq[pos] = sample (pos, kT);
-  return dsq;
-}
 
-Score_profile Score_profile::evolve (const array2d<int>& substitution_matrix) const
-{
-  Score_profile result (size(), Symbol_score_map());
-  for (int pos = 0; pos < (int) size(); ++pos)
-    for (int j = 0; j < substitution_matrix.ysize(); ++j)         // j is target residue
-      {
-	Score j_score = -InfinityScore;
-	for_const_contents (Symbol_score_map, (*this)[pos], ss)
-	  ScorePSumAcc (j_score, ScorePMul ((*ss).second, substitution_matrix ((*ss).first, j)));
-	if (j_score > -InfinityScore)
-	  result[pos].insert (result[pos].end(), Symbol_score (j, j_score));
-      }
-  return result;
-}
 
-vector<int> Score_profile::null_scores_by_residue (const vector<int>& null_model) const
-{
-  vector<int> scores (size());
-  for (int i = 0; i < (int) size(); ++i) scores[i] = score_map_score (((Score_profile&) *this) [i], null_model);
-  return scores;
-}
 
-int Score_profile::inner_product (const Score_profile& prof) const
-{
-  if (size() != prof.size()) THROW Standard_exception ("Attempt to take the inner product of Score_profiles of different lengths");
-  int score = 0;
-  for (int i = 0; i < (int) size(); ++i)
-    {
-      int residue_score = -InfinityScore;
-      for_const_contents (Symbol_score_map, (*this)[i], ss)
-	{
-	  Symbol_score_map::const_iterator f = prof[i].find ((*ss).first);
-	  if (f != prof[i].end()) ScorePSumAcc (residue_score, (*f).second + (*ss).second);
-	}
-      ScorePMulAcc (score, residue_score);
-    }
-  return score;
-}
 
 Weight_profile Score_profile::score2weight() const
 {
@@ -688,33 +591,13 @@ Weight_profile& Alphabet::dsq2weight (const Digitized_biosequence& dsq, Weight_p
 Digitized_biosequence Alphabet::new_seq2dsq (const Biosequence& seq) const
 { Digitized_biosequence dsq; seq2dsq (seq, dsq); return dsq; }
 
-Biosequence Alphabet::new_dsq2seq (const Digitized_biosequence& dsq) const
-{ Biosequence seq; dsq2seq (dsq, seq); return seq; }
 
-Weight_profile Alphabet::new_seq2weight (const Biosequence& seq) const
-{ Weight_profile prof; seq2weight (seq, prof); return prof; }
 
-Biosequence Alphabet::new_weight2seq (const Weight_profile& prof) const
-{ Biosequence seq; weight2seq (prof, seq); return seq; }
 
-Score_profile Alphabet::new_seq2score (const Biosequence& seq) const
-{ Score_profile prof; seq2score (seq, prof); return prof; }
 
-Biosequence Alphabet::new_score2seq (const Score_profile& prof) const
-{ Biosequence seq; score2seq (prof, seq); return seq; }
 
-Weight_profile Alphabet::new_dsq2weight (const Digitized_biosequence& dsq) const
-{ Weight_profile prof; dsq2weight (dsq, prof); return prof; }
 
-Score_profile Alphabet::new_dsq2score (const Digitized_biosequence& dsq) const
-{ Score_profile prof; dsq2score (dsq, prof); return prof; }
 
-Symbol_weight_map Alphabet::complement_weight (const Symbol_weight_map& m) const
-{
-  Symbol_weight_map result;
-  for_const_contents (Symbol_weight_map, m, sw) result [complement ((*sw).first)] = (*sw).second;
-  return result;
-}
 
 Symbol_score_map Alphabet::complement_score (const Symbol_score_map& m) const
 {
@@ -788,24 +671,6 @@ int Alphabet::nmer_token (const char* nmer)
   return nmer_token (dsq.size(), dsq.begin());
 }
 
-sstring Alphabet::degenerate_seq_pattern (const Biosequence& seq) const
-{
-  sstring pattern;
-  for_const_contents (Biosequence, seq, c)
-    {
-      const int sym = char2int_deg(*c);
-      if (sym >= 0) pattern << *c;
-      else if (sym == unknown_int) pattern << '.';
-      else
-	{
-	  pattern << '[';
-	  for_const_contents (Symbol_weight_map, degen_weight[-sym-1], sw)
-	    pattern << int2char (sw->first);
-	  pattern << ']';
-	}
-    }
-  return pattern;
-}
 
 Simple_alphabet::Simple_alphabet (const char* name, const char* chars)
   : Alphabet (name, strlen (chars))
@@ -1147,83 +1012,11 @@ void Sequence_database::seqs_update (const Alphabet& a, Profile_flags convert)
   if (convert & DSQ) seqs2dsqs(a);
 }
 
-void Sequence_database::scores2seqs (const Alphabet& a)
-{
-  CTAG(6,BIOSEQ) << "Sequence_database: converting score profiles to ASCII sequences\n";
-  int count = 0;
-  for_contents (list<Named_profile>, *this, prof)
-    {
-      (*prof).score2seq (a);
-      ++count;
-      if (count % 500 == 0) CLOG(4) << "Processed " << count << " sequences\n";
-    }
-  if (count % 500 != 0) CLOG(4) << "Processed " << count << " sequences\n";
-}
 
-void Sequence_database::scores2weights()
-{
-  CTAG(6,BIOSEQ) << "Sequence_database: converting score profiles to probability profiles\n";
-  int count = 0;
-  for_contents (list<Named_profile>, *this, prof)
-    {
-      (*prof).score2weight();
-      ++count;
-      if (count % 500 == 0) CLOG(4) << "Processed " << count << " sequences\n";
-    }
-  if (count % 500 != 0) CLOG(4) << "Processed " << count << " sequences\n";
-}
 
-void Sequence_database::weights2seqs (const Alphabet& a)
-{
-  CTAG(6,BIOSEQ) << "Sequence_database: converting probability profiles to ASCII sequences\n";
-  int count = 0;
-  for_contents (list<Named_profile>, *this, prof)
-    {
-      (*prof).weight2seq (a);
-      ++count;
-      if (count % 500 == 0) CLOG(4) << "Processed " << count << " sequences\n";
-    }
-  if (count % 500 != 0) CLOG(4) << "Processed " << count << " sequences\n";
-}
 
-void Sequence_database::weights2scores()
-{
-  CTAG(6,BIOSEQ) << "Sequence_database: converting probability profiles to score profiles\n";
-  int count = 0;
-  for_contents (list<Named_profile>, *this, prof)
-    {
-      (*prof).weight2score();
-      ++count;
-      if (count % 500 == 0) CLOG(4) << "Processed " << count << " sequences\n";
-    }
-  if (count % 500 != 0) CLOG(4) << "Processed " << count << " sequences\n";
-}
 
-void Sequence_database::consensus_scores2seqs (const Alphabet& a)
-{
-  CTAG(6,BIOSEQ) << "Sequence_database: converting score profiles to consensus ASCII sequences\n";
-  int count = 0;
-  for_contents (list<Named_profile>, *this, prof)
-    {
-      (*prof).consensus_score2seq (a);
-      ++count;
-      if (count % 500 == 0) CLOG(4) << "Processed " << count << " sequences\n";
-    }
-  if (count % 500 != 0) CLOG(4) << "Processed " << count << " sequences\n";
-}
 
-void Sequence_database::consensus_weights2seqs (const Alphabet& a)
-{
-  CTAG(6,BIOSEQ) << "Sequence_database: converting probability profiles to consensus ASCII sequences\n";
-  int count = 0;
-  for_contents (list<Named_profile>, *this, prof)
-    {
-      (*prof).consensus_weight2seq (a);
-      ++count;
-      if (count % 500 == 0) CLOG(4) << "Processed " << count << " sequences\n";
-    }
-  if (count % 500 != 0) CLOG(4) << "Processed " << count << " sequences\n";
-}
 
 void Named_profile::reset_metascores (int n_metascores, Score default_sc)
 { meta_sc = vector<Metascore> (n_metascores, Metascore (size(), (Score) default_sc)); }
@@ -1308,26 +1101,6 @@ Sequence_database Sequence_database::revcomp (const Alphabet& a, const char* nam
   return rev;
 }
 
-bool Sequence_database::matches_alphabet (const Alphabet& alphabet, double threshold) const
-{
-  int count = 0;
-  int total = 0;
-  for_const_contents (Sequence_database, *this, np)
-    {
-      total += (*np).seq.size();
-      for_const_contents (Biosequence, (*np).seq, c)
-	if (alphabet.contains_deg (*c)) ++count;
-    }
-  if (total == 0) { CLOGERR << "Warning: Sequence database is empty & therefore trivially consistent with " << alphabet.name << " alphabet\n"; return 1; }
-  double frac = ((double) count) / ((double) total);
-  bool is_alphabet = frac >= threshold;
-  int perc = (int) (100.0*frac);
-  if (is_alphabet)
-    CLOG(7) << perc << "% of residues matched " << alphabet.name << " alphabet; looks like " << alphabet.name << " to me\n";
-  else
-    CLOG(7) << perc << "% of residues matched " << alphabet.name << " alphabet; doesn't look like " << alphabet.name << " to me\n";
-  return is_alphabet;
-}
 
 double Sequence_database::alphabet_similarity (const Alphabet& alphabet) const
 {
@@ -1390,13 +1163,6 @@ Prob Sequence_database::get_null_extend (double pseudocount) const
   return res / (res + seqs);
 }
 
-double Sequence_database::mean_length() const
-{
-  int total_len = 0;
-  for_const_contents (Sequence_database, *this, np)
-    total_len += (*np).size();
-  return ((double) total_len) / ((double) size());
-}
 
 Sequence_database::iterator Sequence_database::append_sequence_database (const Sequence_database& seq_db)
 {
@@ -1445,16 +1211,6 @@ void FASTA_sequence_database::read_from_file (const char* filename,
   index.update (*this);
 }
 
-void FASTA_sequence_database::add_seq (const char* name, const char* seq, Profile_flags convert)
-{
-  Named_profile np;
-  np.name = sstring (name);
-  np.seq = sstring (seq);
-  push_back (np);
-  index.update (*this);
-  if (my_alphabet == 0) my_alphabet = &detect_alphabet();
-  back().seq_update (*my_alphabet, convert);
-}
 
 FASTA_sequence_database::iterator FASTA_sequence_database::append_sequence_database (const Sequence_database& seq_db)
 {
@@ -1463,10 +1219,6 @@ FASTA_sequence_database::iterator FASTA_sequence_database::append_sequence_datab
   return iter;
 }
 
-void FASTA_sequence_database::update_alphabet (const Alphabet* alphabet)
-{
-  my_alphabet = alphabet ? alphabet : &detect_alphabet();
-}
 
 void Sequence_database_index::update (Sequence_database& seq_db)
 {
