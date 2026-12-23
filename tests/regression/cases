@@ -85,6 +85,15 @@ analysis-dnds-classes    | -g grammars/analyses/dnds-classes.eg -wig $OUT/tracks
 
 # Training
 hky85-train              | -g grammars/hky85.eg -t $OUT/trained.eg tests/data/tree.stk
+
+# --params gives a parameter the value another grammar file gives the parameter
+# of that name, and --freeze-params then holds those values while the rest of
+# the grammar trains. tests/data/hky85-trained.eg is grammars/hky85.eg fitted
+# to tests/data/tree.stk, so training it on a different alignment moves it:
+# params-import ends somewhere else, params-freeze ends where the file started.
+params-import            | -g grammars/hky85.eg --params tests/data/hky85-trained.eg -mr 2 -t $OUT/trained.eg -noa tests/data/tiny.stk
+params-freeze            | -g grammars/hky85.eg --params tests/data/hky85-trained.eg --freeze-params -mr 2 -t $OUT/trained.eg -noa tests/data/tiny.stk
+params-freeze-alone      | -g grammars/hky85.eg --freeze-params -noa tests/data/tiny.stk | 1 | --freeze-params needs --params
 # The same grammar with (update-rates 0), which for a wholly parametric grammar
 # ought to train to exactly the same place, the chain matrix being rebuilt from
 # the parameters either way. It used to suppress fill_down, so no chain counts

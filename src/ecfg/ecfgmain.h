@@ -88,6 +88,8 @@ struct ECFG_main
   bool do_neighbor_joining;  // if true, will attempt neighbor-joining for alignments without trees
   bool nj_vanilla;           // if true, the tree is built with the unweighted reduction rather than BioNJ's
   sstring constrain_spec;    // '[ROW=]TAG,...': annotation rows that restrict which states may emit a column; empty for none
+  sstring params_filename;   // grammar file to copy parameter values from, by name; empty for none
+  bool freeze_params;        // if true, parameters copied from params_filename are not trained
   bool do_branch_length_EM;  // if true, will attempt to optimize branch lengths by EM
   bool avoid_ECFG_for_branch_length_EM;  // if false, will use the entire ECFG to do branch-length EM, not just a single matrix
   bool attach_rows;  // if true, will attempt to place unattached alignment rows on the tree
@@ -145,6 +147,7 @@ struct ECFG_main
   void read_alignments (const Stockholm_database* stock = 0);  // must be called; optional argument allows direct specification of an alignment
   void read_alignments (const Stockholm& stock);  // overloaded form of read_alignments allowing specification of a single alignment
   void apply_constraints();  // implements --constrain: makes each named annotation row the column annotation of its tag
+  void apply_params();       // implements --params and --freeze-params: copies parameter values by name from another grammar
   void estimate_trees (SExpr* grammar_alphabet_sexpr = 0, Sequence_database* seq_db_ptr = 0);  // can be skipped; optional arguments allow direct specification of a tree-estimation grammar and sequence database
   void read_grammars (SExpr* grammar_alphabet_sexpr = 0);  // must be called (but can use a default grammar); optional argument allows direct specification of an alphabet/grammar pair
   void convert_sequences();  // must be called if train_grammars() or annotate_alignments() is to be called

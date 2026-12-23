@@ -140,6 +140,17 @@ When `xrate` runs, it performs these steps in order:
    fold string, `--constrain SEQ=PFOLD` folds within the structure that
    sequence is annotated with. `xrate` stops if any alignment lacks a row the
    option names.
+
+   `--params FILE` gives every parameter of the grammar whose name `FILE` also
+   uses that file's value. `FILE` is an ordinary grammar file, so a model
+   fitted elsewhere, or a hand-written file holding nothing but the parameters
+   of interest, will do; parameters the grammar does not have are ignored, and
+   parameters `FILE` does not have keep the values they were loaded with. A
+   parameter of the same name has to hold the same values under the same names
+   in both, or `xrate` stops rather than guess the correspondence.
+   `--freeze-params` keeps the parameters that were copied out of training, so
+   the rest of the grammar is fitted around them; without it they are a
+   starting point for training like any other.
    - Branches shorter than `-bmin` are lengthened to `-bmin`.
 
    If an alignment has no tree and `-nj` was not given, `xrate` warns and

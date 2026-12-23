@@ -124,6 +124,8 @@ void ECFG_main::init_opts (const char* desc)
 
   opts.add ("nj -neighbor-joining", do_neighbor_joining = false, "do neighbor-joining to estimate trees for alignments which have none already annotated");
   opts.add ("njv -nj-vanilla", nj_vanilla = false, "estimate trees with the original neighbor-joining reduction (Saitou & Nei) rather than BIONJ's variance-weighted one");
+  opts.add ("pf -params", params_filename = "", "<file>\tbefore training or annotating, give every parameter whose name this grammar file also uses that file's value", false);
+  opts.add ("zp -freeze-params", freeze_params = false, "exclude the parameters --params brought in from training, leaving the rest free");
   opts.add ("cn -constrain", constrain_spec = "", "<[ROW=]TAG,...>\tconstrain the parse to an annotation: a state may emit a column only if the grammar gives it the character the row holds there. ROW= takes the annotation from '#=GR ROW TAG'; without it, from '#=GC TAG'", false);
   opts.add ("obl -optimize-branch-lengths", do_branch_length_EM = false, "optimize branch lengths in trees, using EM");
   opts.add ("ps -point-sub", avoid_ECFG_for_branch_length_EM = false, "modifies --optimize-branch-lengths option to use point-substitution model, rather than entire phylogrammar");
@@ -523,6 +525,9 @@ void ECFG_main::read_grammars (SExpr* grammar_alphabet_sexpr)
       // initialise alphabet from grammar (presets use global singleton alphabet objects)
       alph = &grammar[0]->alphabet;
     }
+
+  // --params, before anything reads the parameters
+  apply_params();
 
   // save macro-expanded grammar (prior to training)
   if (dump_expanded.size())
@@ -1115,6 +1120,85 @@ void ECFG_main::run_grammar_training (Stockholm_database& stock, SExpr& grammar_
     *counts_ret = &(*trainer.begin())->counts;
   else
     *counts_ret = 0;
+}
+
+// --params copies parameter values from another grammar file by name. A
+// parameter is a variable of a named group (PScope::group_name), so a group of
+// the loaded grammar and a group of this one are the same parameter when their
+// names match, and its variables correspond by the suffixes that name them
+// (PScope::group_suffix). Groups this grammar does not have are ignored, and
+// groups the file does not have keep the values they were loaded with.
+//
+// --freeze-params then drops every group that was copied into from
+// mutable_pgroups, which is the set the M-step is free to move, so the imported
+// values are held while the rest of the grammar trains.
+void ECFG_main::apply_params()
+{
+  if (params_filename.size() == 0)
+    {
+      if (freeze_params)
+	THROWEXPR ("--freeze-params needs --params: there is nothing to freeze");
+      return;
+    }
+
+  // load the donor grammar; it is read for its parameters alone, so it is given
+  // no alignments and the default subsequence length
+  Alphabet donor_alphabet ("", 0);
+  vector<ECFG_scores*> donor;
+  ECFG_builder::load_xgram_alphabet_and_grammars (params_filename, donor_alphabet, donor,
+						  (Tree_alignment_database*) 0, &stock_db);
+
+  // index the donor's parameters by group name
+  typedef map<sstring,const ECFG_scores*> Donor_index;
+  Donor_index donor_group;
+  map<sstring,int> donor_group_idx;
+  for_const_contents (vector<ECFG_scores*>, donor, d)
+    for (int g = 0; g < (*d)->pscores.groups(); ++g)
+      {
+	const sstring& gname = (*d)->pscores.group_name[g];
+	if (donor_group.find (gname) == donor_group.end())
+	  {
+	    donor_group[gname] = *d;
+	    donor_group_idx[gname] = g;
+	  }
+      }
+
+  for_contents (vector<ECFG_scores*>, grammar, ecfg_p)
+    {
+      ECFG_scores& ecfg = **ecfg_p;
+      int copied = 0, frozen = 0;
+      for (int g = 0; g < ecfg.pscores.groups(); ++g)
+	{
+	  const sstring& gname = ecfg.pscores.group_name[g];
+	  const Donor_index::const_iterator d = donor_group.find (gname);
+	  if (d == donor_group.end())
+	    continue;
+	  const PScores& dps = d->second->pscores;
+	  const int dg = donor_group_idx[gname];
+	  if (dps.group_size (dg) != ecfg.pscores.group_size (g))
+	    THROWEXPR ("--params " << params_filename << ": parameter '" << gname << "' has "
+		       << dps.group_size (dg) << " values there and "
+		       << ecfg.pscores.group_size (g) << " here");
+	  if (dps.group_suffix[dg] != ecfg.pscores.group_suffix[g])
+	    THROWEXPR ("--params " << params_filename << ": parameter '" << gname
+		       << "' names its values differently there");
+	  for (int v = 0; v < ecfg.pscores.group_size (g); ++v)
+	    ecfg.pscores.group[g][v] = dps.group[dg][v];
+	  ++copied;
+	  if (freeze_params && ecfg.mutable_pgroups.erase (g))
+	    ++frozen;
+	}
+      CTAG(6,XRATE) << "Took " << copied << " of " << ecfg.pscores.groups()
+		    << " parameters of grammar '" << ecfg.name << "' from " << params_filename;
+      if (freeze_params)
+	CL << ", holding " << frozen << " of them out of training";
+      CL << "\n";
+      // the chains are built from the parameters, so rebuild them
+      ecfg.eval_funcs();
+    }
+
+  for_contents (vector<ECFG_scores*>, donor, d)
+    delete *d;
 }
 
 ECFG_scores* ECFG_main::run_macro_expansion (SExpr& grammar_alphabet_sexpr) {
