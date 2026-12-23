@@ -3,28 +3,29 @@
 
 ;; The most basic map-reduce functional construct that we need:
 ;; (xrate-fold F (L1 L2 ... LN)) = (F L1 (F L2 ... (F LN '())))
-;; (This was called 'fold' in earlier versions, which clashed with SRFI-1's fold.)
+;; Named apart from SRFI 1's `fold`, which it is not: SRFI 1 folds left and
+;; passes the accumulator second, and `(import (srfi 1))` is available here.
 (define xrate-fold
-  (lambda (func list)
-    (if (equal? list '())
-	list
-	(func (car list) (xrate-fold func (cdr list))))))
+  (lambda (func items)
+    (if (null? items)
+	items
+	(func (car items) (xrate-fold func (cdr items))))))
 
 ;; define ourselves a grep function
 (define grep
-  (lambda (predicate? list)
-    (xrate-fold (lambda (item list) (if (predicate? item) (cons item list) list))
-	  list)))
+  (lambda (predicate? items)
+    (xrate-fold (lambda (item rest) (if (predicate? item) (cons item rest) rest))
+		items)))
 
 ;; define a grep-not function
 (define grep-not
-  (lambda (predicate? list)
-    (grep (lambda (item) (not (predicate? item))) list)))
+  (lambda (predicate? items)
+    (grep (lambda (item) (not (predicate? item))) items)))
 
 ;; define ourselves a Perl-style (spliced) map function
 (define perl-map
-  (lambda (func list)
-    (xrate-fold (lambda (item fold-list) (append (func item) fold-list)) list)))
+  (lambda (func items)
+    (xrate-fold (lambda (item rest) (append (func item) rest)) items)))
 
 ;; transition lookups
 (define base-transition-table
@@ -119,7 +120,7 @@
 (define one-mismatch?
   (lambda (valid-mismatch? x y)
     (if (list? x)
-	(if (equal? x '())
+	(if (null? x)
 	    #f
 	    (or
 	     (and (equal? (car x) (car y)) (one-mismatch? valid-mismatch? (cdr x) (cdr y)))
@@ -170,8 +171,11 @@
     (grep-not stop-codon? (all-codons))))
 
 
-;; helper function to test for zero/empty values
-(define iszero? (lambda (x) (or (equal? x 0) (equal? x #f) (equal? x '()))))
+;; True of the three ways a term or factor can carry nothing: the exact
+;; integer 0, #f, and the empty list. xrate-sum and xrate-chain drop such
+;; terms, so a rate of 0 contributes no entry at all. Inexact 0.0 is not one of
+;; them, and is written out as an entry whose rate is zero.
+(define iszero? (lambda (x) (or (eqv? x 0) (eq? x #f) (null? x))))
 
 ;; (xrate-infix op (e1 e2 ... eN)) = (e1 op e2 op ... op eN)
 (define xrate-infix
@@ -312,11 +316,13 @@
 		(let ((syn-factor (if (synonymous? src dest) syn-rate nonsyn-rate))
 		      (trans-factor (if (transition? src dest) transition-rate transversion-rate))
 		      (dest-factor (initfun dest)))
-;; Uncomment to show multiplication signs explicitly
+		  ;; Adjacent factors multiply: PFunc_builder::init_pfunc takes a
+		  ;; non-operator child as "default: multiply" and skips a '*'
+		  ;; token, so (kappa omega pi_ttt) and (kappa * omega * pi_ttt)
+		  ;; parse alike. xrate-product spells the sign; here the three
+		  ;; factors are juxtaposed.
 		  (quasiquote ((unquote trans-factor)
-;;			       *
 			       (unquote syn-factor)
-;;			       *
 			       (unquote dest-factor)))))
 	       ((equal? src dest)
 		(xrate-self-rate
