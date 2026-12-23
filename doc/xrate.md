@@ -129,6 +129,17 @@ When `xrate` runs, it performs these steps in order:
      tree-estimation grammar (or just its point substitution matrix, with
      `-ps`).
    - Rows that are not named in the tree are attached to it (`-at`).
+
+   `--constrain [ROW=]TAG,...` chooses where a grammar reads the annotation it
+   constrains the parse with. `ROW=TAG` takes it from `#=GR ROW TAG`, the
+   annotation of one sequence; with the tag alone it comes, as always, from
+   `#=GC TAG`, and the option only checks that the row is there. Naming a row
+   makes the run identical to one whose input carries that annotation as
+   `#=GC TAG`. What the annotation then constrains is the grammar's business:
+   with `pfold.eg`, whose `(fold-string-tag PFOLD)` declares `#=GC PFOLD` a
+   fold string, `--constrain SEQ=PFOLD` folds within the structure that
+   sequence is annotated with. `xrate` stops if any alignment lacks a row the
+   option names.
    - Branches shorter than `-bmin` are lengthened to `-bmin`.
 
    If an alignment has no tree and `-nj` was not given, `xrate` warns and

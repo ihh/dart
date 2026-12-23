@@ -48,6 +48,17 @@ preset-rev-train         | -p rev -mr 3 -t $OUT/trained.eg -noa tests/data/tree.
 
 # Annotation with grammars
 pfold                    | -g grammars/pfold.eg -c -s data/xrate/Purine.stock
+
+# --constrain takes the annotation a grammar's own constraint machinery reads
+# from a row of the alignment. tests/data/purine-constrain.stk carries the
+# Rfam structure of data/xrate/Purine.stock as a '#=GR' row of its first
+# sequence as well as the '#=GC SS_cons' it comes with, so the two forms of
+# the option can be compared: with pfold.eg, whose '(fold-string-tag PFOLD)'
+# makes a '#=GC PFOLD' row constrain the fold, naming that row and supplying
+# the same annotation as '#=GC PFOLD' are the same run.
+constrain-row            | -g grammars/pfold.eg --constrain X83878.1/168-267=PFOLD tests/data/purine-constrain.stk
+constrain-no-such-row    | -g grammars/pfold.eg --constrain X83878.1/168-267=NOSUCH tests/data/purine-constrain.stk | 1 | no '#=GR X83878.1/168-267 NOSUCH' row
+constrain-no-such-tag    | -g grammars/pfold.eg --constrain NOSUCH tests/data/purine-constrain.stk | 1 | no '#=GC NOSUCH' row
 conservation-phylohmm    | -g grammars/conservation_phylohmm.eg -pp tests/data/tree.stk
 dualstrand               | -g grammars/ncRnaDualStrand.eg -s tests/data/dualstrand.stk
 dualstrand-basepair      | -g grammars/ncRnaDualStrand.eg -s tests/data/bp.stk

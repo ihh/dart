@@ -124,6 +124,7 @@ void ECFG_main::init_opts (const char* desc)
 
   opts.add ("nj -neighbor-joining", do_neighbor_joining = false, "do neighbor-joining to estimate trees for alignments which have none already annotated");
   opts.add ("njv -nj-vanilla", nj_vanilla = false, "estimate trees with the original neighbor-joining reduction (Saitou & Nei) rather than BIONJ's variance-weighted one");
+  opts.add ("cn -constrain", constrain_spec = "", "<[ROW=]TAG,...>\tconstrain the parse to an annotation: a state may emit a column only if the grammar gives it the character the row holds there. ROW= takes the annotation from '#=GR ROW TAG'; without it, from '#=GC TAG'", false);
   opts.add ("obl -optimize-branch-lengths", do_branch_length_EM = false, "optimize branch lengths in trees, using EM");
   opts.add ("ps -point-sub", avoid_ECFG_for_branch_length_EM = false, "modifies --optimize-branch-lengths option to use point-substitution model, rather than entire phylogrammar");
   opts.add ("at -attach", attach_rows = false, "attempt to place unattached alignment rows on the tree by adding extra branches");
@@ -272,8 +273,51 @@ void ECFG_main::read_alignments (const Stockholm_database* stock)
 	training_alignment_filename.push_back (*align_db_filename);
       }
 
+  // apply --constrain before anything reads the annotations
+  apply_constraints();
+
   // initialise Tree_alignment_database
   align_db.initialise_from_Stockholm_database (stock_db, false);
+}
+
+// --constrain names annotation rows that restrict the parse. The restricting is
+// already done by ECFG_EM_matrix::calc_annot_emit_ll, which gives a state no
+// probability in a column whose '#=GC' character is one the grammar does not
+// give that state; all this does is choose which row supplies those characters,
+// so that a per-sequence row can do it as a per-alignment row can.
+void ECFG_main::apply_constraints()
+{
+  if (constrain_spec.size() == 0)
+    return;
+  const vector<sstring> spec = constrain_spec.split (",");
+  for_const_contents (vector<sstring>, spec, s)
+    {
+      const vector<sstring> row_and_tag = s->split ("=", false);
+      if (row_and_tag.size() > 2 || row_and_tag.back().size() == 0)
+	THROWEXPR ("--constrain takes TAG or ROW=TAG, not '" << *s << "'");
+      const bool from_row = row_and_tag.size() == 2;
+      const sstring& tag = row_and_tag.back();
+      const sstring& row = row_and_tag.front();
+      if (from_row && row.size() == 0)
+	THROWEXPR ("--constrain takes TAG or ROW=TAG, not '" << *s << "'");
+      int n_align = 0;
+      for_contents (list<Stockholm>, stock_db.align, stock)
+	{
+	  ++n_align;
+	  if (from_row)
+	    {
+	      const sstring annot = stock->get_gr_annot (row, tag);
+	      if (annot.size() == 0)
+		THROWEXPR ("--constrain " << *s << ": alignment #" << n_align << " has no '#=GR " << row << ' ' << tag << "' row");
+	      stock->set_gc_annot (tag, annot);
+	    }
+	  else if (stock->get_gc_annot (tag).size() == 0)
+	    THROWEXPR ("--constrain " << *s << ": alignment #" << n_align << " has no '#=GC " << tag << "' row");
+	}
+      CTAG(6,XRATE) << "Constraining the parse to '" << tag << "'"
+		    << (from_row ? sstring ((sstring) ", taken from the '" + row + "' row") : sstring (""))
+		    << "\n";
+    }
 }
 
 void ECFG_main::estimate_trees (SExpr* grammar_alphabet_sexpr, Sequence_database* seq_db_ptr) {
