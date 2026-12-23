@@ -10,6 +10,8 @@
 - [EM theory](EM-theory.tex): the expected-complete-data-likelihood (EM)
   derivation for a rate matrix on a tree, from the sufficient statistics to
   the M-step for each parameterization (LaTeX; `make doc`)
+- [EM convergence](EM-convergence.md): how many rounds training takes, what
+  the stopping options do, and why there is no acceleration step
 - [EM audit](EM-audit.md): whether each parameter update really maximizes the
   expected complete-data log-likelihood, with the derivations and measurements
 - [File formats](formats.md): Stockholm, Newick, GFF, wiggle
