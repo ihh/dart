@@ -10,7 +10,6 @@ import { describe, expect, it } from 'vitest'
 
 import BasePairAdapter from '../src/BasePairAdapter/BasePairAdapter'
 import configSchema from '../src/BasePairAdapter/configSchema'
-import { basePairColor, DEFAULT_ARC_COLOR, probabilityColor } from '../src/color'
 import { parseBedpe } from '../src/pairs'
 
 import type { Feature, Region } from '@jbrowse/core/util'
@@ -257,21 +256,5 @@ describe('BasePairAdapter with a subadapter', () => {
     await expect(features(adapter({ subadapter: { type: 'FixedAdapter' } }, bad))).rejects.toThrow(
       "broken (chrT:1-6): unmatched '(' at position 1 of the structure",
     )
-  })
-})
-
-describe('basePairColor', () => {
-  const feature = (data: Record<string, unknown>) => new SimpleFeature({ uniqueId: 'x', refName: 'chrT', start: 0, end: 2, ...data })
-
-  it('shades arcs from light (improbable) to dark (certain)', () => {
-    expect(probabilityColor(0)).toBe('rgb(204,227,253)')
-    expect(probabilityColor(1)).toBe('rgb(14,61,126)')
-    expect(basePairColor(feature({ score: 1 }))).toBe(probabilityColor(1))
-    expect(basePairColor(feature({ score: 0.5 }))).toBe(probabilityColor(0.5))
-  })
-
-  it('uses the default, or the given, color for pairs without a probability', () => {
-    expect(basePairColor(feature({}))).toBe(DEFAULT_ARC_COLOR)
-    expect(basePairColor(feature({}), 'darkred')).toBe('darkred')
   })
 })

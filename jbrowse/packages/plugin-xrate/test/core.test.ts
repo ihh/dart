@@ -333,20 +333,15 @@ describe('track configurations', () => {
   })
   const both = context(['BasePairAdapter', 'BasePairProbabilityAdapter'])
 
-  it('draws base pairs with plugin-rna-arcs when it is installed', () => {
+  const arcs = { type: 'LinearMarkDisplay', marks: [{ mark: { type: 'link', interpolate: 'nested', bandPosition: 0.5 } }] }
+
+  it('draws base pairs as arcs, held by plugin-rna-arcs when it is installed', () => {
     expect(trackConfiguration(pairsTrack('arcs'), both)).toMatchObject({
       trackId: 'run-arcs',
       type: 'FeatureTrack',
       assemblyNames: ['asm'],
       adapter: { type: 'BasePairAdapter', refName: 'chr', pairs: [[100, 107, 0.9], [102, 104]] },
-      displays: [{ type: 'LinearBasePairArcDisplay', displayId: 'run-arcs-LinearBasePairArcDisplay' }],
-    })
-    // with versions of plugin-rna-arcs that have no display of their own,
-    // JBrowse's paired arc display
-    expect(trackConfiguration(pairsTrack('arcs'), { ...both, hasDisplay: () => false })).toMatchObject({
-      type: 'VariantTrack',
-      adapter: { type: 'BasePairAdapter' },
-      displays: [{ type: 'LinearPairedArcDisplay', displayId: 'run-arcs-LinearPairedArcDisplay', color: 'jexl:basePairColor(feature)' }],
+      displays: [arcs],
     })
   })
 
@@ -357,14 +352,14 @@ describe('track configurations', () => {
       displays: [{ type: 'LinearHicDisplay' }],
     })
     // without it, the same pairs as arcs
-    expect(trackConfiguration(pairsTrack('probabilities'), context(['BasePairAdapter']))).toMatchObject({ displays: [{ type: 'LinearBasePairArcDisplay' }] })
+    expect(trackConfiguration(pairsTrack('probabilities'), context(['BasePairAdapter']))).toMatchObject({ displays: [arcs] })
   })
 
-  it('falls back to JBrowse features and its arc display without the RNA plugins', () => {
+  it('holds base pairs as features without the RNA plugins, drawn the same way', () => {
     const config = trackConfiguration(pairsTrack('arcs'), context([]))
-    expect(config).toMatchObject({ type: 'FeatureTrack', adapter: { type: 'FromConfigAdapter' }, displays: [{ type: 'LinearArcDisplay' }] })
-    const features = (config.adapter as { features: { start: number; end: number; score?: number }[] }).features
-    expect(features.map((f) => [f.start, f.end, f.score])).toEqual([[100, 108, 0.9], [102, 105, undefined]])
+    expect(config).toMatchObject({ type: 'FeatureTrack', adapter: { type: 'FromConfigAdapter' }, displays: [arcs] })
+    const { features } = config.adapter as { features: { start: number; mate: { start: number }; score?: number }[] }
+    expect(features.map((f) => [f.start, f.mate.start, f.score])).toEqual([[100, 107, 0.9], [102, 104, undefined]])
   })
 
   it('leaves out empty tracks', () => {

@@ -18,15 +18,11 @@ the way there, the same machinery gives a set of simpler analyses:
 
 Further easy wins are listed in [Other analyses](#other-analyses).
 
-**Target.** JBrowse 5. The plugins are developed against JBrowse Web 4.3
-(what `jbrowse/.jbrowse/` pins) because 5 is not released, and are to be
-moved to 5 before they are published; the plugin API changes between the
-two are what the move costs, so the code keeps JBrowse-version-specific
-assumptions in as few places as it can (the display types in
-[Packages](#packages), the view in
-[From xrate output to tracks](#from-xrate-output-to-tracks)). The three RNA
-visualization plugins are written to be separable from xrate altogether
-(see `UPSTREAMING.md`), which also makes them the easiest part to move.
+**Target.** JBrowse 5, which the plugins are built and tested against
+(`scripts/jbrowse-web.mjs` fetches the build they run in). The three RNA
+visualization plugins are written to be separable from xrate altogether (see
+`UPSTREAMING.md`), which also makes them the easiest part to move into
+jbrowse-components.
 
 **Test corpus.** Viral genomes, chosen so that each has a documented
 structure inside a coding region to validate against:
@@ -65,8 +61,7 @@ checks in [Validation](#validation).
 - **`jbrowse-plugin-xrate`** (this directory): runs any grammar on a
   Stockholm alignment and adds its annotation (annotation rows, GFF, wiggle)
   to a linear genome view, mapping alignment columns to genome coordinates
-  through a reference row. It targets JBrowse 4.3 and is tested end to end in
-  JBrowse Web.
+  through a reference row, and is tested end to end in JBrowse Web.
 - **Analyses**: RNA structure (Pfold), XDecoder, conserved and accelerated
   regions, lineage-specific acceleration, and dN/dS (both the global-ω model
   and the ω classes), each with a test that recovers a known answer from an
@@ -89,7 +84,7 @@ run every package's):
 | --- | --- |
 | `packages/plugin-xrate` | the xrate plugin: any grammar, any options, plus the built-in analyses below, each a lazily loaded module with its own menu item and view. Its `src/core/` holds what the analyses share: running xrate (wrapping `web/xrate-runner.js` and `xrate-client.js`), alignments, coordinate mapping, windowing, conversion of xrate output to features, and the `Analysis` interface |
 | `packages/plugin-rna-structure` | the visualization-only RNA structure viewer; does not depend on xrate |
-| `packages/plugin-rna-arcs` | base pairs as arcs (`BasePairAdapter`, and `LinearBasePairArcDisplay`, which joins the centres of the paired bases and never crosses nested arcs); does not depend on xrate |
+| `packages/plugin-rna-arcs` | base pairs as arcs (`BasePairAdapter`, drawn by JBrowse's `LinearMarkDisplay` as `link` marks, which stand on the centres of the paired bases and never cross a nested pair); does not depend on xrate |
 | `packages/plugin-rna-dotplot` | base-pair probabilities as a Hi-C-style triangle (`BasePairProbabilityAdapter` for JBrowse's Hi-C track); does not depend on xrate |
 
 The shared code is a directory of `plugin-xrate`, not a package of its own,
@@ -415,7 +410,7 @@ their inputs.
 | --- | --- |
 | `segments` | `FeatureTrack`: one feature per run of identical labels in an annotation row (for example `#=GC CONSERVATION`), named and colored by label |
 | `quantitative` | `QuantitativeTrack` (`LinearWiggleDisplay`): a wiggle file, or an annotation row mapped to numbers |
-| `structure` | the predicted base pairs as arcs (a `FeatureTrack` with plugin-rna-arcs' `BasePairAdapter` and `LinearBasePairArcDisplay`, shaded by probability); every base pair above a probability threshold as a Hi-C-style triangle (a `HicTrack` with plugin-rna-dotplot's `BasePairProbabilityAdapter`); and a `FeatureTrack` of structured regions, each with attributes `structure` (dot-bracket) and `sequence`, which the RNA structure plugin draws. Both adapters take the same inline data: `refName`, and `pairs` as `[i, j]` or `[i, j, p]` (0-based genome positions, *i* < *j*). Without the RNA plugins, base pairs are a `FeatureTrack` drawn by JBrowse's `LinearArcDisplay` |
+| `structure` | the predicted base pairs as arcs (a `FeatureTrack` of `link` marks, shaded by probability, holding its pairs in plugin-rna-arcs' `BasePairAdapter` where that plugin is installed and as features otherwise); every base pair above a probability threshold as a Hi-C-style triangle (a `HicTrack` with plugin-rna-dotplot's `BasePairProbabilityAdapter`); and a `FeatureTrack` of structured regions, each with attributes `structure` (dot-bracket) and `sequence`, which the RNA structure plugin draws. Both adapters take the same inline data: `refName`, and `pairs` as `[i, j]` or `[i, j, p]` (0-based genome positions, *i* < *j*). |
 | `summary` | a label-and-value list in the view: scores, fitted parameters, test statistics |
 | `tables` | tables beside the summary, for results that belong next to each other rather than along the genome: the rounds of a training run, and the parameters it moved |
 
@@ -562,14 +557,17 @@ probabilities, on a sample of windows.
 **Running on a region.** Any analysis view can be restricted to a stretch of
 the genome: with its own "Restrict to the visible region" button, from the
 rubber-band menu, or from a feature's context menu, using the feature's
-extent. The menus come from `src/menus.ts`, which wraps the genome view's
-`rubberBandMenuItems` and each linear display's `contextMenuItems` through
-`Core-extendPluggableElement`, the way JBrowse's own
-`WithInlinePlugins` story extends the rubber-band menu. The selection itself
-is read with the view's `getSelectedRegions`, which turns the two offsets into
-regions and splits a selection that spans more than one displayed region. A
-region either opens a view already restricted to it or is sent to a view that
-is open.
+extent. The menus come from `src/menus.ts`, which adds them with JBrowse's
+`addViewMenuItems` and `addDisplayMenuItems`: the genome view's
+`rubberBandLaunchMenuItems`, and the `contextMenuItems` of
+`LinearBasicDisplay`, the one display that draws the gene tracks an analysis
+starts from. A feature's extent is its `wholeSpan`, the gene's own, since the
+transcripts drawn for it cover less when `transcripts.mode` collapses them.
+The selection itself is read with the view's `getSelectedRegions`, which turns
+the two offsets into regions and splits a selection that spans more than one
+displayed region. A region carries the assembly it was read on, so the view
+runs on that one rather than on the session's first. A region either opens a
+view already restricted to it or is sent to a view that is open.
 
 A restriction is applied before the analysis runs, by cutting the alignment
 down to the columns the region covers and moving the reference's start to
@@ -990,14 +988,20 @@ deployments have; separate workers do not).
    choice on the three phylo-HMM analyses, `validate` refuses it with a
    message naming the option that is missing, and `loadNeutralModel` is the
    one function to write when the option lands.
-9. **JBrowse 5**: move the plugins to the released API.
+9. **JBrowse 5**: the plugins are on it. *Done: the menus are
+   `addViewMenuItems` / `addDisplayMenuItems`, the views compose
+   `BaseViewModel`, the feature panel is a component the details widget
+   accumulates, the analyses add their tracks with `addSessionTrackConf`, and
+   the two RNA displays became settings of JBrowse's own: base pairs are `link`
+   marks (`interpolate: "nested"`, `bandPosition: 0.5`) and probabilities are
+   the Hi-C display's `encoding.color`.*
 
 ## Decisions and open questions
 
 Decided:
 
-- **JBrowse 5** is the target. Development continues against 4.3 until 5 is
-  released, and the plugins are moved before publication.
+- **JBrowse 5** is the target, and what the plugins are built and tested
+  against.
 - **Deployment**: JBrowse Web and JBrowse Desktop, both. Embedded views are
   wanted but are harder — an embedded component has no session, no track
   selector and no worker conventions to rely on, and the analysis view

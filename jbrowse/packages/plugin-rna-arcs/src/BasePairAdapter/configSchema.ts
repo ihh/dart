@@ -28,8 +28,7 @@ const BasePairAdapter = ConfigurationSchema(
         'a BEDPE file (plain or gzipped), one base pair per line, each end one base; the score column, if any, is the probability',
     },
     subadapter: {
-      type: 'frozen',
-      defaultValue: null,
+      type: 'maybeFrozen',
       description:
         'a feature adapter whose features carry secondary structures (dot-bracket, WUSS or xrate notation) covering each feature from start to end, 5\' to 3\' on its strand',
     },

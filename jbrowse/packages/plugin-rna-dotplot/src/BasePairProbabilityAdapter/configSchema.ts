@@ -39,11 +39,6 @@ const BasePairProbabilityAdapter = ConfigurationSchema(
       defaultValue: 0,
       description: 'pairs less probable than this are not shown',
     },
-    resolutionMultiplier: {
-      type: 'number',
-      defaultValue: 1,
-      description: 'larger values make the bins coarser at every zoom level (as for HicAdapter)',
-    },
   },
   { explicitlyTyped: true },
 )

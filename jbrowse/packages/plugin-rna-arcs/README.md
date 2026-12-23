@@ -1,6 +1,6 @@
 # jbrowse-plugin-rna-arcs
 
-A [JBrowse 2](https://jbrowse.org/jb2/) plugin (JBrowse 4.3 or later) that
+A [JBrowse 2](https://jbrowse.org/jb2/) plugin (JBrowse 5 or later) that
 draws RNA base pairs as arcs over the genome: one arc per pair, from one
 paired base to the other, its height growing with the pair's span, and
 shaded by the pair's probability when it has one.
@@ -13,16 +13,16 @@ The pairs can come from
 - the secondary structures of another adapter's features (a GFF file, say),
   in dot-bracket, WUSS or xrate notation.
 
-The plugin adds an adapter, `BasePairAdapter`, which makes one feature per
-base pair; a display, `LinearBasePairArcDisplay`, which draws each as an
-arc joining the centres of its two bases; and a jexl function,
-`basePairColor`, which colors the arcs by probability. It does not depend
-on the xrate plugin or on the RNA structure plugin.
+The plugin adds one thing: an adapter, `BasePairAdapter`, which makes one
+feature per base pair. JBrowse's own mark display draws them, as `link` marks
+(see [How it is drawn](#how-it-is-drawn)); the plugin gives a base-pair track
+that display. It needs JBrowse 5, and does not depend on the xrate plugin or
+on the RNA structure plugin.
 
 ## Base pairs tracks
 
-A track of base pairs is a `FeatureTrack` with a `BasePairAdapter` and that
-display:
+A track of base pairs is a `FeatureTrack` with a `BasePairAdapter`. The plugin
+gives such a track its display, so this is all a track needs:
 
 ```json
 {
@@ -35,33 +35,49 @@ display:
     "type": "BasePairAdapter",
     "refName": "chr1",
     "pairs": [[100, 140, 0.98], [101, 139, 0.95], [102, 138]]
-  },
-  "displays": [
-    {
-      "type": "LinearBasePairArcDisplay",
-      "displayId": "xrate-pfold-pairs-LinearBasePairArcDisplay",
-      "height": 150
-    }
-  ]
+  }
 }
 ```
 
-- `color` defaults to `jexl:basePairColor(feature)`, which shades each arc
-  by its pair's probability, from pale blue (near 0) to dark blue (1);
-  pairs without a probability are drawn in a mid blue.
-  `"color": "jexl:basePairColor(feature, 'darkred')"` draws those in the
-  given color instead, and any other color or jexl expression may be given.
-- `height` is the track's height in pixels (default 100). Short arcs are
-  close to semicircles; longer ones deepen as the square root of their
-  width, so that an arc eight times as wide as the track is deep just
-  reaches its bottom, and wider ones run off it. A taller track keeps more
-  of the long pairs in view.
-- The `displays` entry comes first so that it is the display the track opens
-  with; the track's other displays (the feature displays) still appear in
-  its menu.
+What the track says itself wins, and the arcs fill in around it. Any mark
+setting can be given either in the track's `displayDefaults` or in a
+`LinearMarkDisplay` entry of its `displays`: `height`, the plot's height in
+pixels (150 by default), the arcs' `strokeWidth`, or another `encoding.color`;
+the color of a pair without a probability is `encoding.color.scale.invalid`. A
+whole `marks` array replaces the arcs.
+
+A track opens on the first display its `displays` names, so a track that names
+one of its own keeps it: `"displays": [{ "type": "LinearBasicDisplay" }]` draws
+the pairs as boxes, with the arcs offered beside it in the track menu's
+*Display types*. The arcs are a track's first display only where it names none.
+
+Only a `FeatureTrack` is given the arcs. The mark display also registers on
+`VariantTrack` and on several other track types, but the plugin seeds none of
+them, so a base-pair track is written as a `FeatureTrack` whatever the pairs
+came from.
 
 Hovering over an arc shows the pair's positions and probability; clicking it
 shows its details (positions, probability, and where it came from).
+
+### Coming from the JBrowse 4.3 plugin
+
+This plugin targets JBrowse 5 and carries nothing forward from 4.3. **Delete
+any `displays` entry naming `LinearBasePairArcDisplay`**, as the 4.3 README
+told every track to write, and let the plugin give the track its display.
+
+A track configuration that still names it opens as arcs anyway: JBrowse drops
+a display type it does not know, with a warning on the console, and the
+plugin's own entry is there beside it. A **session** saved by the 4.3 plugin
+is the case that fails — it holds a display of that type rather than a name in
+a configuration, so the track is kept but not shown, reported as waiting on a
+plugin that is in fact installed. There is no migration: open the track again
+from its configuration.
+
+A `VariantTrack` with `LinearPairedArcDisplay` is the same story: write the
+track as a `FeatureTrack` with a `BasePairAdapter` and no `displays`.
+
+The jexl function `basePairColor` is gone with that display, since the mark's
+own `encoding.color` shades each arc by probability.
 
 ### The `pairs` data contract
 
@@ -157,43 +173,50 @@ An unbalanced structure, an unexpected character, or a structure whose length
 is not the feature's, is an error naming the feature and the position, such
 as `tRNA-Phe (chr1:1001-1072): unmatched '(' at position 3 of the structure`.
 
-## Why a display of its own
+## How it is drawn
 
-JBrowse 4.3 has two arc displays, both in JBrowse Web's standard build:
+JBrowse's `LinearMarkDisplay` draws each pair as a `link` mark, a curve from
+one paired base to the other:
 
-- `LinearPairedArcDisplay` draws an arc from each feature to its `mate`,
-  over the whole view at once, colored by a jexl setting; hovering shows
-  the feature's name and clicking opens its details. But an arc runs from
-  the left edge of one base to the left edge of the other, so at base level
-  arcs sit half a base left of the bases they join; and an arc's depth is
-  half its width on screen, capped at the track's height, so that a long
-  pair nested inside a longer one (the next pair of a stem) is as deep as
-  it but narrower, falls faster near its ends, and crosses it.
-- `LinearArcDisplay` (with `ArcRenderer`) draws an arc from each feature's
-  start to its end, block by block. Its arc height is a jexl function of the
-  feature alone, with no access to the zoom level, so arcs are tall and thin
-  when zoomed out and flat when zoomed in; its "semicircles" mode does scale
-  with the zoom, but is not limited to the track's height, so long pairs are
-  cut off into two vertical lines. Its default line width (the logarithm of
-  1 + score) also makes arcs with probabilities hairline-thin.
+```json
+{
+  "mark": { "type": "link", "interpolate": "nested", "bandPosition": 0.5 },
+  "encoding": {
+    "x2": { "refName": "mate.refName", "pos": "mate.start" },
+    "strokeWidth": 2,
+    "color": {
+      "field": "score",
+      "scale": {
+        "type": "linear",
+        "domainMin": 0,
+        "domainMax": 1,
+        "range": ["#cce3fd", "#6aabf1", "#2370cd", "#0e3d7e"],
+        "invalid": "#1b64be"
+      },
+      "legend": { "title": "Pairing probability" }
+    }
+  }
+}
+```
 
-`LinearBasePairArcDisplay` extends `LinearPairedArcDisplay`'s model (feature
-fetching, the jexl `color` setting, the feature details on click, SVG
-export) and draws the arcs itself, in `src/LinearBasePairArcDisplay/geometry.ts`:
+- `bandPosition: 0.5` stands each foot on the centre of its base, where 0 (the
+  default) is the base's left edge, which is where a breakpoint between two
+  bases lies.
+- `interpolate: "nested"` raises each curve as the square root of its width, so
+  a pair that lies inside another is drawn inside it at every point and arcs
+  cross only where the pairs do (pseudoknots). The default, `dome`, gives every
+  wide pair the same apex, which a nested pair can cross; `arc`, a true
+  semicircle, leaves the track for a wide pair. A taller track keeps more of the
+  long pairs in view.
+- The color scale runs light (improbable, fading into the background) to dark
+  (certain) over the pair's probability, which the adapter puts in `score`;
+  `invalid` is the color of a pair that has none.
 
-- each arc joins the centres of its two bases (0-based position p is drawn
-  at p + 0.5), whichever way the view runs;
-- where a semicircle on the arc's ends would be r below the top of the
-  track, the arc is K (√(1 + 2r/K) − 1) below it, with K a sixth of the
-  track's height: about r for short arcs, growing as √r for long ones. As
-  the depth at every point grows with the distance to both ends, a pair
-  nested inside another is drawn inside it at every point, so arcs cross
-  only where the pairs cross (pseudoknots).
-
-Arcs 1 pixel wide or less are not drawn, and, as for every feature
-display, a view of more than 20 kb with many features asks to zoom in.
-Tracks written for `LinearPairedArcDisplay` (a `VariantTrack` with a
-`BasePairAdapter`) still work, with that display's drawing.
+Both `nested` and `bandPosition` are JBrowse 5 settings
+([ADR-303](https://github.com/GMOD/jbrowse-components/blob/main/agent-docs/architecture-decision-records/adr-303-a-nested-link-rises-as-the-root-of-its-width.md)),
+added for base pairs. The 4.3 arc displays, which this plugin needed before
+them, joined the left edges of the two bases and capped each arc's depth at the
+track's height, so that nested arcs crossed.
 
 ## Building and testing
 
@@ -202,8 +225,8 @@ From this directory (with the workspace installed, `pnpm install` in
 
 ```sh
 pnpm build       # dist/jbrowse-plugin-rna-arcs.js, an ES module plugin
-pnpm test        # unit tests (Node.js): notations, BEDPE, the adapter, colors, arc shapes
-pnpm test:e2e    # JBrowse Web 4.3.0 in headless Chromium (needs Playwright)
+pnpm test        # unit tests (Node.js): notations, BEDPE, the adapter, the track
+pnpm test:e2e    # JBrowse Web in headless Chromium (needs Playwright)
 pnpm demo        # serves the end-to-end test's demo, for trying it by hand
 ```
 
@@ -213,11 +236,12 @@ B. subtilis xpt guanine riboswitch on the plus strand, a second one on the
 minus strand), with three tracks of base pairs: inline pairs with made-up
 probabilities, a BEDPE file, and features with dot-bracket and WUSS
 structures. It checks that each track draws one arc per pair, that the three
-sources agree on where the arcs go, that arcs are shaded by probability,
-that the tooltip and the details panel work, zoomed in and out, and that the
-page logs no errors. `node test/e2e.mjs DIR` also saves screenshots in DIR.
-It downloads JBrowse Web into `../../.jbrowse/` the first time (or uses the
-copy that `JBROWSE_WEB` names); Playwright is found through `NODE_PATH`.
+sources agree on where the arcs go, that arcs are shaded by probability, that
+an arc is lower than every arc it lies inside, that each foot stands on the
+centre of its base whichever way the view runs, that the tooltip and the
+details panel work, zoomed in and out, and that the page logs no errors. `node test/e2e.mjs DIR` also saves screenshots in DIR.
+It copies JBrowse Web into `../../.jbrowse/` the first time (or uses the copy
+that `JBROWSE_WEB` names); Playwright is found through `NODE_PATH`.
 
 To use the plugin in a JBrowse configuration:
 

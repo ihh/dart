@@ -4,41 +4,24 @@
 //
 //   node test/e2e.mjs [screenshot-directory]
 //
-// JBrowse Web is downloaded from its GitHub release into the workspace's
+// scripts/jbrowse-web.mjs fetches JBrowse Web into the workspace's
 // .jbrowse/ on first use (set JBROWSE_WEB to use another copy).
 // `node test/e2e.mjs --serve` just serves the demo, at the printed URL, for
 // trying the plugin by hand.
 
-import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
-const JBROWSE_VERSION = '4.3.0'
+import { jbrowseWeb } from '../../../scripts/jbrowse-web.mjs'
+
 const plugin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const workspace = path.resolve(plugin, '../..')
 const serveOnly = process.argv[2] === '--serve'
 const screenshots = serveOnly ? undefined : process.argv[2]
 const fixtures = JSON.parse(fs.readFileSync(path.join(plugin, 'test', 'fixtures.json'), 'utf8'))
-
-async function jbrowseWeb() {
-  if (process.env.JBROWSE_WEB) return path.resolve(process.env.JBROWSE_WEB)
-  const dir = path.join(workspace, '.jbrowse', `jbrowse-web-${JBROWSE_VERSION}`)
-  if (!fs.existsSync(path.join(dir, 'index.html'))) {
-    const url = `https://github.com/GMOD/jbrowse-components/releases/download/v${JBROWSE_VERSION}/jbrowse-web-v${JBROWSE_VERSION}.zip`
-    console.log(`# downloading ${url}`)
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`could not download JBrowse Web: ${response.status}`)
-    fs.mkdirSync(dir, { recursive: true })
-    const zip = path.join(dir, '..', 'jbrowse-web.zip')
-    fs.writeFileSync(zip, Buffer.from(await response.arrayBuffer()))
-    execFileSync('unzip', ['-q', '-o', zip, '-d', dir])
-    fs.rmSync(zip)
-  }
-  return dir
-}
 
 const COMPLEMENT = { A: 'T', C: 'G', G: 'C', T: 'A' }
 const dna = (rna) => rna.replace(/U/g, 'T')
@@ -337,7 +320,8 @@ async function test() {
   }
   const browser = await chromium.launch()
   try {
-    const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 1 })
+    // tall, since JBrowse mounts only the views that are on screen
+    const context = await browser.newContext({ viewport: { width: 1400, height: 4000 }, deviceScaleFactor: 1 })
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     const page = await context.newPage()
     const errors = []
@@ -398,6 +382,8 @@ async function test() {
         check(`${feature.name}: bases are labelled with the RNA sequence`, drawn === expect.sequence, drawn)
       }
       if (expect.warning) {
+        // (once the sequence has come from the genome)
+        await panel.getByText(expect.warning).waitFor({ timeout: 30000 }).catch(() => {})
         const warning = await panel.locator('[data-testid="rna-structure-warning"]').allTextContents()
         check(`${feature.name}: warns about the length mismatch`, warning.some((w) => w.includes(expect.warning)), warning.join(' | '))
       }

@@ -4,41 +4,28 @@
 //
 //   node test/e2e.mjs [screenshot-directory]
 //
-// JBrowse Web is downloaded from its GitHub release into .jbrowse/ on first
-// use (set JBROWSE_WEB to use another copy). `node test/e2e.mjs --serve`
+// scripts/jbrowse-web.mjs fetches JBrowse Web into the workspace's .jbrowse/ on
+// first use (set JBROWSE_WEB to use another copy). `node test/e2e.mjs --serve`
 // just serves the demo, at the printed URL, for trying the plugin by hand.
 
-import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
-const JBROWSE_VERSION = '4.3.0'
+import { jbrowseWeb } from '../../../scripts/jbrowse-web.mjs'
+
 const plugin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const workspace = path.resolve(plugin, '../..')
 // the test data (test/data)
 const here = path.join(plugin, 'test')
 const serveOnly = process.argv[2] === '--serve'
+// the height of a base-pair track's plot, and the color of a pair without a
+// probability, as src/trackConfig.ts sets them
+const ARC_HEIGHT = 150
+const DEFAULT_COLOR = 'rgb(27,100,190)'
 const screenshots = serveOnly ? undefined : process.argv[2]
-
-async function jbrowseWeb() {
-  if (process.env.JBROWSE_WEB) return path.resolve(process.env.JBROWSE_WEB)
-  const dir = path.join(workspace, '.jbrowse', `jbrowse-web-${JBROWSE_VERSION}`)
-  if (!fs.existsSync(path.join(dir, 'index.html'))) {
-    const url = `https://github.com/GMOD/jbrowse-components/releases/download/v${JBROWSE_VERSION}/jbrowse-web-v${JBROWSE_VERSION}.zip`
-    console.log(`# downloading ${url}`)
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`could not download JBrowse Web: ${response.status}`)
-    fs.mkdirSync(dir, { recursive: true })
-    const zip = path.join(dir, '..', 'jbrowse-web.zip')
-    fs.writeFileSync(zip, Buffer.from(await response.arrayBuffer()))
-    execFileSync('unzip', ['-q', '-o', zip, '-d', dir])
-    fs.rmSync(zip)
-  }
-  return dir
-}
 
 // Two rows of Rfam's purine riboswitch alignment, ungapped, each with the
 // consensus structure (SS_cons) restricted to the pairs both of whose bases
@@ -166,8 +153,7 @@ function structureFeatures() {
   ]
 }
 
-// The track configuration for base pairs: a FeatureTrack shown with the
-// plugin's display (whose default color shades arcs by probability).
+// The track configuration for base pairs, which the plugin draws as arcs.
 const basePairTrack = (trackId, name, adapter) => ({
   type: 'FeatureTrack',
   trackId,
@@ -175,7 +161,6 @@ const basePairTrack = (trackId, name, adapter) => ({
   category: ['RNA base pairs'],
   assemblyNames: ['demo'],
   adapter: { type: 'BasePairAdapter', ...adapter },
-  displays: [{ type: 'LinearBasePairArcDisplay', displayId: `${trackId}-LinearBasePairArcDisplay`, height: 150 }],
 })
 
 function config(base) {
@@ -307,83 +292,75 @@ async function test() {
     }
     await page.goto(url)
 
-    // the arcs of a track: the path elements of its display's SVG
-    const track = (id) => page.getByTestId(`trackRenderingContainer-demo-view-${id}`)
-    const arcs = (id) =>
-      track(id)
-        .locator('svg path')
-        .evaluateAll((paths) => paths.map((p) => ({ d: p.getAttribute('d'), stroke: p.getAttribute('stroke') })))
-    // waits for a track to draw n arcs (the check that follows reports it if
-    // it does not)
-    const waitForArcs = async (id, n, atLeast = false) => {
-      await page
-        .waitForFunction(
-          ([selector, n, atLeast]) => {
-            const found = document.querySelectorAll(`${selector} svg path`).length
-            return atLeast ? found >= n : found === n
+    // The arcs of a track, from an SVG export of the view (on screen they are
+    // drawn on a canvas): the feet x1 and x2 in pixels, the stroke color, and
+    // the height of the apex.
+    const TRACKS = ['demo-sequence', 'riboswitches', 'pairs-inline', 'pairs-bedpe', 'pairs-structures']
+    const arcs = async (id) => {
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 30000 }),
+        page.evaluate(
+          ([id, all]) => {
+            const view = window.JBrowseSession.views[0]
+            for (const other of all) if (other !== id) view.hideTrack(other)
+            view.showTrack(id)
+            return view.exportSvg({ filename: 'arcs.svg' })
           },
-          [`[data-testid="trackRenderingContainer-demo-view-${id}"]`, n, atLeast],
-          { timeout: 30000 },
-        )
-        .catch(() => {})
-      // the displays fetch features after a delay; let them settle
-      await page.waitForTimeout(1500)
+          [id, TRACKS],
+        ),
+      ])
+      const svg = fs.readFileSync(await download.path(), 'utf8')
+      await page.evaluate((all) => all.forEach((id) => window.JBrowseSession.views[0].showTrack(id)), TRACKS)
+      return [...svg.matchAll(/<path d="M(-?[\d.]+),[^"]*A[\d.]+,([\d.]+) 0 0 1 (-?[\d.]+),[^"]*" fill="none" stroke="([^"]+)"/g)].map(
+        ([, x1, height, x2, stroke]) => ({ x1: Number(x1), x2: Number(x2), height: Number(height), stroke }),
+      )
     }
-    const countArcs = async (id, n) => {
-      const found = (await arcs(id)).length
-      return [found === n, `${found} arcs, expected ${n}`]
-    }
+    const countArcs = (list, n) => [list.length === n, `${list.length} arcs, expected ${n}`]
     const trackErrors = async () => (await page.locator('[data-testid^="trackRenderingContainer"]').getByText(/error/i).allTextContents()).join(' | ')
     const goTo = async (loc) => {
       const box = page.locator('input[placeholder="Search for location"]')
       await box.fill(loc)
       await box.press('Enter')
-      await page.waitForTimeout(500)
+      await page.waitForTimeout(1000)
     }
-    // the middle of a track's first arc, in page coordinates
-    const apexOf = (id) =>
-      track(id)
-        .locator('svg path')
-        .first()
-        .evaluate((p) => {
-          const point = p.getPointAtLength(p.getTotalLength() / 2)
-          const m = p.getScreenCTM()
-          return { x: m.a * point.x + m.c * point.y + m.e, y: m.b * point.x + m.d * point.y + m.f }
-        })
-    const sameArcs = (a, b) => JSON.stringify(a.map((x) => x.d).sort()) === JSON.stringify(b.map((x) => x.d).sort())
+    const feet = (list) => JSON.stringify(list.map(({ x1, x2 }) => [x1, x2]).sort((a, b) => a[0] - b[0] || a[1] - b[1]))
+    // the middle of the widest arc of a track, in page coordinates
+    const apexOf = async (id) => {
+      const list = await arcs(id)
+      const { x1, x2, height } = list.reduce((a, b) => (b.x2 - b.x1 > a.x2 - a.x1 ? b : a))
+      await page.waitForTimeout(1500)
+      const box = await page.getByTestId(`trackRenderingContainer-demo-view-${id}`).boundingBox()
+      return { x: box.x + (x1 + x2) / 2, y: box.y + ARC_HEIGHT - height }
+    }
 
     // R1, plus strand: inline pairs and dot-bracket structure
     const inline = inlinePairs()
     const r1 = genomePairs(R1)
-    await waitForArcs('pairs-inline', inline.length)
-    await waitForArcs('pairs-structures', r1.length)
-    check('inline pairs: one arc per pair', ...(await countArcs('pairs-inline', inline.length)))
-    check('structures: one arc per pair of the plus-strand (dot-bracket) structure', ...(await countArcs('pairs-structures', r1.length)))
+    await page.getByText('Pairing probability').first().waitFor({ timeout: 60000 })
     const inlineArcs = await arcs('pairs-inline')
     const structureArcs = await arcs('pairs-structures')
+    check('inline pairs: one arc per pair', ...countArcs(inlineArcs, inline.length))
+    check('structures: one arc per pair of the plus-strand (dot-bracket) structure', ...countArcs(structureArcs, r1.length))
     check('the dot-bracket structure gives the same arcs as the same pairs inline',
-          structureArcs.every((a) => inlineArcs.some((b) => b.d === a.d)))
+          structureArcs.every((a) => inlineArcs.some((b) => b.x1 === a.x1 && b.x2 === a.x2)))
     const inlineColors = new Set(inlineArcs.map((a) => a.stroke))
     check('inline arcs are shaded by probability', inlineColors.size >= 5, [...inlineColors].join(' '))
     check('arcs without probabilities have the default color',
-          new Set(structureArcs.map((a) => a.stroke)).size === 1 && structureArcs[0].stroke === '#1b64be',
-          structureArcs[0]?.stroke)
+          new Set(structureArcs.map((a) => a.stroke)).size === 1 && structureArcs[0].stroke === DEFAULT_COLOR, structureArcs[0]?.stroke)
+    // every pair of this structure is nested in or apart from every other
+    const inside = (a, b) => a.x1 > b.x1 && a.x2 < b.x2
+    check('an arc is lower than every arc it lies inside, so none cross',
+          structureArcs.every((a) => structureArcs.every((b) => !inside(a, b) || a.height < b.height)))
     check('no errors in the tracks', !(await trackErrors()), await trackErrors())
     await shot('r1-plus-strand.png')
 
     // hovering over an arc shows its positions and probability; clicking it
     // shows its details
     const apex = await apexOf('pairs-inline')
-    // the tooltip (loaded on first use) is placed at the pointer when the
-    // pointer moves, so keep moving it over the arc until the tooltip shows
     const tooltip = page.getByText(/base pair \d+–\d+, p = [\d.]+/).first()
     await page.mouse.move(apex.x - 20, apex.y - 20)
-    for (let k = 0; k < 10 && !(await tooltip.isVisible()); k++) {
-      await page.mouse.move(apex.x + (k % 2), apex.y, { steps: 2 })
-      await page.waitForTimeout(300)
-    }
-    await page.mouse.move(apex.x, apex.y, { steps: 2 })
-    await page.waitForTimeout(300)
+    await page.mouse.move(apex.x, apex.y, { steps: 4 })
+    await tooltip.waitFor({ timeout: 10000 }).catch(() => {})
     check('hovering over an arc shows its positions and probability', await tooltip.isVisible())
     await shot('r1-tooltip.png')
     await page.mouse.move(5, 5)
@@ -391,32 +368,23 @@ async function test() {
     // R2, minus strand: BEDPE and WUSS structure
     const r2 = genomePairs(R2)
     await goTo('chrT:691-810')
-    await waitForArcs('pairs-bedpe', r2.length)
-    await waitForArcs('pairs-structures', r2.length)
     const bedpeArcs = await arcs('pairs-bedpe')
-    check('BEDPE: one arc per line', ...(await countArcs('pairs-bedpe', r2.length)))
-    check('the minus-strand WUSS structure gives the same arcs as the BEDPE file',
-          sameArcs(bedpeArcs, await arcs('pairs-structures')))
+    check('BEDPE: one arc per line', ...countArcs(bedpeArcs, r2.length))
+    check('the minus-strand WUSS structure gives the same arcs as the BEDPE file', feet(bedpeArcs) === feet(await arcs('pairs-structures')))
     check('BEDPE arcs with a score are shaded, the others have the default color',
-          new Set(bedpeArcs.map((a) => a.stroke)).size > 2 && bedpeArcs.some((a) => a.stroke === '#1b64be'))
+          new Set(bedpeArcs.map((a) => a.stroke)).size > 2 && bedpeArcs.some((a) => a.stroke === DEFAULT_COLOR))
     check('no errors in the tracks after moving', !(await trackErrors()), await trackErrors())
     await shot('r2-minus-strand.png')
 
     // zoomed in, arcs whose ends are off screen are still drawn
     await goTo('chrT:331-370')
     const crossing = r1.filter(([i, j]) => i < 370 && j >= 330).length
-    await waitForArcs('pairs-structures', crossing)
-    check('zoomed in, arcs crossing the view are drawn', ...(await countArcs('pairs-structures', crossing)))
+    check('zoomed in, arcs crossing the view are drawn', ...countArcs(await arcs('pairs-structures'), crossing))
     await shot('zoomed-in.png')
 
     // at base level, each arc joins the centres of its two bases, whichever
     // way the view runs; the centres are worked out here from the view's
     // state, not with JBrowse's own conversion
-    const arcEndsOnScreen = (list) =>
-      list.map(({ d }) => {
-        const numbers = d.match(/-?[\d.]+(e-?\d+)?/g).map(Number)
-        return [numbers[0], numbers.at(-2)]
-      })
     const baseCentres = async (pairs) => {
       const v = await page.evaluate(() => {
         const view = window.JBrowseSession.views[0]
@@ -442,18 +410,16 @@ async function test() {
     }
     await goTo('chrT:331-350')
     const near = inline.filter(([i, j]) => i < 350 && j >= 330)
-    await waitForArcs('pairs-inline', near.length, true)
     const atBaseLevel = async () => {
       const all = await baseCentres(inline)
       const crossing = await baseCentres(near)
-      const drawn = arcEndsOnScreen(await arcs('pairs-inline'))
+      const drawn = (await arcs('pairs-inline')).map(({ x1, x2 }) => [x1, x2])
       return { ...all, ok: centred(drawn, all.pairs, crossing.pairs), details: difference(drawn, all.pairs, crossing.pairs) }
     }
     let base = await atBaseLevel()
     check(`at base level (${(1 / base.bpPerPx).toFixed(0)} px per base), arcs join the centres of their bases`, base.ok, base.details)
     await page.evaluate(() => window.JBrowseSession.views[0].horizontallyFlip())
     await page.waitForTimeout(1500)
-    await waitForArcs('pairs-inline', near.length, true)
     base = await atBaseLevel()
     check('in a flipped view too', base.reversed && base.ok, base.details)
     await shot('base-level-flipped.png')
@@ -462,15 +428,13 @@ async function test() {
 
     // zoomed out to the whole sequence
     await goTo('chrT:1-1100')
-    await waitForArcs('pairs-structures', r1.length + r2.length)
-    check('zoomed out, every arc is drawn (structures)', ...(await countArcs('pairs-structures', r1.length + r2.length)))
-    check('zoomed out, every arc is drawn (inline)', ...(await countArcs('pairs-inline', inline.length)))
-    check('zoomed out, every arc is drawn (BEDPE)', ...(await countArcs('pairs-bedpe', r2.length)))
+    check('zoomed out, every arc is drawn (structures)', ...countArcs(await arcs('pairs-structures'), r1.length + r2.length))
+    check('zoomed out, every arc is drawn (inline)', ...countArcs(await arcs('pairs-inline'), inline.length))
+    check('zoomed out, every arc is drawn (BEDPE)', ...countArcs(await arcs('pairs-bedpe'), r2.length))
     await shot('whole-sequence.png')
 
     // clicking an arc shows the pair's details
     await goTo('chrT:291-410')
-    await waitForArcs('pairs-inline', inline.length)
     const point = await apexOf('pairs-inline')
     await page.mouse.click(point.x, point.y)
     await page.getByText('right_base').first().waitFor({ timeout: 10000 })

@@ -2,15 +2,13 @@
 // in the configurations themselves (inline features or values), so a saved
 // session shows them again without rerunning xrate.
 //
-// Base pairs are shown with the RNA arcs plugin (plugin-rna-arcs:
-// BasePairAdapter in a FeatureTrack, drawn by its LinearBasePairArcDisplay,
-// or by JBrowse's LinearPairedArcDisplay in a VariantTrack with versions of
-// the plugin that have no display of their own) and the RNA dot plot plugin (plugin-rna-dotplot: BasePairProbabilityAdapter
-// in a HicTrack, a Hi-C-style triangle) when they are installed. Both take
-// the same data: refName, and pairs as [i, j] or [i, j, probability], 0-based
-// genome positions, i < j. Without them, base pairs are features drawn by
-// JBrowse's own arc display; without the dot plot plugin, a probability
-// track shows its pairs as arcs.
+// Base pairs are drawn as arcs by JBrowse's own mark display. The RNA dot plot
+// plugin (plugin-rna-dotplot: BasePairProbabilityAdapter in a HicTrack, a
+// Hi-C-style triangle), when it is installed, shows a probability track
+// instead. The RNA arcs plugin's BasePairAdapter, when it is installed, holds
+// the pairs more compactly than one feature each. Both adapters take the same
+// data: refName, and pairs as [i, j] or [i, j, probability], 0-based genome
+// positions, i < j.
 
 import type { AnalysisResult, ResultTrack } from './results'
 
@@ -24,11 +22,24 @@ export interface TrackContext {
   metadata: Record<string, unknown>
   // whether an adapter type is available (i.e. its plugin is installed)
   hasAdapter: (type: string) => boolean
-  // whether a display type is available (if not given, any display is)
-  hasDisplay?: (type: string) => boolean
 }
 
 export type TrackConfiguration = Record<string, unknown> & { trackId: string; type: string; name: string }
+
+// An arc from the centre of one paired base to the centre of the other, shaded
+// by the pair's probability. Nested links cross only where the pairs do.
+const BASE_PAIR_MARK = {
+  mark: { type: 'link', interpolate: 'nested', bandPosition: 0.5 },
+  encoding: {
+    x2: { refName: 'mate.refName', pos: 'mate.start' },
+    strokeWidth: 2,
+    color: {
+      field: 'score',
+      scale: { type: 'linear', domainMin: 0, domainMax: 1, range: ['#cce3fd', '#6aabf1', '#2370cd', '#0e3d7e'], invalid: '#1b64be' },
+      legend: { title: 'Pairing probability' },
+    },
+  },
+}
 
 function pairFeatures(track: Extract<ResultTrack, { kind: 'basePairs' }>, trackId: string) {
   return track.pairs.map(([i, j, p]) => ({
@@ -38,7 +49,8 @@ function pairFeatures(track: Extract<ResultTrack, { kind: 'basePairs' }>, trackI
     end: j + 1,
     type: 'base_pair',
     name: `${i + 1}–${j + 1}`,
-    ...(p === undefined ? {} : { score: p, probability: p }),
+    mate: { refName: track.refName, start: j, end: j + 1 },
+    ...(p === undefined ? {} : { score: p }),
   }))
 }
 
@@ -61,8 +73,7 @@ export function trackConfiguration(track: ResultTrack, context: TrackContext): T
         {
           type: 'LinearWiggleDisplay',
           displayId: `${trackId}-LinearWiggleDisplay`,
-          ...(track.min === undefined ? {} : { minScore: track.min }),
-          ...(track.max === undefined ? {} : { maxScore: track.max }),
+          encoding: { y: { scale: { domainMin: track.min, domainMax: track.max } } },
         },
       ],
     }
@@ -76,52 +87,29 @@ export function trackConfiguration(track: ResultTrack, context: TrackContext): T
         {
           type: 'LinearBasicDisplay',
           displayId: `${trackId}-LinearBasicDisplay`,
-          renderer: { type: 'SvgFeatureRenderer', color1: "jexl:get(feature,'color') || 'goldenrod'" },
+          encoding: { color: { value: "jexl:get(feature,'color') || 'goldenrod'" } },
         },
       ],
     }
   }
   // base pairs
   if (track.show === 'probabilities' && context.hasAdapter('BasePairProbabilityAdapter')) {
-    // plugin-rna-dotplot gives the display a color that shows each pair's
-    // probability itself (JBrowse's Hi-C colors are relative to the view)
+    // plugin-rna-dotplot gives the display a color scale of probabilities
     return {
       ...common,
       type: 'HicTrack',
       adapter: { type: 'BasePairProbabilityAdapter', refName: track.refName, pairs: track.pairs },
-      displays: [{ type: 'LinearHicDisplay', displayId: `${trackId}-LinearHicDisplay` }],
-    }
-  }
-  if (context.hasAdapter('BasePairAdapter') && (context.hasDisplay?.('LinearBasePairArcDisplay') ?? true)) {
-    return {
-      ...common,
-      type: 'FeatureTrack',
-      adapter: { type: 'BasePairAdapter', refName: track.refName, pairs: track.pairs },
-      // arcs joining the centres of the paired bases, shaded by probability
-      displays: [{ type: 'LinearBasePairArcDisplay', displayId: `${trackId}-LinearBasePairArcDisplay`, height: 150 }],
-    }
-  }
-  if (context.hasAdapter('BasePairAdapter')) {
-    return {
-      ...common,
-      type: 'VariantTrack',
-      adapter: { type: 'BasePairAdapter', refName: track.refName, pairs: track.pairs },
-      displays: [
-        {
-          type: 'LinearPairedArcDisplay',
-          displayId: `${trackId}-LinearPairedArcDisplay`,
-          // shaded by probability (plugin-rna-arcs's jexl function)
-          color: 'jexl:basePairColor(feature)',
-          height: 150,
-        },
-      ],
+      // squeezed into the track's height, so long-range pairs are not cut off
+      displays: [{ type: 'LinearHicDisplay', displayId: `${trackId}-LinearHicDisplay`, heightMode: 'fit' }],
     }
   }
   return {
     ...common,
     type: 'FeatureTrack',
-    adapter: { type: 'FromConfigAdapter', features: pairFeatures(track, trackId) },
-    displays: [{ type: 'LinearArcDisplay', displayId: `${trackId}-LinearArcDisplay` }],
+    adapter: context.hasAdapter('BasePairAdapter')
+      ? { type: 'BasePairAdapter', refName: track.refName, pairs: track.pairs }
+      : { type: 'FromConfigAdapter', features: pairFeatures(track, trackId) },
+    displays: [{ type: 'LinearMarkDisplay', displayId: `${trackId}-LinearMarkDisplay`, height: 150, tooltip: 'name', marks: [BASE_PAIR_MARK] }],
   }
 }
 

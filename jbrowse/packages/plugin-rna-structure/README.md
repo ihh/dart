@@ -1,6 +1,6 @@
 # jbrowse-plugin-rna-structure
 
-A [JBrowse 2](https://jbrowse.org/jb2/) plugin (JBrowse 4.3 or later) that
+A [JBrowse 2](https://jbrowse.org/jb2/) plugin (JBrowse 5 or later) that
 draws the secondary structure of RNA features. It only draws: it predicts
 nothing, and it changes no data.
 
@@ -111,7 +111,7 @@ Both services' SVGs are shown as images, so any script in them cannot run.
 ## Using it
 
 The plugin is an ES module, so name it with `esmUrl` in the JBrowse
-configuration (JBrowse 4.3 or later):
+configuration (JBrowse 5 or later):
 
 ```json
 {
@@ -204,15 +204,11 @@ and finds Playwright through `NODE_PATH` if it is not installed here.
 | `src/RnaStructureView/` | the RNA structure view |
 | `src/config.ts` | the plugin's settings |
 
-## Notes on JBrowse 4.3
+## Notes on JBrowse 5
 
-- In JBrowse 4.3, the sequence adapter of an inline assembly
-  (`FromConfigSequenceAdapter`) cannot fetch a region's sequence
-  (`CoreGetSequence` fails); the plugin then reads the sequence from the
-  adapter's features instead.
-- `Core-extraFeaturePanel` holds one panel: a later plugin that adds one
-  replaces an earlier plugin's. This plugin keeps any panel added before it
-  for features that have no structure.
+- `Core-extraFeaturePanel` accumulates panels, each drawing its own card, so
+  this plugin's "Secondary structure" card sits beside every other plugin's.
+  It draws for a feature that carries a structure and for nothing else.
 
 ## License
 

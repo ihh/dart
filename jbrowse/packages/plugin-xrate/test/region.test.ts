@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parseAlignment, regionColumns, restrictToRegion } from '../src/core/alignment'
 import { DEFAULT_COLUMN_LIMIT, columnLimitProblems, superlinearCost } from '../src/analyses/training'
-import { featureRegion, regionMenuItems, rubberBandRegion } from '../src/menus'
+import { regionMenuItems, rubberBandRegion } from '../src/menus'
 
 // row c runs 10..17 along the genome with a gap at column 2; row a is the
 // same alignment read on the other strand, 19 down to 12
@@ -141,76 +141,17 @@ describe('which grammars cost more than linear to train', () => {
 })
 
 describe('choosing a region from the genome view', () => {
-  it('reads the selection with the view’s own getSelectedRegions when it has one', () => {
-    const asked: unknown[] = []
-    const self = {
-      leftOffset: { refName: 'chr', coord: 100 },
-      rightOffset: { refName: 'chr', coord: 200 },
-      getSelectedRegions: (left?: unknown, right?: unknown) => {
-        asked.push(left, right)
-        return [{ refName: 'chr', start: 99, end: 200 }]
-      },
-      rubberBandMenuItems: () => [],
-    }
-    expect(rubberBandRegion(self)).toEqual({ refName: 'chr', start: 99, end: 200 })
-    expect(asked).toEqual([self.leftOffset, self.rightOffset])
-  })
+  const chr = { refName: 'chr', start: 99, end: 200, assemblyName: 'asm' }
+  const view = (regions: (typeof chr)[]) => ({ leftOffset: undefined, rightOffset: undefined, getSelectedRegions: () => regions })
 
-  it('takes the first region of a selection that spans several', () => {
-    // an analysis runs on one stretch of one sequence
-    const self = {
-      leftOffset: { refName: 'chr', coord: 100 },
-      rightOffset: { refName: 'chr2', coord: 50 },
-      getSelectedRegions: () => [
-        { refName: 'chr', start: 99, end: 400 },
-        { refName: 'chr2', start: 0, end: 50 },
-      ],
-      rubberBandMenuItems: () => [],
-    }
-    expect(rubberBandRegion(self)).toEqual({ refName: 'chr', start: 99, end: 400 })
+  it('takes the first region of the selection, and the assembly it is on', () => {
+    // an analysis runs on one stretch of one sequence, of one assembly
+    expect(rubberBandRegion(view([chr, { ...chr, refName: 'chr2' }]))).toEqual({ refName: 'chr', start: 99, end: 200, assemblyName: 'asm' })
   })
 
   it('gives nothing when the view reports no region, or only empty ones', () => {
-    const base = { leftOffset: { refName: 'chr', coord: 1 }, rightOffset: { refName: 'chr', coord: 9 }, rubberBandMenuItems: () => [] }
-    expect(rubberBandRegion({ ...base, getSelectedRegions: () => [] })).toBeUndefined()
-    expect(rubberBandRegion({ ...base, getSelectedRegions: () => [{ refName: 'chr', start: 5, end: 5 }] })).toBeUndefined()
-  })
-
-  it('falls back to the offsets on a view without getSelectedRegions', () => {
-    const self = {
-      leftOffset: { refName: 'chr', coord: 100 },
-      rightOffset: { refName: 'chr', coord: 200 },
-      rubberBandMenuItems: () => [],
-    }
-    expect(rubberBandRegion(self)).toEqual({ refName: 'chr', start: 99, end: 200 })
-  })
-
-  it('reads a selection dragged leftwards the same way', () => {
-    const self = {
-      leftOffset: { refName: 'chr', coord: 200 },
-      rightOffset: { refName: 'chr', coord: 100 },
-      rubberBandMenuItems: () => [],
-    }
-    expect(rubberBandRegion(self)).toEqual({ refName: 'chr', start: 99, end: 200 })
-  })
-
-  it('gives nothing for an incomplete selection, or one spanning two sequences', () => {
-    const items = () => []
-    expect(rubberBandRegion({ rubberBandMenuItems: items })).toBeUndefined()
-    expect(
-      rubberBandRegion({ leftOffset: { refName: 'chr', coord: 1 }, rightOffset: { refName: 'chr2', coord: 9 }, rubberBandMenuItems: items }),
-    ).toBeUndefined()
-    expect(
-      rubberBandRegion({ leftOffset: { refName: 'chr', coord: 5 }, rightOffset: { refName: 'chr', coord: 5 }, rubberBandMenuItems: items }),
-    ).toBeUndefined()
-  })
-
-  it('reads a feature as the region it covers', () => {
-    const feature = (fields: Record<string, unknown>) => ({ get: (name: string) => fields[name] })
-    expect(featureRegion(feature({ refName: 'chr', start: 10, end: 90 }))).toEqual({ refName: 'chr', start: 10, end: 90 })
-    expect(featureRegion()).toBeUndefined()
-    expect(featureRegion(feature({ refName: 'chr', start: 10 }))).toBeUndefined()
-    expect(featureRegion(feature({ refName: 'chr', start: 10, end: 10 }))).toBeUndefined()
+    expect(rubberBandRegion(view([]))).toBeUndefined()
+    expect(rubberBandRegion(view([{ ...chr, end: chr.start }]))).toBeUndefined()
   })
 })
 
@@ -223,7 +164,7 @@ describe('what a region offers', () => {
       views: [],
       addView: (type: string, snapshot: Record<string, unknown>) => added.push({ type, snapshot }),
     } as never
-    const items = regionMenuItems(session, () => region)
+    const items = regionMenuItems(session, region)
     expect(items).toHaveLength(1)
     const sub = (items[0] as { subMenu: { label: string; onClick: () => void }[] }).subMenu
     expect(sub.length).toBeGreaterThan(1)
@@ -236,6 +177,14 @@ describe('what a region offers', () => {
     ])
   })
 
+  it('opens the view on the assembly the region was read on', () => {
+    const added: Record<string, unknown>[] = []
+    const session = { views: [], addView: (_type: string, snapshot: Record<string, unknown>) => added.push(snapshot) } as never
+    const sub = (regionMenuItems(session, { ...region, assemblyName: 'asm' })[0] as { subMenu: { onClick: () => void }[] }).subMenu
+    sub[0]!.onClick()
+    expect(added[0]).toMatchObject({ assemblyName: 'asm' })
+  })
+
   it('also offers the analysis views that are already open', () => {
     const set: (typeof region | undefined)[] = []
     const session = {
@@ -245,16 +194,10 @@ describe('what a region offers', () => {
       ],
       addView: () => undefined,
     } as never
-    const sub = (regionMenuItems(session, () => region)[0] as { subMenu: { label?: string; onClick?: () => void }[] }).subMenu
+    const sub = (regionMenuItems(session, region)[0] as { subMenu: { label?: string; onClick?: () => void }[] }).subMenu
     const reuse = sub.filter((item) => item.label?.startsWith('Use this region in'))
     expect(reuse.map((item) => item.label)).toEqual(['Use this region in Conserved and accelerated regions'])
     reuse[0]!.onClick!()
     expect(set).toEqual([region])
-  })
-
-  it('does nothing when the region has gone', () => {
-    const session = { views: [], addView: () => expect.fail('should not open a view') } as never
-    const sub = (regionMenuItems(session, () => undefined)[0] as { subMenu: { onClick: () => void }[] }).subMenu
-    expect(() => sub[0]!.onClick()).not.toThrow()
   })
 })

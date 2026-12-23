@@ -49,7 +49,7 @@ the whole directory.
 ## Using it
 
 The plugin is an ES module, so name it with `esmUrl` in the JBrowse
-configuration (JBrowse 4.3 or later):
+configuration (JBrowse 5 or later):
 
 ```json
 {
@@ -206,7 +206,7 @@ pnpm test:e2e    # JBrowse Web in headless Chromium (needs Playwright)
 pnpm demo        # serves the same demo, to try by hand
 ```
 
-The end-to-end test downloads JBrowse Web 4.3.0 into `jbrowse/.jbrowse/` the first
+The end-to-end test copies JBrowse Web into `jbrowse/.jbrowse/` the first
 time, and loads the two RNA plugins from their `dist/` directories (build the
 whole workspace first, with `pnpm build` in `jbrowse/`). Its demo genome
 contains the human sequence of `tests/data/tree.stk`, annotated with

@@ -1,8 +1,7 @@
-import { ElementId } from '@jbrowse/core/util/types/mst'
+import { BaseViewModel } from '@jbrowse/core/pluggableElementTypes/models'
 import { types } from '@jbrowse/mobx-state-tree'
 
 import type { AnalysisResult } from '../core/results'
-import type { MenuItem } from '@jbrowse/core/ui'
 
 // how many of the most recent log lines the panel keeps
 const LOG_LINES = 2000
@@ -11,11 +10,9 @@ const LOG_LINES = 2000
 // and the ids of the tracks it added are saved with the session; the
 // results themselves live in those tracks' configurations.
 const stateModel = types
-  .model('XrateAnalysisView', {
-    id: ElementId,
+  .compose('XrateAnalysisView', BaseViewModel, types.model({
     type: types.literal('XrateAnalysisView'),
     analysisId: types.string,
-    displayName: types.optional(types.string, ''),
     alignment: types.optional(types.string, ''),
     referenceRow: types.optional(types.string, ''),
     refName: types.optional(types.string, ''),
@@ -36,9 +33,8 @@ const stateModel = types
     // and whether to mirror the log to the browser console as it arrives
     logTags: types.array(types.string),
     logToConsole: types.optional(types.boolean, false),
-  })
+  }))
   .volatile(() => ({
-    width: 800,
     running: false,
     done: 0,
     total: 0,
@@ -49,12 +45,6 @@ const stateModel = types
     error: '',
   }))
   .actions((self) => ({
-    setWidth(width: number) {
-      self.width = width
-    },
-    setDisplayName(name: string) {
-      self.displayName = name
-    },
     setAlignment(text: string) {
       self.alignment = text
     },
@@ -130,9 +120,6 @@ const stateModel = types
     get region() {
       if (!self.regionRefName || self.regionEnd <= self.regionStart) return undefined
       return { refName: self.regionRefName, start: self.regionStart, end: self.regionEnd }
-    },
-    menuItems(): MenuItem[] {
-      return []
     },
   }))
 

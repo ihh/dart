@@ -8,16 +8,14 @@ proportional to j − i; a helix is a vertical stack of diamonds, and
 alternative structures are fainter diamonds elsewhere.
 
 The drawing is done by JBrowse's own Hi-C track (`HicTrack`,
-`LinearHicDisplay`, `HicRenderer`, all in JBrowse Web 4.3). This plugin adds
-only:
+`LinearHicDisplay`, both in JBrowse Web). This plugin adds only:
 
 - **BasePairProbabilityAdapter**, which serves base pairs to that track as a
   contact matrix whose values are probabilities, from the same `pairs` that
   the arc plugin (`plugin-rna-arcs`) and the xrate analyses use, from BEDPE
   files, or from ViennaRNA dot plots;
-- a color for such tracks that shows the probability itself (JBrowse's Hi-C
-  colors are scaled to the strongest contact in view; see
-  [Colors](#colors)).
+- a color scale for such tracks that shows the probability itself (JBrowse's
+  Hi-C colors follow the counts it has loaded; see [Colors](#colors)).
 
 ## Building
 
@@ -29,7 +27,7 @@ pnpm build               # all the plugins; or, in packages/plugin-rna-dotplot, 
 
 `dist/` holds the plugin (`jbrowse-plugin-rna-dotplot.js`) and the adapter,
 which JBrowse loads only when a track uses it (`chunks/`). Serve the whole
-directory, and name the plugin with `esmUrl` (JBrowse 4.3 or later):
+directory, and name the plugin with `esmUrl` (JBrowse 5 or later):
 
 ```json
 {
@@ -75,18 +73,21 @@ same track, written out in full, as other programs may prefer to emit it:
     {
       "type": "LinearHicDisplay",
       "height": 300,
-      "renderer": {
-        "type": "HicRenderer",
-        "color": "jexl:colorString(alpha(baseColor, useLogScale ? max(0, 1 + log10(count) / 3) : count))"
+      "legend": { "show": true },
+      "encoding": {
+        "color": {
+          "scale": { "type": "linear", "domainMin": 0, "domainMax": 1 },
+          "legend": { "title": "Pairing probability" }
+        }
       }
     }
   ]
 }
 ```
 
-Display settings given in `displays` (such as `height`, or the renderer's
-`baseColor`, default red) are kept; the plugin fills in only the color, and
-only if it is not given.
+Display settings given in `displays` (`height`, say, or another
+`encoding.color`) are kept; the plugin fills in only the color scale and its
+key, and only where the configuration does not.
 
 ### The pairs
 
@@ -109,7 +110,6 @@ positions, so a structure on the reverse strand needs no other setting.
 | `pairsLocation` | base pairs in a BEDPE file (below) |
 | `dotPlotLocation`, `start` | a ViennaRNA dot plot (below), of a sequence whose first base is at the 1-based genome position `start` on `refName` |
 | `minProbability` | pairs less probable than this are not shown (default 0; pairs of probability 0 are never shown) |
-| `resolutionMultiplier` | makes the bins coarser at every zoom level (default 1), as for JBrowse's `HicAdapter` |
 
 The sources can be combined; the track shows all their pairs.
 
@@ -136,15 +136,20 @@ sequence); the `lbox` lines (the MFE structure) are ignored.
 ### Adding a track at run time
 
 ```js
-session.addTrackConf(trackConfig)
-view.showTrack(trackConfig.trackId)
-// or, squeezing the whole triangle into the track's height:
-view.showTrack(trackConfig.trackId, {}, { mode: 'adjust' })
+session.addSessionTrackConf({
+  type: 'HicTrack',
+  trackId,
+  name,
+  assemblyNames: [assemblyName],
+  adapter: { type: 'BasePairProbabilityAdapter', refName, pairs },
+  // optional: squeeze the whole triangle into the track's height
+  displayDefaults: { heightMode: 'fit' },
+})
+view.showTrack(trackId)
 ```
 
-`src/trackConfig.ts` builds the configuration
-(`basePairProbabilityTrack({ trackId, name, assemblyName, refName, pairs,
-minProbability })`); it has no dependencies, so other plugins can use it.
+`showTrack` refuses a track from another assembly, so call it on the views on
+the track's own.
 
 Inline `pairs` travel with every request the track makes to JBrowse's
 worker, so for thousands of pairs prefer a `minProbability` (or leave weak
@@ -152,51 +157,74 @@ pairs out when making the track), or a BEDPE file.
 
 ## How it is drawn
 
-JBrowse 4.3's `LinearHicDisplay` asks its renderer, `HicRenderer`, to draw
-the regions in view; the renderer asks the adapter for
-`getMultiRegionContactRecords(regions, { bpPerPx, resolution })`, records
-`{ bin1, bin2, counts, region1Idx, region2Idx }`, and for `getResolution`,
-the bin size, and draws each record as a square of that size, rotated by
-−45°, colored by its `counts`. The display also asks for `getHeader` (for
-its normalizations; there are none here) and, through its feature-density
-check, `getMultiRegionFeatureDensityStats` (here always 0, so it never
-refuses to draw). Only pairs with both bases in view are drawn: as for Hi-C
-contacts, a pair that reaches outside the view appears when you zoom out.
+`LinearHicDisplay` asks the adapter for `getHeader`, the bin sizes and
+normalizations on offer (the bin sizes are 1, 5, 10, 20, 50, … bp; pairs have
+no normalization to choose between, which Hi-C spells `NONE`), and then for
+`getMultiRegionContactRecords(regions, { resolution })`, a matrix per pair of
+displayed regions: `bin1`, `bin2` and `counts`, which here hold probabilities.
+It draws each contact as a square of the bin size, rotated by −45°. Only pairs
+with both bases in view are drawn: as for Hi-C contacts, a pair that reaches
+outside the view appears when you zoom out.
 
 ### Bins
 
-At high zoom each base is its own bin, so each pair is one diamond. When
-zoomed out, the bin size is the largest of 1, 2, 5, 10, 20, 50, … bp that is
-at most two pixels (JBrowse's rule for `.hic` files), and a bin's value is
-the **maximum** probability of the pairs in it, not the sum (Hi-C read
-counts are summed), so a strong pair stays visible, with its own
-probability, however far out you zoom. The track menu's *Resolution → Finer
-/ Coarser resolution* halves or doubles the bins.
+The display takes the coarsest bin size that is at most twice the bp per pixel,
+so at base level each pair is a diamond of its own, and a bin's value is the
+**maximum** probability of the pairs in it, not the sum (Hi-C read counts are
+summed), so a strong pair stays visible, with its own probability, however far
+out you zoom. The track menu's *Finer / Coarser resolution* steps the bins.
 
 ### Colors
 
-A bin is drawn in the renderer's `baseColor` (default red) with opacity
-equal to its probability: the scale is absolute, so a pair of probability
-0.5 looks the same whatever else is in view, and white is 0. With the track
-menu's *Use log scale*, the opacity is 1 + log₁₀(p)/3 instead, from 0 at
-p = 0.001 to 1 at p = 1, which shows weak alternative pairs.
+The color is `encoding.color`, as every other display's is. The plugin's scale
+runs from 0 to 1, so a pair of probability 0.5 looks the same whatever else is
+in view, and the key says what the colors mean. The Hi-C display's own scale
+follows the counts it has loaded, which would show a lone 0.05 pair as strongly
+as a 0.99 one; a track that wants it, or another ramp, can say so.
 
-Other items of the Hi-C track menu follow Hi-C's conventions:
+A color channel is written whole, not member by member, so a track that names
+`encoding.color` replaces the plugin's channel entirely — scale, key and all —
+and spells out every part it wants. Another ramp over the probability domain is
+therefore
 
-- *Color scheme* (Fall, Viridis, Juicebox) switches to Hi-C's scale, which
-  is relative: it saturates at 1/20 of the highest value in view, so all but
-  the weakest pairs look the same. *Default* restores the probability
-  scale. With those schemes, *Use log scale* is not meaningful (its scale
-  starts at 1).
-- *Show legend* draws Hi-C's legend: a transparent-to-red bar from 0 to the
-  highest probability in view, rounded. It matches the default colors only
-  when the highest probability in view is close to 1; full red always means
-  p = 1.
-- *Rendering mode*: *Triangular* (default) keeps the dot plot's geometry,
-  so pairs further apart than twice the track's height (in pixels) are below
-  its bottom edge: make the track taller, or choose *Adjust to height of
-  display*, which squeezes the triangle of the whole view into the track.
-- Hovering over a diamond shows its probability (*Score*).
+```json
+"encoding": {
+  "color": {
+    "scale": { "type": "linear", "domainMin": 0, "domainMax": 1, "scheme": "viridis" },
+    "legend": { "title": "Pairing probability" }
+  }
+}
+```
+
+and leaving `domainMin` and `domainMax` out is how a track asks for the Hi-C
+display's own count-following scale.
+
+*Log scale* in the track menu writes `scale.type: "symlog"`, which is
+log(1 + p): on a domain of 0 to 1 that is close to a straight line, so it does
+little to a probability — p = 0.05 sits at 0.07 of the ramp against 0.05 on the
+linear scale. What lifts weak alternative pairs off the floor is a plain log
+scale over three decades, which spreads the weak pairs across most of the ramp
+and puts p = 0.05 at 0.57:
+
+```json
+"encoding": {
+  "color": {
+    "scale": { "type": "log", "domainMin": 0.001, "domainMax": 1 },
+    "legend": { "title": "Pairing probability" }
+  }
+}
+```
+
+Every pair below `domainMin` paints as the bottom of the ramp. Symlog earns its
+keep on counts, which is what the Hi-C display's toggle is for. The toggle only
+knows symlog, so with `type: "log"` configured the *Log scale* box reads
+checked, and clearing it and ticking it again writes `symlog` with no way back:
+the plain log scale comes back only through *Edit plot*.
+
+*Fit to track height* in the track menu's *Layout* (`heightMode: "fit"`)
+squeezes the triangle of the whole view into the track, where the default
+geometry puts pairs further apart than twice the track's height below its
+bottom edge. Hovering over a diamond shows its probability.
 
 ## Testing
 
@@ -207,9 +235,9 @@ pnpm demo        # serves the same demo, to try by hand
 ```
 
 The unit tests cover the `pairs` contract, BEDPE and dot-plot reading,
-binning and resolutions, the adapter as the Hi-C track calls it, and the
-track configuration. The end-to-end test downloads JBrowse Web 4.3.0 into
-`jbrowse/.jbrowse/` the first time (or set `JBROWSE_WEB` to a copy). Its
+binning and bin sizes, the adapter as the Hi-C track calls it, and the track
+configuration. The end-to-end test copies JBrowse Web into `jbrowse/.jbrowse/`
+the first time (or set `JBROWSE_WEB` to a copy). Its
 demo genome, `chrT`, is a purine riboswitch (the first row of
 `test/data/purine.stock`, at 2451–2550) between stretches of pseudo-random
 sequence, with the consensus structure (`SS_cons`) as pairs of made-up
@@ -225,7 +253,7 @@ colors described above) without errors, and, given a directory
 | --- | --- |
 | `src/index.ts` | registers the adapter, and the color for its tracks |
 | `src/basePairs.ts` | reading pairs, BEDPE and dot plots; resolutions; binning |
-| `src/trackConfig.ts` | the probability color, and track configurations |
+| `src/trackConfig.ts` | the probability color, and the display it goes on |
 | `src/BasePairProbabilityAdapter/` | the adapter and its settings |
 
 ## License

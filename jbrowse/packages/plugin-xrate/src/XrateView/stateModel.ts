@@ -1,37 +1,26 @@
-import { ElementId } from '@jbrowse/core/util/types/mst'
+import { BaseViewModel } from '@jbrowse/core/pluggableElementTypes/models'
 import { types } from '@jbrowse/mobx-state-tree'
 
 import type { XrateResult } from '../xrate'
-import type { MenuItem } from '@jbrowse/core/ui'
 
 // An interactive xrate panel. The inputs are saved with the session; the
 // results of the last run are not.
 const stateModel = types
-  .model('XrateView', {
-    id: ElementId,
+  .compose('XrateView', BaseViewModel, types.model({
     type: types.literal('XrateView'),
-    displayName: types.optional(types.string, 'xrate'),
     alignment: types.optional(types.string, ''),
     useGrammar: types.optional(types.boolean, false),
     grammar: types.optional(types.string, ''),
     preset: types.optional(types.string, 'rev'),
     options: types.optional(types.string, ''),
-  })
+  }))
   .volatile(() => ({
-    width: 800,
     running: false,
     log: '',
     result: undefined as XrateResult | undefined,
     error: '',
   }))
   .actions((self) => ({
-    // required of every view: the panel's width, in pixels
-    setWidth(width: number) {
-      self.width = width
-    },
-    setDisplayName(name: string) {
-      self.displayName = name
-    },
     setAlignment(text: string) {
       self.alignment = text
     },
@@ -63,12 +52,6 @@ const stateModel = types
     failRun(message: string) {
       self.running = false
       self.error = message
-    },
-  }))
-  .views(() => ({
-    // required of every view: the items of the view's menu
-    menuItems(): MenuItem[] {
-      return []
     },
   }))
 

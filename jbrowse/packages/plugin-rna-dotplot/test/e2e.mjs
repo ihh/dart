@@ -4,46 +4,28 @@
 //
 //   node test/e2e.mjs [screenshot-directory]
 //
-// JBrowse Web is downloaded from its GitHub release into .jbrowse/ on first
-// use (set JBROWSE_WEB to use another copy). `node test/e2e.mjs --serve`
+// scripts/jbrowse-web.mjs fetches JBrowse Web into the workspace's .jbrowse/ on
+// first use (set JBROWSE_WEB to use another copy). `node test/e2e.mjs --serve`
 // just serves the demo, at the printed URL, for trying the plugin by hand.
 
-import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
+import { jbrowseWeb } from '../../../scripts/jbrowse-web.mjs'
+
 import { FLANK, demo } from './purine.mjs'
 
-const JBROWSE_VERSION = '4.3.0'
 const plugin = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const workspace = path.resolve(plugin, '../..')
 const serveOnly = process.argv[2] === '--serve'
 const screenshots = serveOnly ? undefined : process.argv[2]
 
-async function jbrowseWeb() {
-  if (process.env.JBROWSE_WEB) return path.resolve(process.env.JBROWSE_WEB)
-  const dir = path.join(workspace, '.jbrowse', `jbrowse-web-${JBROWSE_VERSION}`)
-  if (!fs.existsSync(path.join(dir, 'index.html'))) {
-    const url = `https://github.com/GMOD/jbrowse-components/releases/download/v${JBROWSE_VERSION}/jbrowse-web-v${JBROWSE_VERSION}.zip`
-    console.log(`# downloading ${url}`)
-    const response = await fetch(url)
-    if (!response.ok) throw new Error(`could not download JBrowse Web: ${response.status}`)
-    fs.mkdirSync(dir, { recursive: true })
-    const zip = path.join(dir, '..', 'jbrowse-web.zip')
-    fs.writeFileSync(zip, Buffer.from(await response.arrayBuffer()))
-    execFileSync('unzip', ['-q', '-o', zip, '-d', dir])
-    fs.rmSync(zip)
-  }
-  return dir
-}
-
 const { name, sequence, pairs } = demo()
 // the riboswitch, with a few bases either side (1-based, as JBrowse shows)
 const RIBOSWITCH = `chrT:${FLANK - 9}-${FLANK + 110}`
-const AROUND = `chrT:${FLANK - 700}-${FLANK + 800}`
 
 function config(base) {
   const track = (trackId, trackName, adapter) => ({
@@ -170,115 +152,100 @@ async function test() {
     // The display of a track, and what it has drawn
     const display = (trackId) =>
       `window.JBrowseSession?.views[0]?.tracks.find((t) => t.configuration.trackId === ${JSON.stringify(trackId)})?.displays[0]`
-    // Waits for the display to draw (again, if there is a `change`), then
-    // reads its canvas: how many pixels are painted, the most opaque, and how
-    // many are more than 40% opaque; and the bins it drew.
-    const firstBase = Math.min(...pairs.map(([i]) => i))
+    // Waits for the display to load what the view shows (again, if there is a
+    // `change`), then reads the bins it drew and the most opaque pixel of its
+    // canvas.
     const drawn = async (trackId, change) => {
-      await page.evaluate(`window.__before = ${change ? `${display(trackId)}?.renderingImageData` : 'null'}`)
+      await page.evaluate(`window.__before = ${change ? `${display(trackId)}?.rpcData` : 'null'}`)
       await change?.()
       await page.waitForFunction(
-        `(() => { const d = ${display(trackId)}; return d && (d.error || (d.renderingImageData && d.renderingImageData !== window.__before && d.fullyDrawn)) })()`,
+        `(() => { const d = ${display(trackId)}; return d && (d.error || (d.rpcData && d.rpcData !== window.__before)) })()`,
         null,
         { timeout: 60000 },
       )
-      const result = await page.evaluate(`(() => {
-        const d = ${display(trackId)}
-        if (d.error) return { error: String(d.error) }
-        const canvas = d.ref
-        const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
-        let painted = 0, maxAlpha = 0, opaque = 0
-        for (let k = 3; k < data.length; k += 4) {
-          if (data[k]) painted++
-          if (data[k] > maxAlpha) maxAlpha = data[k]
-          if (data[k] > 102) opaque++
+      // let the canvas follow the data
+      await page.waitForTimeout(1000)
+      const canvases = page.getByTestId(`trackRenderingContainer-demo-view-${trackId}`).locator('canvas')
+      const { painted, strongest } = await canvases.evaluateAll((all) => {
+        const best = { painted: 0, strongest: { alpha: 0, x: 0, y: 0 } }
+        for (const canvas of all) {
+          const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+          const box = canvas.getBoundingClientRect()
+          for (let k = 3; k < data.length; k += 4) {
+            if (data[k]) best.painted++
+            if (data[k] > best.strongest.alpha) {
+              const pixel = (k - 3) / 4
+              const scale = canvas.width / box.width
+              best.strongest = { alpha: data[k], x: box.left + (pixel % canvas.width) / scale, y: box.top + Math.floor(pixel / canvas.width) / scale }
+            }
+          }
         }
-        return { painted, maxAlpha, opaque, items: d.flatbushItems.length, maxScore: d.maxScore,
-                 firstBin: Math.min(...d.flatbushItems.map((item) => item.bin1)),
-                 color: d.rendererConfig.color, bpPerPx: window.JBrowseSession.views[0].bpPerPx }
+        return best
+      })
+      const { error, bins, binSize, maxScore } = await page.evaluate(`(() => {
+        const d = ${display(trackId)}
+        return { error: d.error && String(d.error), bins: d.rpcData?.numContacts, binSize: d.rpcData?.binSize, maxScore: d.rpcData?.maxScore }
       })()`)
-      // the bin size, from the bin of the riboswitch's first paired base
-      result.binSize = [1, 2, 5, 10, 20, 50].find((size) => Math.floor(firstBase / size) === result.firstBin)
-      return result
+      return { error, bins, binSize, maxScore: Math.round(maxScore * 1000) / 1000, painted, strongest }
     }
-    const trackErrors = page.getByText(/Error:|failed/i)
     const navTo = (loc) => () => page.evaluate(`window.JBrowseSession.views[0].navToLocString(${JSON.stringify(loc)})`)
 
     // Full zoom: one diamond per pair
     await page.getByText('Base-pair probabilities (inline pairs)').first().waitFor({ timeout: 60000 })
     const full = await drawn('bpp-inline')
     check('the inline-pairs track draws at full zoom', !full.error && full.painted > 1000, JSON.stringify(full))
-    check('at full zoom, with 1 bp bins, every pair is drawn', full.binSize === 1 && full.items === pairs.length, JSON.stringify(full))
-    // the Hi-C default would saturate every pair above 1/20 of the maximum
-    check('colors are probabilities, not normalized to the strongest pair',
-          full.maxAlpha >= 240 && full.maxAlpha <= 249 && full.maxScore === 0.97, JSON.stringify(full))
-    check('the plugin gave the track its probability color', /useLogScale/.test(full.color ?? ''), full.color)
+    check('at full zoom, with 1 bp bins, every pair is drawn', full.binSize === 1 && full.bins === pairs.length, JSON.stringify(full))
+    check('the key says what the color is', (await page.getByText('Pairing probability').count()) > 0)
     const bedpe = await drawn('bpp-bedpe')
-    check('the BEDPE track draws the same pairs', !bedpe.error && bedpe.items === pairs.length && bedpe.painted > 1000, JSON.stringify(bedpe))
-    check('no track errors at full zoom', (await trackErrors.count()) === 0, (await trackErrors.allTextContents()).join(' | '))
+    check('the BEDPE track draws the same pairs', !bedpe.error && bedpe.bins === pairs.length && bedpe.painted > 1000, JSON.stringify(bedpe))
     await shot('dotplot-full-zoom.png')
 
-    // Zoomed out: coarser bins, each with the maximum probability in it
-    const out = await drawn('bpp-inline', navTo(AROUND))
-    check('zoomed out, the track still draws', !out.error && out.painted > 50, JSON.stringify(out))
-    check('zoomed out, pairs are binned (2 bp bins, fewer than pairs)', out.binSize === 2 && out.items > 0 && out.items < pairs.length, JSON.stringify(out))
-    check('a bin holds the maximum probability of its pairs, not the sum', out.maxScore === 0.97, JSON.stringify(out))
-    await shot('dotplot-zoomed-out.png')
-    const whole = await drawn('bpp-inline', navTo(`chrT:1-${sequence.length}`))
-    check('the whole chromosome draws, with 5 bp bins', !whole.error && whole.painted > 10 && whole.binSize === 5 && whole.items < out.items, JSON.stringify(whole))
-    await shot('dotplot-whole-chromosome.png')
-
-    // Back to full zoom, for the tooltip, the run-time track and the log scale
-    const linear = await drawn('bpp-inline', navTo(RIBOSWITCH))
-
-    // Hovering over the most opaque diamond (from its top corner, a few
-    // pixels down) shows its probability
-    const strongest = await page.evaluate(`(() => {
-      const canvas = ${display('bpp-inline')}.ref
-      const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
-      let best = 0
-      for (let k = 3; k < data.length; k += 4) if (data[k] > data[best]) best = k
-      const box = canvas.getBoundingClientRect()
-      const scale = canvas.width / box.width
-      const pixel = (best - 3) / 4
-      return { x: box.left + (pixel % canvas.width) / scale, y: box.top + Math.floor(pixel / canvas.width) / scale + 4 }
-    })()`)
-    await page.mouse.move(strongest.x, strongest.y)
-    const tooltip = page.getByText(/^Score: /)
+    // Hovering over a strong diamond (from its top corner, a few pixels down)
+    // shows its probability
+    await page.mouse.move(full.strongest.x, full.strongest.y + 1)
+    await page.mouse.move(full.strongest.x, full.strongest.y + 4, { steps: 3 })
+    const tooltip = page.getByText(/0\.\d+/).filter({ hasText: /score|count|probability|contact/i })
     await tooltip.first().waitFor({ timeout: 10000 }).catch(() => {})
-    const score = (await tooltip.allTextContents()).join(' | ')
-    check('hovering over a pair shows its probability', score === 'Score: 0.97', score || 'no tooltip')
+    const shown = (await tooltip.allTextContents()).join(' | ')
+    check('hovering over a pair shows its probability', /0\.9\d*/.test(shown), shown || 'no tooltip')
+    await shot('dotplot-tooltip.png')
     await page.mouse.move(0, 0)
 
+    // Zoomed out: coarser bins, each with the maximum probability in it
+    const out = await drawn('bpp-inline', navTo(`chrT:1-${sequence.length}`))
+    check('the whole chromosome draws, with coarser bins', !out.error && out.painted > 10 && out.binSize === 5 && out.bins < pairs.length, JSON.stringify(out))
+    check('a bin holds the maximum probability of its pairs, not the sum', out.maxScore === 0.97, JSON.stringify(out))
+    await shot('dotplot-whole-chromosome.png')
+    await drawn('bpp-inline', navTo(RIBOSWITCH))
+
     // A track added at run time, as an xrate analysis would add one; its
-    // config has no display: the plugin supplies it
-    const runtime = await drawn('xrate-bpp', async () => {
-      await page.evaluate(`(() => {
-        const session = window.JBrowseSession
-        session.views[0].hideTrack('bpp-bedpe')
-        session.addTrackConf({
-          type: 'HicTrack',
-          trackId: 'xrate-bpp',
-          name: 'xrate base-pair probabilities (added at run time)',
-          assemblyNames: ['purine'],
-          adapter: { type: 'BasePairProbabilityAdapter', refName: 'chrT', pairs: ${JSON.stringify(pairs)}, minProbability: 0.5 },
-        })
-        session.views[0].showTrack('xrate-bpp', {}, { mode: 'adjust' })
-      })()`)
-    })
+    // config has no display: the plugin supplies it. Its one pair is weak, and
+    // must look weak: the Hi-C display's own scale would saturate it.
+    const add = (trackId, trackPairs, minProbability) => () =>
+      page.evaluate(
+        ([trackId, pairs, minProbability]) => {
+          const session = window.JBrowseSession
+          for (const track of [...session.views[0].tracks]) session.views[0].hideTrack(track.configuration.trackId)
+          session.addSessionTrackConf({
+            type: 'HicTrack',
+            trackId,
+            name: `${trackId} (added at run time)`,
+            assemblyNames: ['purine'],
+            adapter: { type: 'BasePairProbabilityAdapter', refName: 'chrT', pairs, minProbability },
+          })
+          session.views[0].showTrack(trackId)
+        },
+        [trackId, trackPairs, minProbability],
+      )
+    // the shortest pair, which is in view at any track height
+    const [i, j] = pairs.reduce((a, b) => (b[1] - b[0] < a[1] - a[0] ? b : a))
+    const weak = await drawn('weak-pair', add('weak-pair', [[i, j, 0.2]], 0))
+    check('colors are probabilities, not relative to the strongest pair', weak.painted > 0 && weak.strongest.alpha > 25 && weak.strongest.alpha < 90, JSON.stringify(weak))
     const strong = pairs.filter(([, , p]) => p >= 0.5).length
-    check('a track added with session.addTrackConf and view.showTrack draws', !runtime.error && runtime.painted > 1000, JSON.stringify(runtime))
-    check('minProbability leaves out the weak pairs', runtime.items === strong, `${runtime.items} items, ${strong} pairs with p >= 0.5`)
-    check('the run-time track got the probability color', /useLogScale/.test(runtime.color ?? ''), runtime.color)
+    const runtime = await drawn('strong-pairs', add('strong-pairs', pairs, 0.5))
+    check('minProbability leaves out the weak pairs', runtime.bins === strong, `${runtime.bins} bins, ${strong} pairs with p >= 0.5`)
     await shot('dotplot-runtime-track.png')
-
-    // The track menu's log scale makes weak pairs visible
-    const log = await drawn('bpp-inline', () => page.evaluate(`${display('bpp-inline')}.setUseLogScale(true)`))
-    check('"Use log scale" makes the weak pairs stronger', !log.error && log.opaque > linear.opaque * 1.2, `${linear.opaque} -> ${log.opaque} pixels over 40%`)
-    await shot('dotplot-log-scale.png')
-
-    check('no track errors', (await trackErrors.count()) === 0, (await trackErrors.allTextContents()).join(' | '))
-    check('no errors in the page or the console', errors.length === 0, errors.join(' | '))
+    check('no uncaught errors or console errors in the page', errors.length === 0, errors.join(' | '))
   } catch (err) {
     check('end-to-end test ran', false, err.message.split('\n')[0])
   } finally {

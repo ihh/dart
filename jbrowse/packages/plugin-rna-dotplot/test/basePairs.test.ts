@@ -1,7 +1,7 @@
 // The parsing and binning behind BasePairProbabilityAdapter, without JBrowse.
 import { describe, expect, it } from 'vitest'
 
-import { PairIndex, chooseResolution, contactRecords, parseBedpe, parseDotPlot, readPairs } from '../src/basePairs'
+import { PairIndex, contactMatrices, parseBedpe, parseDotPlot, readPairs } from '../src/basePairs'
 
 describe('the shared pairs contract', () => {
   it('reads [i, j] and [i, j, p], a pair without p counting as 1', () => {
@@ -81,19 +81,14 @@ describe('ViennaRNA dot plots', () => {
   })
 })
 
-describe('resolutions', () => {
-  it('uses 1 bp bins at high zoom and bins of at most 2 pixels when zoomed out', () => {
-    expect(chooseResolution(0.05)).toBe(1)
-    expect(chooseResolution(0.6)).toBe(1)
-    expect(chooseResolution(1)).toBe(2)
-    expect(chooseResolution(3)).toBe(5)
-    expect(chooseResolution(30)).toBe(50)
-    expect(chooseResolution(3, 4)).toBe(20)
-    expect(chooseResolution(1e9)).toBe(1000000)
-  })
-})
+// the contacts of every matrix, one object each
+function contacts(...args: Parameters<typeof contactMatrices>) {
+  return contactMatrices(...args).flatMap(({ region1Idx, region2Idx, bin1, bin2, counts }) =>
+    [...bin1].map((bin, k) => ({ bin1: bin, bin2: bin2[k], counts: Math.round(counts[k]! * 1000) / 1000, region1Idx, region2Idx })),
+  )
+}
 
-describe('contact records', () => {
+describe('contact matrices', () => {
   const byRef = new Map([
     [
       'chrT',
@@ -108,21 +103,21 @@ describe('contact records', () => {
   ])
 
   it('makes one record per pair at 1 bp, for pairs with both bases in view', () => {
-    const records = contactRecords(byRef, [{ refName: 'chrT', start: 90, end: 200 }], 1)
+    const records = contacts(byRef, [{ refName: 'chrT', start: 90, end: 200 }], 1)
     expect(records).toHaveLength(4)
     expect(records).toContainEqual({ bin1: 100, bin2: 140, counts: 0.98, region1Idx: 0, region2Idx: 0 })
     expect(records).toContainEqual({ bin1: 104, bin2: 112, counts: 0.05, region1Idx: 0, region2Idx: 0 })
   })
 
   it('bins by the maximum probability, not the sum, at coarser resolutions', () => {
-    const records = contactRecords(byRef, [{ refName: 'chrT', start: 0, end: 1000 }], 10)
+    const records = contacts(byRef, [{ refName: 'chrT', start: 0, end: 1000 }], 10)
     expect(records).toHaveLength(4)
     // 101-139 (0.3) and 102-138 (0.9) share the bin (10, 13)
     expect(records).toContainEqual({ bin1: 10, bin2: 13, counts: 0.9, region1Idx: 0, region2Idx: 0 })
     expect(records).toContainEqual({ bin1: 10, bin2: 14, counts: 0.98, region1Idx: 0, region2Idx: 0 })
     expect(records).toContainEqual({ bin1: 10, bin2: 11, counts: 0.05, region1Idx: 0, region2Idx: 0 })
     expect(records).toContainEqual({ bin1: 12, bin2: 30, counts: 0.7, region1Idx: 0, region2Idx: 0 })
-    const coarse = contactRecords(byRef, [{ refName: 'chrT', start: 0, end: 1000 }], 100)
+    const coarse = contacts(byRef, [{ refName: 'chrT', start: 0, end: 1000 }], 100)
     expect(coarse).toEqual([
       { bin1: 1, bin2: 1, counts: 0.98, region1Idx: 0, region2Idx: 0 },
       { bin1: 1, bin2: 3, counts: 0.7, region1Idx: 0, region2Idx: 0 },
@@ -130,17 +125,17 @@ describe('contact records', () => {
   })
 
   it('ignores other reference sequences', () => {
-    expect(contactRecords(byRef, [{ refName: 'chrU', start: 0, end: 1000 }], 1)).toEqual([])
+    expect(contacts(byRef, [{ refName: 'chrU', start: 0, end: 1000 }], 1)).toEqual([])
   })
 
   it('puts pairs between two displayed regions below the diagonal, whichever region is on the left', () => {
     const left = { refName: 'chrT', start: 0, end: 110 }
     const right = { refName: 'chrT', start: 130, end: 200 }
-    const records = contactRecords(byRef, [left, right], 1)
+    const records = contacts(byRef, [left, right], 1)
     expect(records).toHaveLength(3)
     expect(records).toContainEqual({ bin1: 100, bin2: 140, counts: 0.98, region1Idx: 0, region2Idx: 1 })
     // the same regions in the other order: the right one is now first
-    const swapped = contactRecords(byRef, [right, left], 1)
+    const swapped = contacts(byRef, [right, left], 1)
     expect(swapped).toContainEqual({ bin1: 140, bin2: 100, counts: 0.98, region1Idx: 0, region2Idx: 1 })
   })
 })
