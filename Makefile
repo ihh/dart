@@ -36,30 +36,49 @@
 PERL     ?= perl
 PYTHON   ?= python3
 
-# Optimization. The historical default for DART is -O3 -ffast-math.
+# Optimization. -O3 everywhere; -ffast-math only where FASTMATH_SRCS says.
 # -fno-finite-math-only keeps the IEEE semantics of infinities and NaNs, which
 # xrate relies on (log(0) = -inf is a valid score).
 #
-# Each arithmetic result still differs between compilers (gcc, clang,
-# Emscripten) by rounding only, but a discrete choice taken on a near-tie turns
-# that into a different answer: neighbour-joining takes its next join from the
-# smallest distance in the matrix, and a reported posterior is the ones at or
-# above a threshold. Built with -ffast-math, gcc and clang estimate different
-# trees for the 602 sequences of python/XGram/data/rf00001.stk, and the
-# reconstruction follows the tree; built without it, the two agree exactly.
-# Tests that compare such output supply a tree, which makes it portable (see
-# tests/regression/cases). Leaving -ffast-math out costs about 15% on codon EM
-# and 3% on a deep reconstruction.
-# The embedded Scheme interpreter (chibi-scheme, written in C) is always
-# compiled without -ffast-math, which would break its arithmetic.
+# -ffast-math lets the compiler reassociate and contract arithmetic, so each
+# result differs between compilers by rounding. That is harmless where a number
+# is the answer, and not where a comparison between two of them decides
+# something: neighbour-joining takes its next join from the smallest distance in
+# the matrix, so moving two near-equal distances either side of each other
+# builds a different tree, and everything drawn on that tree follows. So
+# -ffast-math is applied to the dynamic programming, which is where the time
+# goes, and withheld from everything else, tree estimation included.
+#
+# This does not make the builds agree bit for bit. Emscripten's libm differs
+# from the host's, so the WebAssembly build still estimates its own tree for the
+# 602 sequences of python/XGram/data/rf00001.stk, with or without -ffast-math;
+# only gcc and clang agree. Tests that compare such output supply a tree (see
+# tests/regression/cases).
+#
+# 'make FASTMATH=' compiles everything strictly. That costs little or nothing:
+# a Score is an integer (util/score.h), so the recursions -ffast-math is kept
+# for are mostly integer arithmetic and a lookup table, and it has little to
+# work on. Over five runs of codon EM the least CPU time was 6.56s with
+# -ffast-math everywhere, 6.91s with it here, and 6.47s with it nowhere, a
+# spread this machine cannot resolve. The embedded Scheme interpreter
+# (chibi-scheme, written in C) never gets -ffast-math, which would break its
+# arithmetic.
 FASTMATH ?= -ffast-math -fno-finite-math-only
+
+# The translation units compiled with $(FASTMATH): the ECFG dynamic programming
+# recursions, and nothing else. In particular util/score.cc is strict, because
+# it fills the lookup tables every Score goes through (util/score.h) using exp
+# and log, so reassociating those would move every score in the program,
+# distances included; and tree/nj.cc, tree/subdistmat.cc and seq/distmat.cc are
+# strict because they are the tree estimate itself.
+FASTMATH_SRCS ?= src/ecfg/ecfgdp.cc src/ecfg/fastprune.cc src/ecfg/emitjob.cc
 ifeq ($(WASM),1)
 # WebAssembly, via Emscripten. Usually invoked as 'make wasm'.
 VARIANT   = wasm
 CXX       = em++
 CC        = emcc
 AR        = emar
-OPTFLAGS ?= -O3 $(FASTMATH)
+OPTFLAGS ?= -O3
 CHIBI_OPTFLAGS ?= -O2
 # xrate relies on C++ exceptions, which Emscripten disables unless asked;
 # native WebAssembly exception handling is supported by all current browsers
@@ -80,7 +99,7 @@ else ifeq ($(SANITIZE),1)
 # number reader checks for overflow after multiplying).
 VARIANT   = sanitize
 SANITIZERS ?= -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
-OPTFLAGS ?= -O1 -g $(FASTMATH) $(SANITIZERS) -D_GLIBCXX_ASSERTIONS
+OPTFLAGS ?= -O1 -g $(SANITIZERS) -D_GLIBCXX_ASSERTIONS
 CHIBI_OPTFLAGS ?= -O1 -g $(SANITIZERS) -fno-sanitize=alignment,signed-integer-overflow
 export ASAN_OPTIONS ?= detect_leaks=0
 export UBSAN_OPTIONS ?= print_stacktrace=1
@@ -90,7 +109,7 @@ OPTFLAGS  = -g -O0 -include src/util/dartdebug.h
 CHIBI_OPTFLAGS = -g -O0
 else
 VARIANT  ?= release
-OPTFLAGS ?= -O3 $(FASTMATH)
+OPTFLAGS ?= -O3
 CHIBI_OPTFLAGS ?= -O2
 endif
 
@@ -144,6 +163,10 @@ MODULES  := ecfg scfg hsm irrev tree seq util newmat randlib
 
 LIB_SRCS := $(filter-out src/ecfg/xrate.cc,$(foreach m,$(MODULES),$(wildcard src/$(m)/*.cc)))
 LIB_OBJS := $(patsubst src/%.cc,$(BUILD)/obj/%.o,$(LIB_SRCS))
+
+# -ffast-math, for those objects only (see FASTMATH_SRCS above).
+FASTMATH_OBJS := $(patsubst src/%.cc,$(BUILD)/obj/%.o,$(FASTMATH_SRCS))
+$(FASTMATH_OBJS): CXXFLAGS += $(FASTMATH)
 
 # chibi-scheme core
 CHIBI_SRCS := $(addprefix $(CHIBI_DIR)/,gc.c sexp.c bignum.c gc_heap.c opcodes.c vm.c eval.c simplify.c)
