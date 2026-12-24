@@ -15,7 +15,7 @@ import {
 import { alphabetProblems, resolveParams } from '../src/core/analysis'
 import { basePairsTrack, segmentsTrack, structuresTrack, valuesTrack } from '../src/core/results'
 import { trackConfiguration, trackConfigurations } from '../src/core/tracks'
-import { dotBracket, pairProbabilities, pairedProbability, rowPairs, structuredRegions } from '../src/core/structure'
+import { covaryingPairs, dotBracket, pairProbabilities, pairedProbability, rowPairs, structuredRegions } from '../src/core/structure'
 import { mergeRows, mergeValues, ownsSpan, planWindows } from '../src/core/windows'
 import { grammarParameters, parseRun, setDefine } from '../src/core/xrateOutput'
 
@@ -242,6 +242,22 @@ describe('structure', () => {
     expect(dotBracket(regions[0]!.pairs, 0, 13)).toBe('((.(..).(..)))')
     // dropping a column drops its pair
     expect(dotBracket(regions[0]!.pairs, 0, 13, (c) => c !== 3)).toBe('((.....(..)))')
+  })
+
+  it('counts the base pairs that covary', () => {
+    // column 0 against column 4: gc, cg, gc, ug, so three kinds of pair
+    expect(covaryingPairs(['gaaac', 'caaag', 'gaaac', 'uaaag'], [{ i: 0, j: 4 }])).toBe(1)
+    // one kind only, however many rows hold it
+    expect(covaryingPairs(['gc', 'gc', 'gc'], [{ i: 0, j: 1 }])).toBe(0)
+    // a pair that no row resolves, or that only one row does, cannot covary
+    expect(covaryingPairs(['g-', '-c'], [{ i: 0, j: 1 }])).toBe(0)
+    expect(covaryingPairs(['gc', 'a-', 'nc'], [{ i: 0, j: 1 }])).toBe(0)
+    // t reads as u, so a DNA alignment covaries the same way
+    expect(covaryingPairs(['GC', 'TG'], [{ i: 0, j: 1 }])).toBe(1)
+    // combinations that are not canonical pairs are not counted
+    expect(covaryingPairs(['aa', 'cc'], [{ i: 0, j: 1 }])).toBe(0)
+    // the wobble counts as a pair, and differs from the Watson-Crick one
+    expect(covaryingPairs(['gu', 'gc'], [{ i: 0, j: 1 }])).toBe(1)
   })
 })
 

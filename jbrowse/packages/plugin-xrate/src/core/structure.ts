@@ -106,3 +106,26 @@ export function dotBracket(pairs: ColumnPair[], start: number, end: number, keep
   }
   return chars.join('')
 }
+
+// Canonical pairs, in both orientations: Watson-Crick and the GU wobble.
+const CANONICAL = new Set(['au', 'ua', 'gc', 'cg', 'gu', 'ug'])
+
+// How many of these base pairs covary: how many hold more than one kind of
+// canonical pair across the rows. The pair being conserved while the bases are
+// not is the substitution pattern that tells a real helix from a chance
+// complement, so this is what makes a predicted structure credible. A row with
+// a gap, an ambiguity or a non-canonical pair at the two columns is not
+// counted, and a pair that only one row resolves cannot covary.
+export function covaryingPairs(rows: string[], pairs: ColumnPair[]): number {
+  let covarying = 0
+  for (const { i, j } of pairs) {
+    const kinds = new Set<string>()
+    for (const row of rows) {
+      const pair = `${row[i] ?? ''}${row[j] ?? ''}`.toLowerCase().replace(/t/g, 'u')
+      if (CANONICAL.has(pair)) kinds.add(pair)
+      if (kinds.size > 1) break
+    }
+    if (kinds.size > 1) covarying++
+  }
+  return covarying
+}

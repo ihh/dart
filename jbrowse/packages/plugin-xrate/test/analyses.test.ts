@@ -194,4 +194,29 @@ describe('RNA structure in coding regions (XDecoder)', async () => {
     if (pairing.kind !== 'values') throw new Error('expected values')
     expect(pairing.values.filter((v) => v !== null).length).toBeGreaterThan(90)
   })
+
+  it('fits the rate classes before annotating, when asked', async () => {
+    const result = await runAnalysis(
+      analysis,
+      { alignment: purine, reference },
+      { maxSpan: 20, train: true, trainWindows: 1, trainColumns: 60 },
+      { run },
+    )
+    // the fitted grammar is among the run's files, and the summary says what
+    // it was fitted on
+    const trained = Object.keys(result.files ?? {}).find((f) => f.endsWith('-trained.eg'))
+    expect(trained).toBeDefined()
+    const summary = result.summary.find((item) => item.label === 'Trained on')
+    expect(summary?.value).toBe('1 window')
+    // the four rate-class multipliers are what moves; the 16 pairing
+    // probabilities are a const-pgroup and stay as RNA-Decoder published them
+    const grammar = result.files![trained!]!
+    const multipliers = [...grammar.matchAll(/\(rateClassMul\d\s+([\d.eE+-]+)\)/g)].map((m) => Number(m[1]))
+    expect(multipliers.length).toBe(4)
+    expect(multipliers.some((v, i) => v !== [3, 0.2, 1, 1][i])).toBe(true)
+    const pairing2 = [...grammar.matchAll(/\(PP([acgu]{2})\s+([\d.eE+-]+)\)/g)].slice(0, 16).map((m) => Number(m[2]))
+    expect(pairing2.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 3)
+    // and it still annotates
+    expect(result.tracks.map((t) => t.id)).toEqual(['pairs', 'pair-probabilities', 'structures', 'pairing', 'frame', 'rate'])
+  })
 })

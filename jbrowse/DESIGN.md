@@ -888,9 +888,11 @@ constraints hide from ordinary folding methods.
   is no later one.
 - **Parameters**: maximum structure span (`-l`, default 150), window size
   (default 1000 columns) and overlap (at least the span), strand (forward,
-  or the reverse complement for negative-strand viruses), whether to
-  train the base-pair probabilities on the alignment first (EM; most of
-  the grammar's rates are fixed at RNA-Decoder's published values), and
+  or the reverse complement for negative-strand viruses), whether to fit
+  the grammar to the alignment first (EM on a sample of windows, fitted
+  together in one job; what this moves is the four rate-class multipliers,
+  since the rates and the 16 pairing probabilities are held at
+  RNA-Decoder's published values as `const-rate` and `const-pgroup`), and
   optionally a CDS track to constrain `RdFrame` (`--constrain`, see
   [Two extensions to xrate](#two-extensions-to-xrate)), which both speeds
   the run up and stops it inferring a frame that contradicts the
@@ -913,8 +915,9 @@ constraints hide from ordinary folding methods.
 - **Interpretation aids**: a structured region is more credible if its
   pairing probability is high, if it is predicted in overlapping windows
   alike, and if its base pairs show compensatory changes; the structures
-  track lists, for each region, the number of base pairs with covariation
-  (computed in JavaScript from the alignment).
+  track lists, for each region, the number of base pairs with covariation —
+  those holding more than one kind of canonical pair across the rows —
+  as `covaryingBasePairs`, computed in JavaScript from the alignment.
 
 ### Validation
 

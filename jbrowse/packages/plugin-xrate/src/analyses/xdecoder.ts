@@ -38,6 +38,12 @@ const analysis: Analysis = {
       { value: '0.01', label: '0.01 \u2014 overlap four times the longest base pair' },
     ], help: "How close a windowed run's base-pair probabilities should be to a run on the whole alignment. XDecoder is the documented exception to the general rule: outside a structure it redraws the reading frame and rate class at every column, so it carries no state from one structure to the next, and an overlap of one span measured exact (doc/Windowing.md). The general rule needs two spans for 0.1 and four for 0.01" },
     { key: 'minProbability', label: 'Smallest base-pair probability shown', kind: 'number', default: 0.05, min: 0.001, max: 1, step: 0.01 },
+    { key: 'train', label: 'Fit the rate classes to this alignment first', kind: 'boolean', default: false,
+      help: "XDecoder holds its rates and its 16 pairing probabilities at RNA-Decoder's published values, as const-rate and const-pgroup; what training fits is the four rate-class multipliers, which say how much faster each class evolves. It costs one more run of the grammar for every round of EM, so it is off by default" },
+    { key: 'trainWindows', label: 'Windows to fit on', kind: 'integer', default: 3, min: 1, max: 20,
+      help: 'Spread evenly along the alignment, and fitted together in one job, so the result is a model of the whole alignment rather than of one region. Only used when fitting' },
+    { key: 'trainColumns', label: 'Columns to fit on per window', kind: 'integer', default: 250, min: 50, max: 2000,
+      help: 'Each sampled window is cut to this many columns. Fitting costs what annotating does, once per round, and that grows with the cube of the columns' },
   ],
   async run(run, input, params) {
     const { alignment, reference } = params.strand === 'reverse' ? reverseComplement(input.alignment, input.reference) : input
@@ -112,6 +118,15 @@ const analysis: Analysis = {
         : {}),
       window: Math.max(params.window as number, 2 * spans * maxSpan + 1),
       minProbability: params.minProbability as number,
+      ...(params.train
+        ? {
+            train: {
+              windows: params.trainWindows as number,
+              columnLimit: params.trainColumns as number,
+              label: 'Fit the rate classes',
+            },
+          }
+        : {}),
       label: 'Run XDecoder',
       reference,
       onPartial: (partial) => run.partial(toResult(partial)),

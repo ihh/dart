@@ -4,7 +4,7 @@
 
 import { type Alignment, type Reference, referencePositions } from './alignment'
 import { type GenomeFeature, columnAnnotationFeatures } from './annotations'
-import { type ColumnPair, dotBracket, structuredRegions } from './structure'
+import { type ColumnPair, covaryingPairs, dotBracket, structuredRegions } from './structure'
 
 import type { CommandRecord } from './run'
 
@@ -153,6 +153,7 @@ export function structuresTrack(
     for (let c = region.start; c <= region.end; c++) if (keep(c)) covered.push(positions[c]!)
     if (covered.length < 2 || !structure.includes('(')) continue
     const probabilities = region.pairs.map((p) => p.probability).filter((p): p is number => p !== undefined)
+    const covarying = covaryingPairs(alignment.rows, region.pairs.filter((p) => keep(p.i) && keep(p.j)))
     features.push({
       uniqueId: `${track.id}-${region.start}`,
       refName: reference.refName,
@@ -164,6 +165,7 @@ export function structuresTrack(
       structure,
       sequence,
       basePairs: structure.replace(/[^(]/g, '').length,
+      covaryingBasePairs: covarying,
       score: probabilities.length ? round(probabilities.reduce((a, b) => a + b, 0) / probabilities.length, 3)! : undefined,
       firstColumn: region.start + 1,
       lastColumn: region.end + 1,

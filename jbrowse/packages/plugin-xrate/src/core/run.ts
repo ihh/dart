@@ -68,6 +68,10 @@ export function distanceFromFocus(span: GenomeRegion | undefined, focus: GenomeR
 
 export interface RunSpec {
   alignment: Alignment
+  // further alignments for the same job, written into the same file after the
+  // first. xrate trains on every alignment it is given, so this is how a
+  // grammar is fitted to a sample of windows rather than to one of them.
+  moreAlignments?: Alignment[]
   // the grammar's text, or else one of xrate's presets
   grammar?: string
   grammarName?: string // its file name in the commands shown to the user
@@ -136,7 +140,9 @@ export class AnalysisRun {
 
   async xrate(spec: RunSpec, options: { priority?: () => number } = {}): Promise<RunOutput> {
     this.checkCancelled()
-    const files: Record<string, string> = { [ALIGNMENT]: toStockholm(spec.alignment) }
+    const files: Record<string, string> = {
+      [ALIGNMENT]: [spec.alignment, ...(spec.moreAlignments ?? [])].map((a) => toStockholm(a)).join(''),
+    }
     const args: string[] = []
     if (spec.grammar !== undefined) {
       const name = spec.grammarName ?? 'grammar.eg'

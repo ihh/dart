@@ -3,12 +3,14 @@
 // base-pair span, and merge the windows' predicted structures, base-pair
 // probabilities and per-column annotations.
 
-import { type Alignment, type Reference, columns } from '../core/alignment'
+import { type Alignment, type Reference, columns, sliceColumns } from '../core/alignment'
 import { type ColumnPair, pairProbabilities, rowPairs } from '../core/structure'
 import { type WindowSafety, bandedScfg, windowSafety, windowSummary } from '../core/mixing'
 import { type Window, mergeRows, mergeValues, ownsSpan } from '../core/windows'
 
 import type { RunOutput } from '../core/xrateOutput'
+import { TRAINED } from './training'
+
 import type { AnalysisRun } from '../core/run'
 import type { SummaryItem } from '../core/results'
 
@@ -40,6 +42,17 @@ export interface WindowedStructureOptions {
   // smallest base-pair probability reported
   minProbability: number
   args?: string[]
+  // fit the grammar before annotating, on a sample of the windows rather than
+  // on the whole alignment, which at genome scale is beyond an SCFG. Every
+  // window is then annotated with the fitted grammar.
+  train?: {
+    // how many windows to sample, spread evenly along the alignment
+    windows: number
+    // the most columns to train on from any one window
+    columnLimit: number
+    args?: string[]
+    label: string
+  }
   label: string
   // where the alignment is in the genome, so windows in view run first
   reference?: Reference
@@ -72,14 +85,19 @@ export async function windowedStructure(run: AnalysisRun, alignment: Alignment, 
   })
   if (safety.refusal) throw new Error(`This alignment is too long to run in one piece, and ${safety.refusal}`)
   const { size, overlap, stride } = safety.plan
+
+  const trained = options.train ? await trainOnWindows(run, alignment, size, stride, options, options.train) : undefined
+  const grammar = trained?.grammar ?? options.grammar
+  const grammarName = trained ? options.grammarName.replace(/\.eg$/, '-trained.eg') : options.grammarName
+
   const results = await run.windows(
     alignment,
     size,
     overlap,
     (windowAlignment) => ({
       alignment: windowAlignment,
-      grammar: options.grammar,
-      grammarName: options.grammarName,
+      grammar,
+      grammarName,
       args: ['-l', String(options.maxSpan), '-pp', '-mpp', String(options.minProbability), ...(options.args ?? [])],
       wiggle: true,
       label: options.label,
@@ -87,10 +105,59 @@ export async function windowedStructure(run: AnalysisRun, alignment: Alignment, 
     {
       reference: options.reference,
       stride,
-      onWindow: options.onPartial ? (done) => options.onPartial!(mergeWindows(done, length, safety, options)) : undefined,
+      onWindow: options.onPartial ? (done) => options.onPartial!(mergeWindows(done, length, safety, options, trained)) : undefined,
     },
   )
-  return mergeWindows(results, length, safety, options)
+  return mergeWindows(results, length, safety, options, trained)
+}
+
+// Fits the grammar to a sample of the windows. The sample is spread evenly
+// along the alignment so that it is not all of one region, and each window is
+// cut to the column limit, since training cost grows with the cube of the
+// columns for a grammar with base pairs. All of the sample goes to one job,
+// because xrate trains on every alignment it is given at once, which is what
+// makes the result a model of the whole alignment rather than of one window.
+async function trainOnWindows(
+  run: AnalysisRun,
+  alignment: Alignment,
+  size: number,
+  stride: number,
+  options: WindowedStructureOptions,
+  train: NonNullable<WindowedStructureOptions['train']>,
+): Promise<{ grammar: string; sampled: { start: number; columns: number }[]; bits?: number }> {
+  const length = columns(alignment)
+  const starts: number[] = []
+  for (let start = 0; start < length; start += stride) starts.push(start)
+  // evenly spaced, first and last included, and never the same window twice
+  const wanted = Math.max(1, Math.min(train.windows, starts.length))
+  const chosen = [...new Set(
+    Array.from({ length: wanted }, (_, k) => starts[wanted === 1 ? 0 : Math.round((k * (starts.length - 1)) / (wanted - 1))]!),
+  )]
+  const pieces = chosen.map((start) => {
+    const end = Math.min(start + Math.min(size, train.columnLimit), length)
+    return { start, columns: end - start, alignment: sliceColumns(alignment, start, end) }
+  })
+
+  run.expect(1)
+  const fitted = await run.xrate({
+    alignment: pieces[0]!.alignment,
+    moreAlignments: pieces.slice(1).map((p) => p.alignment),
+    grammar: options.grammar,
+    grammarName: options.grammarName,
+    args: ['-noa', '-l', String(options.maxSpan), ...(train.args ?? [])],
+    train: true,
+    label: train.label,
+  })
+  const grammar = fitted.files[TRAINED]
+  if (!grammar) throw new Error('xrate wrote no trained grammar')
+  const name = options.grammarName.replace(/\.eg$/, '-trained.eg')
+  run.inputs[name] = grammar
+  const bits = /\(final-bits\s+(-?[\d.eE+]+)\)/.exec(grammar)?.[1]
+  return {
+    grammar,
+    sampled: pieces.map(({ start, columns: n }) => ({ start, columns: n })),
+    bits: bits === undefined ? undefined : Number(bits),
+  }
 }
 
 // Merges the outputs of any of the windows (all of them, or those done so
@@ -100,6 +167,7 @@ function mergeWindows(
   length: number,
   safety: WindowSafety,
   options: WindowedStructureOptions,
+  trained?: { sampled: { start: number; columns: number }[]; bits?: number },
 ): WindowedStructure {
   const structure: ColumnPair[] = []
   const probabilities: ColumnPair[] = []
@@ -134,5 +202,15 @@ function mergeWindows(
     { label: 'Longest base pair allowed', value: `${options.maxSpan} columns` },
     { label: 'Predicted base pairs', value: structure.length },
   ]
+  if (trained) {
+    summary.push({
+      label: 'Trained on',
+      value: `${trained.sampled.length} window${trained.sampled.length === 1 ? '' : 's'}`,
+      detail: `columns ${trained.sampled.map(({ start, columns: n }) => `${start + 1}\u2013${start + n}`).join(', ')}; every window was then annotated with the fitted grammar`,
+    })
+    if (trained.bits !== undefined) {
+      summary.push({ label: 'Log-likelihood', value: `${trained.bits.toFixed(2)} bits`, detail: 'of the fitted grammar on the sampled windows' })
+    }
+  }
   return { structure, probabilities: probabilities.sort((a, b) => a.i - b.i || a.j - b.j), rows, wiggles, summary }
 }
