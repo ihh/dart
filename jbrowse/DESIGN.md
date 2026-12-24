@@ -921,16 +921,46 @@ constraints hide from ordinary folding methods.
 
 ### Validation
 
-1. The browser results equal the native program's on the same windows (they
-   are the same program; checked by a test, as for the other analyses).
-2. Windowed results agree with whole-alignment runs on alignments short
-   enough to run whole (a test on a few kilobases).
-3. Known structures in coding regions are found, on the
-   [test corpus](#phylo-grammar-analyses-in-jbrowse-design): the SARS-CoV-2
-   frameshift element (Rfam RF00507), the poliovirus 2C CRE, and the HIV-1
-   RRE and *gag-pol* frameshift site, from alignments of a few dozen
-   genomes each; AAV2's ITR structures should *not* be reported as
-   coding-region structures, since they lie outside the ORFs.
+**The browser reports what the program reports.** A test runs the analysis on
+an alignment short enough for one window and then runs xrate directly with the
+window's own command line: the base pairs it draws are exactly the pairs of the
+program's `SS_cons`, mapped through the reference row's gaps, and the reading
+frame it draws is at every column the phase that the program's `RdFrame` codon
+positions give. This is what catches a fault in the merging, the coordinates or
+the frame arithmetic, which is where a fault would be: the two runs are the
+same program on the same bytes.
+
+**Windows agree with whole alignments.** Measured in
+[doc/Windowing.md](../doc/Windowing.md#xdecoder): cut at three points in 2,000
+columns with `-l 100`, every one of `RdFrame`, `SS_cons` and `SubRate` came out
+identical to the whole-alignment run at every column of every piece, and the
+base-pair posteriors agreed to six decimal places. This is why the analysis
+overlaps windows by one span rather than two.
+
+**Annotated structures are found where they are annotated.**
+[tests/tools/validate-xdecoder.py](../tests/tools/validate-xdecoder.py) runs
+XDecoder on a window of a committed alignment around a feature that the
+reference's own GenBank record annotates, and compares the pairing inside the
+feature with the pairing through the rest of the window. On the
+[corpus](#phylo-grammar-analyses-in-jbrowse-design):
+
+| case | annotated | predicted | pairing probability |
+| --- | --- | --- | --- |
+| `sars-cov-2-frameshift` | `stem_loop 13476..13503`, the attenuator hairpin of the -1 frameshift element, inside ORF1ab | arms 13476–13484 and 13495–13503 | 0.667 mean inside, 0.002 outside |
+| `aav2-itr` | `repeat_region 1..145`, the inverted terminal repeat, outside the ORFs | nothing | 0.000 either side |
+
+Both arms of the predicted helix end exactly where the record's stem-loop does,
+and no column of the 740 flanking ones in that window is paired at all. The
+second annotated stem-loop there, `13488..13542`, is the pseudoknot, and a
+nested grammar cannot represent it: XDecoder finds the hairpin the frameshift
+element's attenuation needs and is blind to the knot by construction. The AAV2
+window shows that the ITR is not reported as a structure in coding sequence,
+which is the point of the control, though it predicts nothing anywhere in that
+window and so says nothing about sensitivity.
+
+The poliovirus 2C CRE and the HIV-1 RRE and *gag-pol* frameshift site are not
+cases here: neither record annotates them, so a run against them would be a run
+against coordinates taken from elsewhere.
 
 ## Performance
 
@@ -980,7 +1010,9 @@ deployments have; separate workers do not).
    (Pfold) as the first windowed analysis. *Done, and the overlap is now
    worked out from the grammar: see [Windows](#windows).*
 6. **XDecoder**: the outputs above, training, validation on viral
-   alignments.
+   alignments. Done: the six tracks, fitting the rate classes on a sample of windows, the
+  three validations above. A reading frame taken from a CDS track, through
+  xrate's `--constrain`, is not wired up.
 7. **Alignment sources**: the extension point, MAF tracks through
    mafviewer, then the protein aligner with codons threaded back, then
    Nextclade's aligner and FastTree, then VIRULIGN; spliced CDSs for

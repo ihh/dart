@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { findAnalysis } from '../src/analyses'
-import { parseAlignment, toStockholm } from '../src/core/alignment'
+import { parseAlignment, referencePositions, toStockholm } from '../src/core/alignment'
 import { parseRowName } from '../src/core/annotations'
 import { runAnalysis } from '../src/core/analysis'
 import { MemoryStore, cachedExecutor } from '../src/core/cache'
@@ -193,6 +193,46 @@ describe('RNA structure in coding regions (XDecoder)', async () => {
     const pairing = track(result, 'pairing')
     if (pairing.kind !== 'values') throw new Error('expected values')
     expect(pairing.values.filter((v) => v !== null).length).toBeGreaterThan(90)
+  })
+
+  it('annotates what the program annotates when run directly', async () => {
+    jobs.length = 0
+    const result = await runAnalysis(analysis, { alignment: purine, reference }, { maxSpan: 30 }, { run })
+    // one window, so the merged result has to be the whole-alignment result
+    expect(jobs).toHaveLength(1)
+    const direct = await runner.run({
+      args: jobs[0]!.filter((a) => a !== '-wig' && a !== 'annotation.wig'),
+      files: { 'XDecoder.eg': read('grammars/XDecoder.eg'), 'alignment.stk': toStockholm(purine) },
+    })
+    const row = (tag: string) => new RegExp(`#=GC ${tag}\\s+(\\S+)`).exec(direct.stdout)?.[1] ?? ''
+    // the genome position of each alignment column, which is not the column
+    // number: the reference row has gaps
+    const position = referencePositions(purine, reference)
+    // every pair of the directly-run structure, and no other
+    const arcs = track(result, 'pairs')
+    if (arcs.kind !== 'basePairs') throw new Error('expected base pairs')
+    expect(arcs.pairs.length).toBeGreaterThan(0)
+    expect(arcs.pairs.map(([i, j]) => `${i}-${j}`).sort()).toEqual(
+      rowPairs(row('SS_cons')).map(({ i, j }) => `${position[i]}-${position[j]}`).sort(),
+    )
+    // and, at every column, the reading frame that the program's codon
+    // positions give: the frame is the phase of the codon's first base, so a
+    // column holding the xth base of a codon at position p is in frame p - x
+    const codon = row('RdFrame')
+    expect(codon).not.toBe('')
+    const frame = track(result, 'frame')
+    if (frame.kind !== 'features') throw new Error('expected features')
+    expect(frame.features.length).toBeGreaterThan(0)
+    let checked = 0
+    for (const f of frame.features)
+      for (let c = f.firstColumn - 1; c < f.lastColumn; c++) {
+        // a column where the reference is gapped carries no genome position, so
+        // it is in no frame; a run of one frame may span one
+        if (position[c]! < 0 || codon[c] === '.') continue
+        expect(`frame ${(((position[c]! - Number(codon[c])) % 3) + 3) % 3}`).toBe(f.name)
+        checked++
+      }
+    expect(checked).toBeGreaterThan(90)
   })
 
   it('fits the rate classes before annotating, when asked', async () => {
