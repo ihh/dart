@@ -5,6 +5,8 @@
 //                'make wasm' in the repository root), and the licenses
 //   dist/aligner/ Nextclade's aligner as WebAssembly and its JavaScript
 //                bindings (built by 'make aligner-wasm'), and its license
+//   dist/fasttree/ FastTree as WebAssembly (built by 'make fasttree-wasm'),
+//                 if this build has it, and its license
 //   dist/grammars/ the grammars offered for training, fetched one at a time,
 //                with the index the plugin reads to list them. Which grammars
 //                these are is decided by tests/tools/grammar-library.py and
@@ -43,6 +45,30 @@ for (const [from, to] of copies) {
   }
   fs.mkdirSync(path.dirname(path.join(plugin, to)), { recursive: true })
   fs.copyFileSync(source, path.join(plugin, to))
+}
+// FastTree, if this build has it. It is GPL-2.0-or-later and xrate is
+// dual-licensed, so 'make fasttree-wasm' is a deliberate step and its absence
+// is not an error: the plugin falls back to xrate's own neighbor-joining. A
+// build that does include it can only be conveyed under the GPL, which is
+// what the message below is for (third_party/fasttree/README.md).
+const fastTree = [
+  ['bin/fasttree-web.mjs', 'dist/fasttree/fasttree-web.mjs'],
+  ['bin/fasttree-web.wasm', 'dist/fasttree/fasttree-web.wasm'],
+  ['third_party/fasttree/LICENSE', 'dist/fasttree/LICENSE-fasttree'],
+  ['third_party/fasttree/README.md', 'dist/fasttree/README-fasttree.md'],
+]
+const haveFastTree = fs.existsSync(path.join(repo, 'bin/fasttree-web.mjs'))
+if (haveFastTree) {
+  for (const [from, to] of fastTree) {
+    const source = path.join(repo, from)
+    if (!fs.existsSync(source)) {
+      console.error(`${from} not found: run 'make fasttree-wasm' in ${repo} first`)
+      process.exit(1)
+    }
+    fs.mkdirSync(path.dirname(path.join(plugin, to)), { recursive: true })
+    fs.copyFileSync(source, path.join(plugin, to))
+  }
+  console.log('Included FastTree (GPL-2.0-or-later): this build of the plugin is GPL-2.0-only, not dual-licensed')
 }
 // The grammar library: the index, and each grammar it names. The plugin
 // fetches these at run time, so they are copied rather than bundled.
@@ -87,5 +113,6 @@ fs.writeFileSync(
 )
 console.log(
   `Copied xrate into src/xrate and dist/xrate, the aligner into dist/aligner, ` +
+    `${haveFastTree ? 'FastTree into dist/fasttree, ' : ''}` +
     `and ${library.grammars.length} grammars (${Math.round(libraryBytes / 1024)} kB) into dist/grammars`,
 )

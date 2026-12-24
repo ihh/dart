@@ -347,10 +347,9 @@ In order of value for the effort:
    a reference-anchored codon aligner rejects what it cannot read in frame,
    where a model that infers the frame treats a frameshift as something to
    report.
-5. **Trees**: neighbor-joining by xrate (as today) is quick but crude;
-   FastTree (biowasm ships 2.1.11 and 2.2.0, with SIMD builds; ViralWasm
-   uses it) gives maximum-likelihood trees for thousands of sequences;
-   xrate can then fit branch lengths under the analysis's own model.
+5. **Trees**: neighbor-joining by xrate is quick but crude, and FastTree
+   gives approximately-maximum-likelihood trees for far more sequences.
+   Built; see [Trees](#trees).
 6. **Genes, by way of msaview**: msaview displays an alignment and builds a
    neighbour-joining tree from it, and `msa-parsers` reads Stockholm, so it
    both consumes xrate's output format and supplies the `#=GF NH` tree a
@@ -399,6 +398,47 @@ here (`treeFitsRows`): `nhLocation` names the tree of the whole alignment,
 and a region some species are absent from needs one estimated instead. The
 adapter's default `nhLocation` is the placeholder `/path/to/my.nh`, which is
 not a file, so it is not taken for one.
+
+#### Trees
+
+Every analysis needs a tree, and `core/run.ts` estimates one when the
+alignment has none. `core/treeSource.ts` is the extension point: a source
+offers a **topology** for an alignment, and declines the ones it cannot
+improve on. xrate then fits the branch lengths (`-obl`).
+
+The branch lengths are the point of that split. A source's own come from its
+own model, not from the grammar the analysis is about to run, and using them
+as they stand is worse than doing nothing. On `data/xrate/Purine.stock` (37
+sequences, 104 columns), scored with `grammars/rev.eg`:
+
+| Tree | Inside score |
+| --- | --- |
+| xrate `-nj -obl`, which is what runs without a source | −5067.43 bits |
+| FastTree topology, xrate `-obl` branch lengths | **−4690.81 bits** |
+| FastTree topology and FastTree branch lengths | −7546.03 bits |
+
+So the topology is worth 376.6 bits here, and it is only collected if the
+lengths are refitted. The run summary names the source and says that the
+lengths are xrate's.
+
+**FastTree** (`tree/fastTreeSource.ts`, `third_party/fasttree/`) is
+FastTree 2.2.1 as one self-contained C file, built to WebAssembly by `make
+fasttree-wasm` (241 kB). It declines an alignment of fewer than four
+sequences, which have no topology to find. The rows go to it under
+placeholder names, and the real names go back into the Newick afterwards: a
+name out of a Stockholm file may hold characters Newick gives a meaning to,
+and a tree xrate cannot read is worse than no tree. It is run with
+`-nosupport`, since support values are node labels that xrate's Newick
+reader has no use for.
+
+It is **not part of the default build**, and that is a licensing decision,
+not a packaging one: FastTree is GPL-2.0-or-later with no permissive
+alternative, and xrate is dual-licensed GPL-2.0-only **or** Apache-2.0, so a
+build of the two together can only be conveyed under the GPL. So the source
+reports itself unavailable when the artefact is absent and the analyses fall
+back to xrate's own tree; `scripts/copy-xrate.mjs` copies it only if it is
+there, and says what including it means. See `third_party/fasttree/README.md`
+and the root `LICENSE`.
 
 #### biowasm and Aioli
 
@@ -1116,8 +1156,9 @@ deployments have; separate workers do not).
    mafviewer are done (see [Whole-genome alignment
    tracks](#whole-genome-alignment-tracks)); then the protein aligner with
    codons threaded back, then Nextclade's aligner and FastTree, then
-   VIRULIGN; msaview interoperation. Spliced CDSs for dN/dS are done: see
-   [Splicing a coding sequence](#splicing-a-coding-sequence).
+   VIRULIGN; msaview interoperation. Spliced CDSs for dN/dS are done (see
+   [Splicing a coding sequence](#splicing-a-coding-sequence)), and so is
+   FastTree (see [Trees](#trees)).
 8. **General training and selected regions**, and the two xrate extensions
    (`--constrain`, `--params`). Done.
 9. **JBrowse 5**: the plugins are on it. *Done: the menus are

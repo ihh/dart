@@ -6,6 +6,7 @@
 import jukesCantor from '@grammars/jukescantor.eg?raw'
 
 import { type Alignment, type Reference, columns, referencePositions, sliceColumns, toStockholm } from './alignment'
+import { treeSourceFor } from './treeSource'
 import { type Window, planWindows } from './windows'
 import { type RunOutput, type XrateJob, type XrateResult, parseRun } from './xrateOutput'
 
@@ -115,6 +116,8 @@ export class AnalysisRun {
   readonly inputs: Record<string, string> = {}
   // the tree estimated by withTree, if it was needed
   estimatedTree?: string
+  // the tree source whose topology it was fitted to, if there was one
+  treeSourceName?: string
   private done = 0
   private total = 0
   private cached = 0
@@ -176,18 +179,40 @@ export class AnalysisRun {
     return parseRun(result, { wiggle: spec.wiggle ? WIGGLE : undefined, gff: spec.gff ? GFF : undefined })
   }
 
-  // The alignment with a tree: its own, or one estimated by neighbor-joining
-  // and branch-length optimization under the Jukes-Cantor model (a regular
-  // grammar, so this is quick even for long alignments).
+  /**
+   * The alignment with a tree: its own, or one estimated here.
+   *
+   * The topology comes from a registered tree source if one will take this
+   * alignment (core/treeSource.ts), and otherwise from xrate's own
+   * neighbor-joining. Either way xrate fits the branch lengths under the
+   * Jukes-Cantor model (a regular grammar, so this is quick even for long
+   * alignments); a source's own branch lengths come from its own model and are
+   * worse than xrate's, so they are never used as they stand.
+   */
   async withTree(alignment: Alignment): Promise<Alignment> {
     if (alignment.tree) return alignment
+    const source = await treeSourceFor({ alignment, signal: this.context.signal })
+    let topology: string | undefined
+    if (source) {
+      try {
+        topology = await source.tree({ alignment, signal: this.context.signal })
+        this.treeSourceName = source.name
+      } catch (error) {
+        // a source that fails is reported and then left out of it: a tree from
+        // xrate is better than no analysis
+        this.context.log?.(
+          `${source.name} could not build a tree, so xrate's own is used: ${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+    }
     this.expect(1)
     const output = await this.xrate({
-      alignment,
+      // the topology goes in on the alignment, as a tree xrate is to refit
+      alignment: topology ? { ...alignment, tree: topology } : alignment,
       grammar: jukesCantor,
       grammarName: 'jukescantor.eg',
-      args: ['-nj', '-obl', '-noa'],
-      label: 'Estimate the tree',
+      args: [...(topology ? [] : ['-nj']), '-obl', '-noa'],
+      label: topology ? `Fit branch lengths to the ${source!.name} tree` : 'Estimate the tree',
     })
     if (!output.tree) throw new Error('xrate did not estimate a tree')
     this.estimatedTree = output.tree

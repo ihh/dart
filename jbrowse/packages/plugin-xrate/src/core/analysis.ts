@@ -128,5 +128,17 @@ export async function runAnalysis(
   const run = new AnalysisRun(context)
   const result = await analysis.run(run, input, params)
   const alignment = { ...input.alignment, tree: input.alignment.tree ?? run.estimatedTree }
-  return { ...result, files: { 'alignment.stk': toStockholm(alignment), ...result.files } }
+  // where the tree came from, for every analysis at once: the analyses do not
+  // choose it, so none of them is the place to say so
+  const summary = run.treeSourceName
+    ? [
+        ...result.summary,
+        {
+          label: 'Tree',
+          value: run.treeSourceName,
+          detail: 'the topology is its; the branch lengths are fitted by xrate, under Jukes-Cantor',
+        },
+      ]
+    : result.summary
+  return { ...result, summary, files: { 'alignment.stk': toStockholm(alignment), ...result.files } }
 }

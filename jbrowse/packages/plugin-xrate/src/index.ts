@@ -4,6 +4,8 @@ import { isAbstractMenuManager } from '@jbrowse/core/util'
 import { nextcladeAlignmentSource } from './aligner/nextcladeSource'
 import { ANALYSES } from './analyses'
 import { registerAlignmentSource } from './core/alignmentSource'
+import { registerTreeSource } from './core/treeSource'
+import { fastTreeSource } from './tree/fastTreeSource'
 import XrateAdapterF from './XrateAdapter'
 import XrateAnalysisViewF from './XrateAnalysisView'
 import installMenus from './menus'
@@ -11,6 +13,7 @@ import XrateValuesAdapterF from './XrateValuesAdapter'
 import XrateViewF from './XrateView'
 import { version } from './version'
 import './alignerBase'
+import './fastTreeBase'
 import './grammarsBase'
 import './xrateBase'
 
@@ -30,6 +33,9 @@ export default class XratePlugin extends Plugin {
 
   install(pluginManager: PluginManager) {
     registerAlignmentSource(nextcladeAlignmentSource())
+    // asked for a topology only when its WebAssembly is in this build, and
+    // the analyses fall back to xrate's own neighbor-joining when it is not
+    registerTreeSource(fastTreeSource)
     XrateAdapterF(pluginManager)
     XrateValuesAdapterF(pluginManager)
     XrateViewF(pluginManager)

@@ -25,10 +25,23 @@ take precedence for those parts:
   - python/XGram/: by Andreas Heger, under the GNU General Public License,
     version 2 or (at your option) any later version, only.
   - perl/Newick.pm: by Rutger A. Vos, under the same terms as Perl itself.
+  - third_party/fasttree/: FastTree, by Morgan N. Price, Copyright (C)
+    2008-2015 The Regents of the University of California, under the GNU
+    General Public License, version 2 or (at your option) any later version,
+    only.
 
 Everything needed to build and run xrate (natively or as WebAssembly) is
-under the dual license or a permissive license above; python/XGram and
-perl/Newick.pm are optional tools.
+under the dual license or a permissive license above; python/XGram,
+perl/Newick.pm and third_party/fasttree are optional tools.
+
+FastTree has no permissive alternative to the GPL, so a program built from
+it and xrate together can only be conveyed under the GPL. It is therefore
+not part of any default build and nothing depends on it: `make
+fasttree-wasm` builds it and nothing else does, and the JBrowse plugin uses
+it only when the artifact is there, falling back to xrate's own
+neighbor-joining when it is not. A distribution that includes the built
+artifact, which includes a build of the plugin made after that target was
+run, is GPL-2.0-only rather than dual-licensed.
 
 The JBrowse RNA visualization plugins (jbrowse/packages/plugin-rna-arcs,
 plugin-rna-dotplot and plugin-rna-structure), which contain no xrate code,

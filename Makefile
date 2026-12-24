@@ -245,7 +245,7 @@ SCHEME_EMBEDDED_SRC := src/util/scheme_embedded.cc
 # ---------------------------------------------------------------------------
 # Targets
 
-.PHONY: all wasm wasm-binaries web jbrowse aligner aligner-wasm aligner-test grammar-library test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated doc doc-test clean
+.PHONY: all wasm wasm-binaries web jbrowse aligner aligner-wasm aligner-test fasttree-wasm grammar-library test test-wasm test-web check-gc gc-stress-binaries check-sanitize generate check-generated doc doc-test clean
 .DEFAULT_GOAL := all
 
 all: $(XRATE)
@@ -310,6 +310,20 @@ grammar-library: $(XRATE)
 # which 'pnpm copy-xrate' copies into the plugin. wasm-bindgen's version has
 # to match the wasm-bindgen crate's, so install it with
 #   cargo install wasm-bindgen-cli --version 0.2.106 --locked
+# FastTree, for the topology of a tree with many sequences; xrate then fits
+# the branch lengths under the analysis's own model. It is GPL-2.0-or-later
+# and xrate is dual-licensed, so this is deliberately not part of 'all' or
+# 'wasm' and nothing depends on it: see third_party/fasttree/README.md.
+FASTTREE_SRC  := third_party/fasttree/FastTree.c
+FASTTREE_WASM := $(BINDIR)/fasttree-web.mjs
+FASTTREE_LDFLAGS ?= -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createFastTree -sINVOKE_RUN=0 \
+  -sFORCE_FILESYSTEM=1 -sEXPORTED_RUNTIME_METHODS=callMain,FS -sENVIRONMENT=web,worker,node \
+  -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=1
+
+fasttree-wasm: | $(BINDIR)
+	@command -v emcc >/dev/null || { echo "emcc not found: install the Emscripten SDK (https://emscripten.org) and run 'source emsdk_env.sh'" >&2; exit 1; }
+	emcc -O2 -DNO_SSE $(FASTTREE_LDFLAGS) -o $(FASTTREE_WASM) $(FASTTREE_SRC) -lm
+
 aligner-wasm:
 	@command -v cargo >/dev/null || { echo "cargo not found: install Rust (https://rustup.rs)" >&2; exit 1; }
 	@command -v wasm-bindgen >/dev/null || { echo "wasm-bindgen not found: cargo install wasm-bindgen-cli --version 0.2.106 --locked" >&2; exit 1; }
@@ -426,7 +440,7 @@ $(BINDIR):
 	mkdir -p $@
 
 clean:
-	rm -rf build $(XRATE) $(WASM_NODE) $(WASM_NODE:.js=.wasm) $(WASM_WEB) $(WASM_WEB:.mjs=.wasm)
+	rm -rf build $(XRATE) $(WASM_NODE) $(WASM_NODE:.js=.wasm) $(WASM_WEB) $(WASM_WEB:.mjs=.wasm) $(FASTTREE_WASM) $(FASTTREE_WASM:.mjs=.wasm)
 
 -include $(LIB_OBJS:.o=.d) $(CHIBI_OBJS:.o=.d) $(BUILD)/obj/ecfg/xrate.d \
          $(patsubst tests/unit/%.cc,$(BUILD)/obj/tests/%.d,$(UNIT_TEST_SRCS))
