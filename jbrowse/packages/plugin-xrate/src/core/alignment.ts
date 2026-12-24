@@ -19,6 +19,12 @@ export interface Alignment {
 // if reverse, the reverse strand (positions then decrease along the row).
 export interface Reference extends ReferenceMapping {
   row: string
+  // The genome position of each column, where the alignment is not one
+  // contiguous stretch of the genome: a coding sequence spliced out of its
+  // introns (core/splice.ts). Set, it is what every result track maps
+  // through, and start and reverse describe only where the first column is
+  // and which way the positions run.
+  positions?: Int32Array
 }
 
 export function columns(alignment: Alignment) {
@@ -180,9 +186,18 @@ export function referenceIndex(alignment: Alignment, reference: Reference) {
 }
 
 // For each column, the 0-based genome position of the reference's residue,
-// or -1 where the reference has a gap.
+// or -1 where the reference has a gap. A spliced reference carries its own,
+// since its positions jump at every intron.
 export function referencePositions(alignment: Alignment, reference: Reference) {
-  return columnPositions(alignment.rows[referenceIndex(alignment, reference)]!, reference)
+  if (!reference.positions) return columnPositions(alignment.rows[referenceIndex(alignment, reference)]!, reference)
+  // a mismatch here would put the results at the wrong place in the genome
+  // quietly, so it is an error rather than something to work around
+  if (reference.positions.length !== columns(alignment)) {
+    throw new Error(
+      `The reference has ${reference.positions.length} column positions but the alignment has ${columns(alignment)} columns`,
+    )
+  }
+  return reference.positions
 }
 
 // The reference's sequence (without gaps) in columns [start, end), in the

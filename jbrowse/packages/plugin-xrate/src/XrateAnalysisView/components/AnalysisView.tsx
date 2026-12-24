@@ -32,8 +32,8 @@ import { findAnalysis } from '../../analyses'
 import { type Alignment, columns, parseAlignment, parseUnalignedFasta, regionColumns, restrictToRegion, toStockholm } from '../../core/alignment'
 import { type AlignmentRequest, sourcesFor } from '../../core/alignmentSource'
 import { type Analysis, type ParamSpec, defaultParams, runAnalysis } from '../../core/analysis'
-import { type CodingRegion, parseRowName } from '../../core/annotations'
-import { codingRegions, featureTracks } from '../codingRegions'
+import { type CodingRegion, type CodingTranscript, parseRowName } from '../../core/annotations'
+import { codingRegions, codingTranscripts, featureTracks } from '../codingRegions'
 import { mafAlignment, mafTracks } from '../mafAlignment'
 import type { AnalysisResult } from '../../core/results'
 import type { GenomeRegion } from '../../core/run'
@@ -182,22 +182,33 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
   // a parameter that names a feature track is resolved here, where the session
   // is, so that the analyses themselves never reach into JBrowse
   let regions: CodingRegion[] | undefined
+  let transcripts: CodingTranscript[] | undefined
   for (const spec of analysis.params) {
-    if (spec.kind !== 'track' || spec.reads !== 'codingRegions') continue
+    if (spec.kind !== 'track') continue
     const trackId = String(model.params[spec.key] ?? '')
     if (!trackId) continue
+    const where = {
+      refName: reference.refName,
+      start: reference.start,
+      end: reference.start + columns(alignment),
+      assemblyName: model.assemblyName,
+    }
     try {
-      regions = await codingRegions(session as never, pluginManager, trackId, {
-        refName: reference.refName,
-        start: reference.start,
-        end: reference.start + columns(alignment),
-        assemblyName: model.assemblyName,
-      })
+      if (spec.reads === 'codingTranscripts') transcripts = await codingTranscripts(session as never, pluginManager, trackId, where)
+      else regions = await codingRegions(session as never, pluginManager, trackId, where)
     } catch (error) {
       model.failRun(`${spec.label}: ${error instanceof Error ? error.message : String(error)}`)
       return
     }
-    if (!regions.length) model.appendLog(`${spec.label}: that track holds no coding sequence here, so the reading frame is left to the grammar`)
+    if (spec.reads === 'codingTranscripts') {
+      if (!transcripts?.length) {
+        model.failRun(`${spec.label}: that track holds no coding sequence here, so there is no gene to splice`)
+        return
+      }
+      model.appendLog(`${spec.label}: ${transcripts.map((t) => t.name).join(', ')}`)
+    } else if (!regions?.length) {
+      model.appendLog(`${spec.label}: that track holds no coding sequence here, so the reading frame is left to the grammar`)
+    }
   }
 
   const views = () => session.views as unknown as ViewLike[]
@@ -249,7 +260,7 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
   }
   const pool = xratePool()
   try {
-    const result = await runAnalysis(analysis, { alignment, reference, codingRegions: regions }, model.params, {
+    const result = await runAnalysis(analysis, { alignment, reference, codingRegions: regions, codingTranscripts: transcripts }, model.params, {
       run: model.useCache ? cachedExecutor(pool.run, resultStore(), { build: xrateBuild }) : pool.run,
       progress: (progress) => model.setProgress(progress),
       log: (line) => model.appendLog(line),

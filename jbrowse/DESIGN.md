@@ -838,9 +838,8 @@ codon by codon?*
   The analysis takes the CDS from an annotation track (start, end, strand,
   phase), extracts its columns from the alignment, and checks the frame (no
   frameshifting gaps, no internal stop codons in the reference; other stop
-  codons become gaps). Version 1 handles single-exon CDSs (prokaryotes,
-  viruses, or a selected exon in frame); spliced CDSs need their exons'
-  columns concatenated.
+  codons become gaps). Spliced CDSs are handled: see [Splicing a coding
+  sequence](#splicing-a-coding-sequence).
 - **Time**: codon models are slow to train. For 500 codons of 12
   sequences, M0 takes about 30 s for each of the null and the full model
   (it needs `-mi 1e-5` to converge); annotating 1,000 codons with the ω
@@ -848,8 +847,8 @@ codon by codon?*
   2.16 for true values 0.2, 1 and 2, and the class of 97% of codons was
   right.
 - **Implemented** as `analyses/dnds.ts`, with `analyses/codons.ts` for the
-  frame. Version 1 takes the alignment as given rather than from a CDS
-  annotation track (which is the seam left for the reading-frame track):
+  frame and `core/splice.ts` for the exons. Without a coding-sequence track
+  the alignment is read as it lies:
   the user says which column the first codon starts at, and the analysis
   trims to a whole number of codons, moves the reference's start over the
   columns it dropped, replaces stop codons with gaps, counts the codons
@@ -869,6 +868,48 @@ codon by codon?*
   grammar and recover the class of 88.5% of codons, the
   purifying/neutral/positive group of 90.0%, an AUC of 0.999 for `P(ω > 1)`
   and a correlation of 0.96 between log `MeanOmega` and log ω.
+
+#### Splicing a coding sequence
+
+A codon grammar reads three columns at a time, which means something only if
+consecutive columns are consecutive bases of the coding sequence. Over a
+spliced gene the alignment as it lies is not that: intron columns would be
+read as coding, and the frame would be lost at every exon boundary.
+
+`core/splice.ts` takes the CDS parts of one transcript and gathers the
+columns they cover into an alignment the codon grammars can read, together
+with the genome position of each of its columns. A minus-strand gene is
+reverse-complemented, so the first column is the first base of the start
+codon and the sequence reads 5′ to 3′ however it lies in the genome.
+
+The results come back out through those positions, and a feature is broken
+wherever they stop being consecutive (`columnAnnotationFeatures` in
+`core/annotations.ts`, which does this already because a reference row can
+jump), so a run of codons in one ω class comes out as one feature per exon.
+That is also why a spliced reference carries its positions explicitly
+(`Reference.positions`): they are not one contiguous stretch of the genome,
+so they cannot be counted off from a start.
+
+Three details decide whether the frame is right.
+
+- **The phase comes from the first exon the alignment actually holds**, not
+  from the first exon of the gene. A view showing the middle of a gene has
+  neither the start codon nor the earlier exons.
+- **And from how far into that exon the alignment starts.** Phase is the
+  codon position of the exon's own first base; the first base here may be
+  further along, and the two add.
+- **Columns where the reference is gapped are left out.** They have no
+  genome position, so no exon covers them, and an insertion relative to the
+  reference is not part of its reading frame.
+
+Of the transcripts the track reports, the one with the most coding sequence
+is used: a gene's transcripts share most of their coding sequence, so the
+longest covers the region best. The summary names it and lists the others.
+
+The test is that splicing is right exactly when it reconstructs the coding
+sequence: a simulated 80-codon gene is buried in introns, with exon
+boundaries falling mid-codon, and the spliced run returns the same ω and κ
+as the same alignment analysed unspliced, to six decimal places.
 
 ### RNA structure prediction
 
@@ -1075,7 +1116,8 @@ deployments have; separate workers do not).
    mafviewer are done (see [Whole-genome alignment
    tracks](#whole-genome-alignment-tracks)); then the protein aligner with
    codons threaded back, then Nextclade's aligner and FastTree, then
-   VIRULIGN; spliced CDSs for dN/dS; msaview interoperation.
+   VIRULIGN; msaview interoperation. Spliced CDSs for dN/dS are done: see
+   [Splicing a coding sequence](#splicing-a-coding-sequence).
 8. **General training and selected regions**, and the two xrate extensions
    (`--constrain`, `--params`). Done.
 9. **JBrowse 5**: the plugins are on it. *Done: the menus are

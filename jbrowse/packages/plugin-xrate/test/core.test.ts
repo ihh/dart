@@ -14,7 +14,7 @@ import {
 } from '../src/core/alignment'
 import { alphabetProblems, resolveParams } from '../src/core/analysis'
 import { frameAnnotation } from '../src/core/annotations'
-import { codingRegionsOf, featureTracks } from '../src/XrateAnalysisView/codingRegions'
+import { codingRegionsOf, codingTranscriptsOf, featureTracks } from '../src/XrateAnalysisView/codingRegions'
 import { basePairsTrack, segmentsTrack, structuresTrack, valuesTrack } from '../src/core/results'
 import { trackConfiguration, trackConfigurations } from '../src/core/tracks'
 import { covaryingPairs, dotBracket, pairProbabilities, pairedProbability, rowPairs, structuredRegions } from '../src/core/structure'
@@ -427,6 +427,44 @@ describe('coding sequence from a feature track', () => {
       // previous codon is here and the first base is its third
       { start: 100, end: 200, phase: 0, strand: 1 },
       { start: 300, end: 400, phase: 1, strand: 1 },
+    ])
+  })
+
+  it('groups the CDS parts into the transcripts they hang off', () => {
+    const gene = feature({
+      type: 'gene',
+      start: 100,
+      end: 900,
+      subfeatures: [
+        feature({ type: 'mRNA', id: 't1', name: 'GENE1-201', start: 100, end: 900, subfeatures: [
+          feature({ type: 'CDS', start: 100, end: 200, strand: 1, phase: 0 }),
+          feature({ type: 'exon', start: 100, end: 200 }),
+          feature({ type: 'CDS', start: 800, end: 900, strand: 1, phase: 0 }),
+        ] }),
+        feature({ type: 'mRNA', id: 't2', name: 'GENE1-202', start: 100, end: 300, subfeatures: [
+          feature({ type: 'CDS', start: 100, end: 300, strand: 1, phase: 0 }),
+        ] }),
+      ],
+    })
+    const transcripts = codingTranscriptsOf([gene])
+    // the one with the most coding sequence first: that is the one a region
+    // of the gene is most likely to be part of
+    expect(transcripts.map((t) => [t.name, t.parts.length])).toEqual([
+      ['GENE1-201', 2],
+      ['GENE1-202', 1],
+    ])
+    expect(transcripts[0]!.parts.map((p) => p.start)).toEqual([100, 800])
+  })
+
+  it('groups CDS parts that share a name, where a track holds no transcript', () => {
+    const transcripts = codingTranscriptsOf([
+      feature({ type: 'CDS', name: 'rpoA', start: 100, end: 200, strand: 1, phase: 0 }),
+      feature({ type: 'CDS', name: 'rpoA', start: 300, end: 400, strand: 1, phase: 1 }),
+      feature({ type: 'CDS', name: 'rpoB', start: 500, end: 560, strand: 1, phase: 0 }),
+    ])
+    expect(transcripts.map((t) => [t.name, t.parts.length])).toEqual([
+      ['rpoA', 2],
+      ['rpoB', 1],
     ])
   })
 

@@ -319,6 +319,14 @@ export function parseAnnotationChoice(text: string): AnnotationChoice {
 
 // A stretch of coding sequence on the reference, as a feature track gives it:
 // half-open, in the reference's own coordinates.
+// One transcript's coding sequence: the CDS parts that make it up, which an
+// analysis splices together (core/splice.ts).
+export interface CodingTranscript {
+  id: string
+  name: string
+  parts: CodingRegion[]
+}
+
 export interface CodingRegion {
   start: number
   end: number

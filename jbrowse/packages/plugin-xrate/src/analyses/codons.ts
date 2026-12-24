@@ -76,7 +76,13 @@ export function inFrame(alignment: Alignment, reference: Reference, frame: numbe
   })
   return {
     alignment: { ...alignment, rows },
-    reference: { ...reference, start: reference.reverse ? reference.start - dropped : reference.start + dropped },
+    reference: {
+      ...reference,
+      start: reference.reverse ? reference.start - dropped : reference.start + dropped,
+      // a spliced reference carries a position per column, so the columns
+      // trimmed here come off it too
+      ...(reference.positions ? { positions: reference.positions.slice(trimmedStart, trimmedStart + kept) } : {}),
+    },
     trimmedStart,
     trimmedEnd,
     stops,

@@ -26,15 +26,17 @@ import dndsClasses from '@grammars/analyses/dnds-classes.eg?raw'
 import dndsM0 from '@grammars/analyses/dnds-m0.eg?raw'
 
 import { type InFrame, frameProblems, frameSummary, inFrame } from './codons'
+import { type SplicedCds, spliceCds, spliceProblems, spliceSummary } from '../core/splice'
 import { type WindowedAnnotation, meanSegment, windowedAnnotation } from './windowedAnnotation'
 import { columns } from '../core/alignment'
 import { segmentsTrack, valuesTrack } from '../core/results'
 import { grammarParameters, logLikelihood, setDefine } from '../core/xrateOutput'
 
-import type { Analysis } from '../core/analysis'
+import type { Analysis, AnalysisInput, Params } from '../core/analysis'
+import type { CodingTranscript } from '../core/annotations'
 import type { AnalysisResult, ResultTrack, SegmentLabel, SummaryItem } from '../core/results'
 import type { AnalysisRun } from '../core/run'
-import type { Alignment } from '../core/alignment'
+import type { Alignment, Reference } from '../core/alignment'
 
 // The class omegas of grammars/analyses/dnds-classes.eg, lowest first, and
 // which of them are above 1 (FIRST_POSITIVE). The grammar holds these in a
@@ -54,6 +56,40 @@ const classLabels = (): Record<string, SegmentLabel> =>
       },
     ]),
   )
+
+/**
+ * The transcript to analyse: the one with the most coding sequence that the
+ * chosen track reports here. A gene's transcripts share most of their coding
+ * sequence, so the longest is the one that covers the region best; the summary
+ * names it, and the others are listed beside it.
+ */
+function chosenTranscript(input: AnalysisInput, params: Params): CodingTranscript | undefined {
+  if (!String(params.cdsTrack ?? '')) return undefined
+  return input.codingTranscripts?.[0]
+}
+
+interface Coding {
+  alignment: Alignment
+  reference: Reference
+  frame: number
+  spliced?: SplicedCds
+  transcript?: CodingTranscript
+}
+
+/**
+ * The alignment the codon models read, and where its first codon starts.
+ *
+ * Without a coding-sequence track that is the alignment as it lies, in the
+ * frame the user chose. With one, it is the transcript's coding sequence
+ * spliced out of its introns and turned onto its own strand, and the frame
+ * comes from the CDS's phase rather than from the user.
+ */
+function codingInput(input: AnalysisInput, params: Params): Coding {
+  const transcript = chosenTranscript(input, params)
+  if (!transcript) return { alignment: input.alignment, reference: input.reference, frame: Number(params.frame) }
+  const spliced = spliceCds(input.alignment, input.reference, transcript.parts)
+  return { alignment: spliced.alignment, reference: spliced.reference, frame: spliced.frame, spliced, transcript }
+}
 
 interface M0 {
   // of the fit with omega fixed at 1, and of the free fit, in bits
@@ -181,6 +217,17 @@ const analysis: Analysis = {
       help: 'M0 is fitted either way, because the \u03c9-class model takes its synonymous rate and \u03ba from M0.',
     },
     {
+      key: 'cdsTrack',
+      label: 'Coding sequence track',
+      kind: 'track',
+      default: '',
+      reads: 'codingTranscripts',
+      help:
+        'Take the gene from a track, rather than reading the region as it lies: the coding sequence is spliced out of its introns, ' +
+        'turned onto its own strand, and the frame comes from the CDS, so the column below is then ignored. ' +
+        'Of the transcripts the track reports here, the one with the most coding sequence is used.',
+    },
+    {
       key: 'frame',
       label: 'First codon starts at column',
       kind: 'choice',
@@ -233,13 +280,23 @@ const analysis: Analysis = {
     },
   ],
   validate(input, params) {
-    const problems = frameProblems(input.alignment, input.reference, Number(params.frame))
+    const problems: string[] = []
+    if (String(params.cdsTrack ?? '')) {
+      const transcript = chosenTranscript(input, params)
+      problems.push(...spliceProblems(input.alignment, input.reference, transcript?.parts ?? []))
+      if (problems.length) return problems
+    }
+    const coding = codingInput(input, params)
+    problems.push(...frameProblems(coding.alignment, coding.reference, coding.frame))
     if (input.alignment.rows.length < 2) problems.push('dN/dS needs at least two sequences')
     return problems
   },
   async run(run, input, params) {
-    const withTree = await run.withTree(input.alignment)
-    const frame: InFrame = inFrame(withTree, input.reference, Number(params.frame))
+    const coding = codingInput(input, params)
+    // the tree is estimated from the sequence the models read, which for a
+    // spliced gene is its coding sequence and not the region it lies in
+    const withTree = await run.withTree(coding.alignment)
+    const frame: InFrame = inFrame(withTree, coding.reference, coding.frame)
     const { alignment, reference } = frame
     const codons = columns(alignment) / 3
     const framing = frameSummary(frame)
@@ -250,6 +307,16 @@ const analysis: Analysis = {
         detail: framing || 'the alignment was already a whole number of codons, with no stop codons',
       },
     ]
+    if (coding.spliced && coding.transcript) {
+      const others = (input.codingTranscripts ?? []).slice(1)
+      framingSummary.unshift({
+        label: 'Transcript',
+        value: coding.transcript.name,
+        detail:
+          `${spliceSummary(coding.spliced)}; the first codon starts at column ${coding.frame + 1} of the spliced sequence` +
+          (others.length ? `. Also here: ${others.map((t) => t.name).join(', ')}` : ''),
+      })
+    }
 
     const m0 = await fitM0(run, alignment, String(params.codonFrequencies))
     const geneSummary = [...framingSummary, ...m0Summary(m0, codons)]

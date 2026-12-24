@@ -6,7 +6,7 @@
 import { type Alignment, type Reference, alignmentProblems, referenceIndex, toStockholm } from './alignment'
 import { type AnalysisContext, AnalysisRun } from './run'
 
-import type { CodingRegion } from './annotations'
+import type { CodingRegion, CodingTranscript } from './annotations'
 import type { AnalysisResult } from './results'
 
 export type ParamValue = number | boolean | string
@@ -27,7 +27,7 @@ export type ParamSpec = {
   // a feature track of the session, by trackId, or '' for none. The analysis
   // does not read the track: the view resolves it and puts what it holds in
   // the input, which is what keeps JBrowse out of the analyses.
-  | { kind: 'track'; default: string; reads: 'codingRegions' }
+  | { kind: 'track'; default: string; reads: 'codingRegions' | 'codingTranscripts' }
 )
 
 export interface AnalysisInput {
@@ -37,6 +37,9 @@ export interface AnalysisInput {
   // An analysis that can use a reading frame it is told constrains itself to
   // this; the rest ignore it.
   codingRegions?: CodingRegion[]
+  // The same coding sequence grouped into transcripts, for an analysis that
+  // splices one of them together rather than reading the region as it lies.
+  codingTranscripts?: CodingTranscript[]
 }
 
 export interface Analysis {

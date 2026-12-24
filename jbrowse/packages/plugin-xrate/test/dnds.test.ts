@@ -6,12 +6,14 @@ import { describe, expect, it } from 'vitest'
 import { findAnalysis } from '../src/analyses'
 import { codonAt, frameProblems, inFrame } from '../src/analyses/codons'
 import { runAnalysis } from '../src/core/analysis'
-import { parseAlignment } from '../src/core/alignment'
+import { columns, parseAlignment } from '../src/core/alignment'
 import {
   accuracy, auc, jobColumns, meanWhere, perCodon, read, recordingExecutor, setDefines, setParams, simulate, spearmanish, xrateRunner,
 } from './simulate'
 
 import type { AnalysisResult } from '../src/core/results'
+import type { CodingRegion } from '../src/core/annotations'
+import type { Simulation } from './simulate'
 
 const runner = xrateRunner()
 const { run, runs } = recordingExecutor(runner)
@@ -280,3 +282,97 @@ function rowOf(result: AnalysisResult) {
   for (const feature of drawn.features) for (let p = feature.start; p < feature.end; p++) row[p] = String(feature.label)
   return row.join('')
 }
+
+// Introns put into a coding alignment, and the CDS parts that pick the coding
+// columns back out: splicing is right exactly when it reconstructs the coding
+// sequence, so the measure is that the spliced run answers what the same
+// alignment answers unspliced.
+function buryInIntrons(simulation: Simulation, exon: number, intron: number) {
+  const coding = columns(simulation.alignment)
+  const pieces: { exon: boolean; start: number; length: number }[] = []
+  for (let at = 0; at < coding; at += exon) {
+    pieces.push({ exon: true, start: at, length: Math.min(exon, coding - at) })
+    if (at + exon < coding) pieces.push({ exon: false, start: at, length: intron })
+  }
+  const rows = simulation.alignment.rows.map((row) => {
+    let out = ''
+    for (const piece of pieces) {
+      // an intron of plain a's: it is never read, and if it ever were, a run
+      // of aaa is not a stop codon, so a mistake shows up as a wrong omega
+      // rather than as a refusal
+      out += piece.exon ? row.slice(piece.start, piece.start + piece.length) : 'a'.repeat(piece.length)
+    }
+    return out
+  })
+  const start = simulation.reference.start
+  const parts: CodingRegion[] = []
+  let at = 0
+  let codingSoFar = 0
+  for (const piece of pieces) {
+    if (piece.exon) {
+      parts.push({
+        start: start - 1 + at,
+        end: start - 1 + at + piece.length,
+        phase: codingSoFar % 3,
+        strand: 1,
+      })
+      codingSoFar += piece.length
+    }
+    at += piece.length
+  }
+  return { alignment: { ...simulation.alignment, rows }, reference: simulation.reference, parts }
+}
+
+describe('dN/dS on a gene spliced out of its introns', async () => {
+  const analysis = await findAnalysis('dnds').load()
+  const simulation = await simulate(runner, {
+    grammar: setDefines(read('grammars/analyses/dnds-m0.eg'), { RS: 15, OMEGA: 0.25, KAPPA: 2.5, EXPECTED_LENGTH: 80 }),
+    tree: 'tests/data/tree4.nh',
+    columns: 240,
+    seed: 7,
+    expand: (expanded) => setParams(expanded, codonFrequencies()),
+  })
+  // three exons of 80 coding columns, so the exon boundaries fall mid-codon
+  // (80 is not a multiple of 3) and a codon has to be put back together across
+  // them
+  const buried = buryInIntrons(simulation, 80, 31)
+  const transcript = { id: 'gene1', name: 'GENE1', parts: buried.parts }
+
+  const spliced = await runAnalysis(
+    analysis,
+    { alignment: buried.alignment, reference: buried.reference, codingTranscripts: [transcript] },
+    { scope: 'gene', cdsTrack: 'genes' },
+    { run },
+  )
+  const direct = await runAnalysis(analysis, simulation, { scope: 'gene' }, { run })
+
+  it('reads the coding sequence and not the introns', () => {
+    // the same number of codons as the coding alignment, from an alignment
+    // that is half intron
+    expect(columns(buried.alignment)).toBe(240 + 62)
+    expect(spliced.summary.find((x) => x.label === 'Codons')!.value).toBe(80)
+    // and the answer is the one the coding alignment gives on its own
+    expect(Number(summary(spliced, '\u03c9 (dN/dS)').value)).toBeCloseTo(Number(summary(direct, '\u03c9 (dN/dS)').value), 6)
+    expect(Number(summary(spliced, '\u03ba').value)).toBeCloseTo(Number(summary(direct, '\u03ba').value), 6)
+  })
+
+  it('says which transcript it used and what splicing did', () => {
+    const item = summary(spliced, 'Transcript')
+    expect(item.value).toBe('GENE1')
+    expect(String(item.detail)).toMatch(/3 coding parts on the plus strand/)
+    expect(String(item.detail)).toMatch(/62 columns outside the coding sequence left out/)
+  })
+
+  it('puts the result back on the genome, one feature per exon', () => {
+    const omega = features(spliced, 'omega')
+    // one segment per exon, not one spanning the introns
+    expect(omega.length).toBe(3)
+    const start = simulation.reference.start - 1
+    expect(omega.map((f) => [f.start - start, f.end - start])).toEqual([
+      [0, 80],
+      [111, 191],
+      [222, 302],
+    ])
+    expect(omega.every((f) => f.name === omega[0]!.name)).toBe(true)
+  })
+})
