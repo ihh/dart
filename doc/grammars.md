@@ -579,9 +579,18 @@ Three choices in these grammars come from what xrate's EM can do:
   the null model's likelihood); with fixed F3x4 frequencies, and the full
   model started from the null model's estimates, it gave 0.14, and the
   estimate of ω for ω = 0.2 went from 0.223 to 0.203.
-- **Two stages.** The neutral model (or M0) is trained first and then
+- **Two stages.** The neutral model (or M0) is fitted first and then
   fixed, so that each phylo-HMM trains only its transition probabilities
-  (and, for lineage-acceleration.eg, its three rates).
+  (and, for lineage-acceleration.eg, its three rates). The neutral model may
+  also come from a fit made elsewhere: it reaches the phylo-HMM through the
+  `&define` lines either way, and the `const-pgroup` and `const-rate` blocks
+  hold it there. Fitting it to the same sequence the analysis then scores
+  pulls the baseline towards that sequence's own conserved columns, which is
+  measurable: in the validation below the fitted neutral &mu; came out at
+  1.44 rather than 1, and the true neutral model raises the
+  conserved/neutral/accelerated call from 95.8% to 97.1% of columns. A fit
+  over a whole genome, or over fourfold-degenerate sites, is the way to get
+  that back.
 
 ### Validation by simulation
 

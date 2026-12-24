@@ -23,7 +23,7 @@ export type ParamSpec = {
   | { kind: 'choice'; default: string; choices: { value: string; label: string }[] }
   // a grammar's text: the view offers the library (core/grammarLibrary.ts),
   // a file to open, and the text itself to edit
-  | { kind: 'grammar'; default: string }
+  | { kind: 'grammar'; default: string; optional?: boolean }
   // a feature track of the session, by trackId, or '' for none. The analysis
   // does not read the track: the view resolves it and puts what it holds in
   // the input, which is what keeps JBrowse out of the analyses.
@@ -68,7 +68,9 @@ export function resolveParams(analysis: Analysis, given: Partial<Params> = {}): 
     if (value === undefined) continue
     if (spec.kind === 'boolean') params[spec.key] = Boolean(value)
     else if (spec.kind === 'grammar') {
-      if (typeof value !== 'string' || !value.trim()) throw new Error(`${spec.label} is empty`)
+      // an optional grammar may be left empty, for an analysis that wants one
+      // only under some of its other parameters; its own validate says when
+      if (typeof value !== 'string' || (!value.trim() && !spec.optional)) throw new Error(`${spec.label} is empty`)
       params[spec.key] = value
     } else if (spec.kind === 'track') {
       // the trackId of a track of the session, or '' for none; whether the

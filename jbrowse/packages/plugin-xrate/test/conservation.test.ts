@@ -53,6 +53,17 @@ describe('Conserved and accelerated regions', async () => {
   })
   const trueRate = simulation.truth.RATE!
   const result = await runAnalysis(analysis, simulation, {}, { run })
+  const item = (r: AnalysisResult, label: string) => r.summary.find((x) => x.label === label)!
+  // the class of each column, rebuilt from the features, which are runs of one
+  const rateRow = (r: AnalysisResult) => {
+    const rate = track(r, 'rate')
+    if (rate.kind !== 'features') throw new Error('expected features')
+    const called = new Array<string>(1000).fill('.')
+    for (const feature of rate.features) {
+      for (let p = feature.start; p < feature.end; p++) called[p] = String(feature.label)
+    }
+    return called.join('')
+  }
 
   it('simulated an alignment whose columns are in known rate classes', () => {
     expect(trueRate).toHaveLength(1000)
@@ -72,12 +83,7 @@ describe('Conserved and accelerated regions', async () => {
   it('recovers the class of almost every column', () => {
     const rate = track(result, 'rate')
     if (rate.kind !== 'features') throw new Error('expected features')
-    // the features are runs of one class; rebuild the per-column row from them
-    const called = new Array<string>(1000).fill('.')
-    for (const feature of rate.features) {
-      for (let p = feature.start; p < feature.end; p++) called[p] = String(feature.label)
-    }
-    const row = called.join('')
+    const row = rateRow(result)
     // native xrate on this alignment: 0.952 by class, 0.981 by group
     expect(accuracy(trueRate, row)).toBeGreaterThan(0.9)
     expect(accuracy(trueRate, row, (label) => GROUP[label] ?? label)).toBeGreaterThan(0.95)
@@ -131,7 +137,7 @@ describe('Conserved and accelerated regions', async () => {
     expect(result.files['neutral-hky85-trained.eg']).toMatch(/\(kappa /)
     expect(result.files['conservation-acceleration.eg']).toMatch(/&define KAPPA/)
     expect(result.files['alignment.stk']).toMatch(/^# STOCKHOLM/)
-    expect(result.commands.map((c) => c.label)).toEqual(['Train the neutral model', 'Fit the rate classes', 'Annotate the rate classes'])
+    expect(result.commands.map((c) => c.label)).toEqual(['Fit the neutral model', 'Fit the rate classes', 'Annotate the rate classes'])
   })
 
   it('sizes its windows from the grammar it fitted, and says what they are worth', async () => {
@@ -140,7 +146,6 @@ describe('Conserved and accelerated regions', async () => {
     // ln(100)/ln(1/0.979) = about 217 columns each side, and 800 columns is
     // wide enough to hold both of those and a core
     const windowed = await runAnalysis(analysis, simulation, { window: 900 }, { run })
-    const item = (result: AnalysisResult, label: string) => result.summary.find((x) => x.label === label)!
     const windows = item(windowed, 'Windows')
     const tolerance = item(windowed, 'Window tolerance')
     expect(Number(windows.value)).toBeGreaterThan(1)
@@ -159,7 +164,40 @@ describe('Conserved and accelerated regions', async () => {
     expect(conserved.filter((v) => v === null).length).toBe(0)
   })
 
-  it('refuses a neutral model from elsewhere until xrate can load one', async () => {
-    await expect(runAnalysis(analysis, simulation, { neutralModel: 'elsewhere' }, { run })).rejects.toThrow(/--params/)
+  it('takes a neutral model fitted elsewhere, and answers from it alone', async () => {
+    // the file this analysis offers for download is the file it reads back: a
+    // run over a wider region gives the model for every run over a part of it
+    const fitted = result.files['neutral-hky85-trained.eg']!
+    jobs.length = 0
+    const supplied = await runAnalysis(
+      analysis,
+      simulation,
+      { neutralModel: 'elsewhere', neutralGrammar: fitted },
+      { run },
+    )
+    // nothing is fitted to this region: the first of the three jobs is gone
+    expect(jobs.map((args) => args.filter((a) => a.endsWith('.eg')))).toEqual([
+      ['conservation-acceleration.eg', 'trained.eg'],
+      ['conservation-acceleration-trained.eg'],
+    ])
+    expect(supplied.commands.map((c) => c.label)).toEqual(['Fit the rate classes', 'Annotate the rate classes'])
+    // and the answer is the one that model gave when it was fitted here, since
+    // the template holds these parameters fixed either way
+    expect(rateRow(supplied)).toEqual(rateRow(result))
+    expect(supplied.files['neutral-hky85-supplied.eg']).toBe(fitted)
+    expect(supplied.files['neutral-hky85-trained.eg']).toBeUndefined()
+    expect(String(item(supplied, 'Neutral model').detail)).toMatch(/fitted elsewhere/)
+  })
+
+  it('says what is wrong with a model it cannot use', async () => {
+    const asked = (params: Record<string, unknown>) => runAnalysis(analysis, simulation, params, { run })
+    // the option chosen and no file given
+    await expect(asked({ neutralModel: 'elsewhere' })).rejects.toThrow(/needs its grammar/)
+    // the template it is fitted from, whose parameters are macro names
+    await expect(asked({ neutralModel: 'elsewhere', neutralGrammar: read('grammars/analyses/neutral-hky85.eg') })).rejects.toThrow(
+      /has no piA, piC, piG, piT, kappa, mu/,
+    )
+    // a grammar of the wrong model: it has rates, but not these
+    await expect(asked({ neutralModel: 'elsewhere', neutralGrammar: read('grammars/jukescantor.eg') })).rejects.toThrow(/has no piA/)
   })
 })

@@ -15,7 +15,7 @@
 
 import lineageAcceleration from '@grammars/analyses/lineage-acceleration.eg?raw'
 
-import { NEUTRAL_MODEL_PARAM, neutralModelProblems, neutralModelSummary, trainNeutralModel, withNeutralModel } from './neutralModel'
+import { NEUTRAL_GRAMMAR_PARAM, NEUTRAL_MODEL_PARAM, neutralModel, neutralModelProblems, neutralModelSummary, withNeutralModel } from './neutralModel'
 import { type WindowedAnnotation, meanSegment, windowedAnnotation } from './windowedAnnotation'
 import { segmentsTrack, valuesTrack } from '../core/results'
 import { setDefine } from '../core/xrateOutput'
@@ -55,6 +55,7 @@ const analysis: Analysis = {
   alphabet: 'dna',
   params: [
     NEUTRAL_MODEL_PARAM,
+    NEUTRAL_GRAMMAR_PARAM,
     {
       key: 'select',
       label: 'What accelerates',
@@ -109,7 +110,7 @@ const analysis: Analysis = {
   async run(run, input, params) {
     const { reference } = input
     const alignment = await run.withTree(input.alignment)
-    const neutral = await trainNeutralModel(run, alignment)
+    const neutral = await neutralModel(run, alignment, params)
     const grammar = setDefine(withNeutralModel(lineageAcceleration, neutral), 'SELECT', params.select === 'clade' ? ':' : '=')
 
     const toResult = (annotation: WindowedAnnotation): AnalysisResult => {
@@ -172,7 +173,7 @@ const analysis: Analysis = {
           ...lineageSummary(annotation, branches, shown.length),
         ],
         commands: run.commands,
-        files: { ...run.inputs, 'neutral-hky85-trained.eg': neutral.grammar },
+        files: { ...run.inputs, [neutral.fileName]: neutral.grammar },
       }
     }
 

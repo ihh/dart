@@ -588,37 +588,41 @@ files and chain fragments, and records the result in `grammars/library.json`
 for the plugin's build step to read. The view works out each grammar's class
 and parameters from its text, with the same code the windowing path uses.
 
-### Two extensions to xrate
+### Two options the analyses lean on
 
-Both of these are general, not XDecoder-specific, and both are written so
-that a run that does not use them behaves exactly as it does today — which
-is the test that they are right: every existing test must still pass,
-unchanged.
+Both are general rather than XDecoder-specific, and a run that names neither
+is unaffected by them.
 
-**Constraining an annotation row.** xrate can constrain the fold string
-(`fold-string-tag`) but no other annotation row, so a known reading frame
-from a CDS track cannot be fed to XDecoder's `RdFrame`. The general form:
-a repeatable `--constrain ROW=TAG` naming an annotation row of the grammar
-and an input row of the alignment, with `.` or `-` meaning unconstrained.
-A state may emit a column only if the state's character for that row
-matches the constraint character there. That is a filter on (state, column)
-pairs, which is exactly where the per-column emission cache already lives,
-so it costs nothing to evaluate, it generalizes `fold-string-tag` rather
-than duplicating it, and with no `--constrain` on the command line not one
-cell of the DP changes.
+**Constraining an annotation row.** xrate reads a grammar's annotation from
+the `#=GC` row of the same name whenever the input alignment carries one: a
+state may emit a column only where the state's label for that row matches the
+row's character there, and `.` matches any state. So a row can pin some
+columns and leave the rest free, which is what lets a reading frame taken from
+a CDS track reach XDecoder's `RdFrame` without a grammar written for it. The
+filter is on (state, column) pairs, which is where the per-column emission
+cache already lives, so it costs nothing to evaluate.
 
-**Loading a subset of parameters.** The conservation analyses need a
-neutral model, and sometimes it should come from elsewhere rather than from
-the region being analyzed. Rather than a mechanism for neutral models, a
-general one: `--params FILE` (repeatable) reads any grammar file and copies
-into the loaded grammar, **by name**, the value of every parameter that
-exists in both, leaving the rest alone; `--freeze-params` keeps those out
-of subsequent training. Because xrate already writes trained grammars in
-the same format it reads, this needs no new file format and no new syntax:
-the output of one run is the parameter source for the next. It is also how
-a grammar can be seeded from a related one — a trained `jukescantor.eg`
-feeding a bigger model's equilibrium frequencies, say — which is worth
-more than the neutral-model case that motivated it.
+`--constrain [ROW=]TAG` says where the row comes from. `ROW=TAG` takes it from
+`#=GR ROW TAG`, one sequence's own annotation, which makes the run identical to
+one whose input carried that annotation as `#=GC TAG`; a bare tag checks only
+that the row is there, so a constraint that was asked for and not supplied
+stops the run rather than passing unnoticed.
+
+**Loading a subset of parameters.** `--params FILE` reads any grammar file and
+copies into the loaded grammar, **by name**, the value of every parameter that
+exists in both, leaving the rest alone; `--freeze-params` keeps those out of
+subsequent training. Because xrate writes the grammars it fits in the format it
+reads, the output of one run is the parameter source for the next, with no new
+file format and no new syntax, and a grammar can be seeded from a related one —
+a fitted `jukescantor.eg` feeding a bigger model's equilibrium frequencies,
+say.
+
+The conservation analyses reach a neutral model fitted elsewhere without it:
+their templates hold that model's parameters in `const-pgroup` and `const-rate`
+blocks, so reading the six numbers out of the fitted grammar and substituting
+them into the templates' `&define` lines both places them and holds them there.
+`--params` is for the general case, where the parameters to carry over are not
+known in advance.
 
 ## The RNA structure plugin
 
@@ -892,12 +896,11 @@ constraints hide from ordinary folding methods.
   the grammar to the alignment first (EM on a sample of windows, fitted
   together in one job; what this moves is the four rate-class multipliers,
   since the rates and the 16 pairing probabilities are held at
-  RNA-Decoder's published values as `const-rate` and `const-pgroup`), a
-  coding-sequence track to take the reading frame from, and
-  optionally a CDS track to constrain `RdFrame` (`--constrain`, see
-  [Two extensions to xrate](#two-extensions-to-xrate)), which both speeds
-  the run up and stops it inferring a frame that contradicts the
-  annotation already on screen.
+  RNA-Decoder's published values as `const-rate` and `const-pgroup`), and a
+  coding-sequence track to take the reading frame from, which holds
+  `RdFrame` to the annotation already on screen rather than letting the
+  grammar infer a frame that contradicts it (see
+  [Two options the analyses lean on](#two-options-the-analyses-lean-on)).
 - **Runs**: tree estimation once (`-nj -obl` with `jukescantor.eg`, or the
   alignment's tree), then XDecoder on each window with `-l`, and optionally
   training (`-t`) on a sample of windows before annotating.
@@ -1028,11 +1031,7 @@ deployments have; separate workers do not).
    Nextclade's aligner and FastTree, then VIRULIGN; spliced CDSs for
    dN/dS; msaview interoperation.
 8. **General training and selected regions**, and the two xrate extensions
-   (`--constrain`, `--params`). The seam for `--params` is in
-   `analyses/neutralModel.ts`: "a model fitted elsewhere" is already a
-   choice on the three phylo-HMM analyses, `validate` refuses it with a
-   message naming the option that is missing, and `loadNeutralModel` is the
-   one function to write when the option lands.
+   (`--constrain`, `--params`). Done.
 9. **JBrowse 5**: the plugins are on it. *Done: the menus are
    `addViewMenuItems` / `addDisplayMenuItems`, the views compose
    `BaseViewModel`, the feature panel is a component the details widget
@@ -1060,14 +1059,19 @@ Decided:
   xrate when a session is opened.
 - The built-in structure layout is the default renderer; R2DT and RNAcentral
   are opt-in, because they send sequences to EBI.
-- **XDecoder's grammar** is `grammars/XDecoder.eg`. Training its base-pair
-  probabilities is offered; the rest of its rates stay at RNA-Decoder's
-  published values.
+- **XDecoder's grammar** is `grammars/XDecoder.eg`. Fitting the four
+  rate-class multipliers is offered; its rates and its 16 pairing
+  probabilities stay at RNA-Decoder's published values, where the grammar's
+  `const-rate` and `const-pgroup` blocks hold them.
 - **Reading frames** become an annotation output track like any other, and
   a known frame can constrain a run through the general `--constrain`
   option rather than anything XDecoder-specific.
-- **Neutral models**: both options. Train on the region, or load a model
-  trained elsewhere, through the general `--params` option.
+- **Neutral models**: both options. Fit to the region, or read a model
+  fitted elsewhere out of the grammar it was written to, which is the file
+  these analyses already offer. The templates hold the model's parameters in
+  `const-pgroup` and `const-rate` blocks, so a model that arrives either way
+  stays where it is put, and no parameter-copying option is needed to keep it
+  there.
 - **General training** is offered for any grammar, but only on a selected
   region for grammars with base-pairing rules.
 - **Alignment sources**, in this order: the protein aligner already in the

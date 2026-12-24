@@ -133,7 +133,7 @@ describe('Lineage-specific acceleration', async () => {
     expect(String(rates.value)).toMatch(/conserved [\d.]+, neutral [\d.]+, accelerated [\d.]+/)
     expect(rates.detail).toMatch(/as the analysis assumes/)
     expect(result.commands.map((c) => c.label)).toEqual([
-      'Train the neutral model',
+      'Fit the neutral model',
       'Fit the rates and states',
       'Annotate the accelerated branches',
     ])
