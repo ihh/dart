@@ -190,7 +190,9 @@ annotation of reference positions uses.
   shows whole-genome alignments (`BigMafAdapter`, `MafTabixAdapter`,
   `BgzipTaffyAdapter`) as tracks in reference coordinates, with a Newick
   tree (`nhLocation`) drawn beside the rows. Its `MafGetSequences` RPC
-  method returns a region as an aligned FASTA, one row per species.
+  method returns a region as one aligned row per species, in the order of
+  the adapter's `samples`; the reference's own row is not among them,
+  because the adapters keep it as the feature's `seq`.
 
 msaview is built around proteins; mafviewer around alignments made
 elsewhere. Neither builds a nucleotide alignment, and a protein alignment
@@ -219,7 +221,8 @@ In order of value for the effort:
 1. **Files** (as today), plus **mafviewer tracks**: a region of a MAF,
    BigMaf or TAF track through `MafGetSequences`, with the track's tree.
    Whole-genome alignments (UCSC's, Cactus) then work with every analysis,
-   with no aligning in the browser.
+   with no aligning in the browser. Built; see [Whole-genome alignment
+   tracks](#whole-genome-alignment-tracks).
 2. **A protein aligner of our own, codons threaded back.** There is no
    aligner anywhere in the JBrowse ecosystem to repurpose: JBrowse reads and
    draws alignments, and does not compute them. In `react-msaview` 13.5.0
@@ -354,6 +357,48 @@ In order of value for the effort:
    grammar needs. Send a gene's homologs, aligned by one of the sources
    above, to an xrate analysis and show the per-column results (rates, ω,
    conservation) as msaview `columnTracks`.
+
+#### Whole-genome alignment tracks
+
+`XrateAnalysisView/mafAlignment.ts` takes a region of a mafviewer track and
+gives back an alignment, which goes into the view's alignment field as
+Stockholm, exactly where a pasted or opened file goes. Nothing is aligned:
+the track holds an alignment in the reference's coordinates already, which
+is the shape the analyses want. The view offers "From alignment track…"
+whenever the session has such a track, and takes the region from the
+restricted region if one is set and from the visible one otherwise.
+
+mafviewer need not be installed. Its adapter types and RPC methods are named
+as strings and looked for in the session, so without it `mafTracks` answers
+with nothing and the button does not appear. The plugin does not depend on
+it.
+
+What the RPC is asked for matters in two places.
+
+- `showAllLetters: true`. The default writes a `.` wherever a species
+  matches the reference, which is how the track is drawn and is not a
+  sequence: xrate would read those columns as gaps.
+- `includeInsertions: false`. Every column is then one base of the
+  reference, so a column is a genome position and the result tracks need no
+  mapping beyond the one they already do. Insertions relative to the
+  reference are dropped, which is the cost.
+
+The reference's own row is not in the RPC's answer, because the adapters
+keep it as the feature's `seq`; it is fetched from the assembly with
+`CoreGetSequence` and put first, named `refName/start-end` so the view reads
+the reference position off it as it does for a file. A species the region
+has no alignment for comes back as a row of gaps, which tells the analyses
+nothing and leaves a tree a branch it cannot place, so those rows are
+dropped and the summary says which. Species names are made into names
+Stockholm can carry: whitespace becomes `_`, duplicates are numbered, and a
+name shaped like coordinates gets a `_` so it is not read as a reference
+position.
+
+The track's tree is used only when its leaves are exactly the rows that are
+here (`treeFitsRows`): `nhLocation` names the tree of the whole alignment,
+and a region some species are absent from needs one estimated instead. The
+adapter's default `nhLocation` is the placeholder `/path/to/my.nh`, which is
+not a file, so it is not taken for one.
 
 #### biowasm and Aioli
 
@@ -1026,10 +1071,11 @@ deployments have; separate workers do not).
    worked out from the grammar: see [Windows](#windows).*
 6. **XDecoder**: the outputs above, training, validation on viral
    alignments. Done.
-7. **Alignment sources**: the extension point, MAF tracks through
-   mafviewer, then the protein aligner with codons threaded back, then
-   Nextclade's aligner and FastTree, then VIRULIGN; spliced CDSs for
-   dN/dS; msaview interoperation.
+7. **Alignment sources**: the extension point and MAF tracks through
+   mafviewer are done (see [Whole-genome alignment
+   tracks](#whole-genome-alignment-tracks)); then the protein aligner with
+   codons threaded back, then Nextclade's aligner and FastTree, then
+   VIRULIGN; spliced CDSs for dN/dS; msaview interoperation.
 8. **General training and selected regions**, and the two xrate extensions
    (`--constrain`, `--params`). Done.
 9. **JBrowse 5**: the plugins are on it. *Done: the menus are

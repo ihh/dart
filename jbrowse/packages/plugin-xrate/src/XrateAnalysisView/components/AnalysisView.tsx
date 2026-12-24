@@ -11,6 +11,7 @@ import {
   FormControlLabel,
   FormHelperText,
   InputLabel,
+  Menu,
   LinearProgress,
   MenuItem,
   Select,
@@ -33,6 +34,7 @@ import { type AlignmentRequest, sourcesFor } from '../../core/alignmentSource'
 import { type Analysis, type ParamSpec, defaultParams, runAnalysis } from '../../core/analysis'
 import { type CodingRegion, parseRowName } from '../../core/annotations'
 import { codingRegions, featureTracks } from '../codingRegions'
+import { mafAlignment, mafTracks } from '../mafAlignment'
 import type { AnalysisResult } from '../../core/results'
 import type { GenomeRegion } from '../../core/run'
 import { type ResultStore, IndexedDbStore, MemoryStore, cachedExecutor } from '../../core/cache'
@@ -475,6 +477,32 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
     const coordinates = parseRowName(row)
     model.setReference(coordinates ? { row, ...coordinates } : { row })
   }
+
+  // Whole-genome alignment tracks of the session (jbrowse-plugin-mafviewer):
+  // a region of one is already an alignment in the reference's coordinates, so
+  // it needs no aligning, only fetching.
+  const maf = mafTracks(session as never)
+  const [mafMenu, setMafMenu] = useState<HTMLElement | undefined>(undefined)
+  const takeFromTrack = (trackId: string) => {
+    setMafMenu(undefined)
+    const region =
+      model.region ??
+      visibleRegions(session.views as unknown as ViewLike[], model.assemblyName, session.assemblyManager)[0]
+    if (!region) {
+      setAlignNote('Open a genome view at the region to take, or choose one with "Run on a region only"')
+      return
+    }
+    setAligning(true)
+    setAlignNote('')
+    mafAlignment(session as never, trackId, region, model.assemblyName)
+      .then(({ alignment: taken, referenceRow, note }) => {
+        model.setAlignment(toStockholm(taken))
+        chooseRow(referenceRow)
+        setAlignNote(note)
+      })
+      .catch((e: unknown) => setAlignNote(e instanceof Error ? e.message : String(e)))
+      .finally(() => setAligning(false))
+  }
   // pick a reference row, and the assembly, once there is something to pick
   useEffect(() => {
     if (rows.length && !rows.includes(model.referenceRow)) chooseRow(rows[0]!)
@@ -494,6 +522,18 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
             {aligning ? 'Aligning…' : 'Align these sequences'}
           </Button>
         )}
+        {maf.length > 0 && (
+          <Button size="small" variant="outlined" disabled={aligning} onClick={(e) => setMafMenu(e.currentTarget)}>
+            From alignment track…
+          </Button>
+        )}
+        <Menu anchorEl={mafMenu} open={Boolean(mafMenu)} onClose={() => setMafMenu(undefined)}>
+          {maf.map((track) => (
+            <MenuItem key={track.trackId} onClick={() => takeFromTrack(track.trackId)}>
+              {track.name}
+            </MenuItem>
+          ))}
+        </Menu>
         <Button size="small" variant="outlined" component="label">
           Open file…
           <input
