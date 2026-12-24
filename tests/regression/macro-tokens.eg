@@ -1,0 +1,21 @@
+;; An alphabet that Scheme produces, with the token macros driven by it. They
+;; are expanded once the alphabet has been parsed, which for a generated one is
+;; after the Scheme has run, so the four initial probabilities and the twelve
+;; mutate rates below are written by macros that could not have known the
+;; tokens when the file was read. The probability is written out rather than
+;; computed as (&div 1 &TOKENS), since the functions run before the tokens of a
+;; generated alphabet are known.
+(&scheme '(alphabet (name DNA) (token (a c g t)) (complement (t g c a)) (wildcard *)))
+
+(grammar
+ (name macro-tokens)
+ (transform (from (S)) (to (X S*)))
+ (transform (from (S*)) (to (S)) (prob .5))
+ (transform (from (S*)) (to ()) (prob .5))
+ (chain
+  (terminal (X))
+  (update-policy rev)
+  (&foreach-token TOK (initial (state (TOK)) (prob 0.25)))
+  (&foreach-token SRC
+   (&foreach-token DST
+    (&if (&eq SRC DST) () (mutate (from (SRC)) (to (DST)) (rate 0.1)))))))

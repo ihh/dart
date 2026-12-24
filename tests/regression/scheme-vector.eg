@@ -1,0 +1,17 @@
+;; A vector becomes a list, since the grammar has no vector syntax. Here the
+;; whole alphabet is one vector whose elements are the alphabet's fields, so
+;; the grammar only loads if the conversion reaches the vector and leaves the
+;; lists inside it as they are.
+(&scheme (vector 'alphabet '(name minimal) '(token (a c)) '(wildcard *)))
+(grammar
+ (name scheme-vector)
+ (transform (from (S)) (to (X S*)))
+ (transform (from (S*)) (to (S)) (prob .5))
+ (transform (from (S*)) (to ()) (prob .5))
+ (chain
+  (terminal (X))
+  (update-policy parametric)
+  (initial (state (a)) (prob .5))
+  (initial (state (c)) (prob .5))
+  (mutate (from (a)) (to (c)) (rate 1))
+  (mutate (from (c)) (to (a)) (rate 1))))

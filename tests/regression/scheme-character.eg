@@ -1,0 +1,3 @@
+;; No grammar keyword accepts a character, so inserting one names the value.
+(wrapper (&scheme #\a))
+(&include tests/scheme/minimal.eg)

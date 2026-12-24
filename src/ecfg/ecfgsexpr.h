@@ -7,6 +7,8 @@
 #include "ecfg/ecfgdp.h"
 #include "ecfg/ecfgkeywords.h"
 
+struct SExpr_macros;
+
 // class to build an ECFG (ECFG_scores) from an S-expression (SExpr)
 struct ECFG_builder : ECFG_enum, PFunc_builder
 {
@@ -24,6 +26,15 @@ struct ECFG_builder : ECFG_enum, PFunc_builder
   static void load_xgram_alphabet_and_grammars (const sstring& filename, Alphabet& alph, vector<ECFG_scores*>& ecfgs, const Tree_alignment_database* align_db = 0, const Stockholm_database* stock_db = 0, int max_subseq_len = -1, double tres = DEFAULT_TIMEPOINT_RES);
   static void load_xgram_alphabet_and_grammars (SExpr& ecfg_sexpr, Alphabet& alph, vector<ECFG_scores*>& ecfgs, const Tree_alignment_database* align_db = 0, const Stockholm_database* stock_db = 0, int max_subseq_len = -1, double tres = DEFAULT_TIMEPOINT_RES);
   static void expand_macros (SExpr& grammars_sexpr, const Alphabet* alph = 0, const Tree_alignment_database* align_db = 0, const Stockholm_database* stock_db = 0);
+  // register the two macros that report an alphabet's tokens
+  static void add_token_macros (SExpr_macros& macros, const Alphabet& alph);
+  // expand those two over a tree, for an alphabet that only exists once the
+  // main expansion pass has run; see the definition
+  static void expand_token_macros (SExpr& grammars_sexpr, const Alphabet& alph);
+  // report a Scheme binding that macro expansion renamed
+  static void warn_scheme_collisions (SExpr& grammars_sexpr, const set<sstring>& bound_before, const map<sstring,sstring,less<> >& replace);
+  // report any macro the expansion passes left in the tree
+  static void warn_unexpanded_macros (SExpr& grammars_sexpr);
 
   // initialise a single ECFG_scores from an EG_GRAMMAR expression
   static ECFG_scores* init_ecfg (const Alphabet& alph, SExpr& pgroup_sexpr, double tres = DEFAULT_TIMEPOINT_RES);

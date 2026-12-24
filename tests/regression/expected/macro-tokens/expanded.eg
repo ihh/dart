@@ -1,0 +1,57 @@
+;; Grammar macro-tokens
+;;
+(grammar
+ (name macro-tokens)
+ (update-rates 1)
+ (update-rules 1)
+
+ ;; Nonterminal declarations and modifiers
+
+ (nonterm (name S))
+
+ ;; Transformation rules for grammar symbols
+
+ ;; Nonterminal S
+ ;;
+ (transform (from (S)) (to (X S*)) (gaps-ok))
+ (transform (from (S*)) (to ()) (prob 0.5))
+ (transform (from (S*)) (to (S)) (prob 0.5))
+
+ ;; Markov chain substitution models
+
+ (chain
+  (update-policy rev)
+  (term (X))
+
+  ;; initial probability distribution
+  (initial (state (a)) (prob 0.25))
+  (initial (state (c)) (prob 0.25))
+  (initial (state (g)) (prob 0.25))
+  (initial (state (t)) (prob 0.25))
+
+  ;; mutation rates
+  (mutate (from (a)) (to (c)) (rate 0.1))
+  (mutate (from (a)) (to (g)) (rate 0.1))
+  (mutate (from (a)) (to (t)) (rate 0.1))
+  (mutate (from (c)) (to (a)) (rate 0.1))
+  (mutate (from (c)) (to (g)) (rate 0.1))
+  (mutate (from (c)) (to (t)) (rate 0.1))
+  (mutate (from (g)) (to (a)) (rate 0.1))
+  (mutate (from (g)) (to (c)) (rate 0.1))
+  (mutate (from (g)) (to (t)) (rate 0.1))
+  (mutate (from (t)) (to (a)) (rate 0.1))
+  (mutate (from (t)) (to (c)) (rate 0.1))
+  (mutate (from (t)) (to (g)) (rate 0.1))
+ )  ;; end chain X
+
+)  ;; end grammar macro-tokens
+
+;; Alphabet DNA
+;;
+(alphabet
+ (name DNA)
+ (token (a c g t))
+ (complement (t g c a))
+ (wildcard *)
+)  ;; end alphabet DNA
+

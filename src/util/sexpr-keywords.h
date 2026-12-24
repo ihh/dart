@@ -51,6 +51,8 @@
 #define SEXPR_CHR         "&chr"
 #define SEXPR_ORD         "&ord"
 
+#define SEXPR_LITERAL     "&literal"
+
 #define SEXPR_EVAL        "&scheme"
 #define SEXPR_EXEC        "&scheme-discard"
 

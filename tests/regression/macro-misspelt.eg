@@ -1,0 +1,4 @@
+;; A name that begins with '&' but is not a macro. Expansion keeps the form as
+;; written, so it reaches the grammar; the warning says which name it was.
+(&foreach-tokens TOK (&warn saw TOK))
+(&include tests/scheme/minimal.eg)

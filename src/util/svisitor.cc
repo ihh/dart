@@ -135,6 +135,165 @@ void SExpr_file_operations::visit (SExpr& parent_sexpr)
 }
 
 
+// A binding position holds either one name, as in (define x 1) or
+// (lambda args ...), or a list of them, as in (define (f a b) ...).
+static void add_bound_names (const SExpr& sexpr, set<sstring>& name)
+{
+  if (sexpr.is_atom())
+    name.insert (sstring (sexpr.atom));
+  else
+    for_const_contents (list<SExpr>, sexpr.child, c)
+      if (c->is_atom())
+	name.insert (sstring (c->atom));
+}
+
+static void collect_scheme_bindings (const SExpr& sexpr, set<sstring>& name)
+{
+  if (sexpr.is_list() && !sexpr.child.empty() && sexpr.child.front().is_atom())
+    {
+      const sstring op (sexpr.child.front().atom);
+      list<SExpr>::const_iterator arg = sexpr.child.begin();
+      ++arg;
+      if (arg != sexpr.child.end())
+	{
+	  if (op == sstring ("define") || op == sstring ("define-values")
+	      || op == sstring ("lambda"))
+	    add_bound_names (*arg, name);
+	  else if (op == sstring ("let") || op == sstring ("let*")
+		   || op == sstring ("letrec") || op == sstring ("letrec*"))
+	    {
+	      if (arg->is_atom())  // a named let: the name, then the bindings
+		{
+		  name.insert (sstring (arg->atom));
+		  ++arg;
+		}
+	      if (arg != sexpr.child.end())
+		for_const_contents (list<SExpr>, arg->child, b)
+		  add_bound_names (b->is_list() && !b->child.empty()
+				   ? b->child.front() : *b, name);
+	    }
+	}
+    }
+  for_const_contents (list<SExpr>, sexpr.child, c)
+    collect_scheme_bindings (*c, name);
+}
+
+void SExpr_scheme_bindings::visit (SExpr& sexpr)
+{
+  for_const_contents (list<SExpr>, sexpr.child, c)
+    if (c->is_list() && !c->child.empty() && c->child.front().is_atom())
+      {
+	const sstring op (c->child.front().atom);
+	if (op == sstring (SEXPR_EVAL) || op == sstring (SEXPR_EXEC))
+	  collect_scheme_bindings (*c, name);
+      }
+}
+
+bool SExpr_literals::is_literal (const SExpr& sexpr)
+{
+  return sexpr.is_list() && !sexpr.child.empty() && sexpr.child.front().is_atom()
+    && sstring (sexpr.child.front().atom) == SEXPR_LITERAL;
+}
+
+sstring SExpr_literals::placeholder (size_t n) const
+{
+  sstring p;
+  p << SEXPR_LITERAL << '-' << n;
+  return p;
+}
+
+bool SExpr_literals::placeholder_index (const sstring& atom, size_t& n) const
+{
+  const sstring prefix = sstring (SEXPR_LITERAL) + sstring ("-");
+  if (atom.size() <= prefix.size() || atom.substr (0, prefix.size()) != prefix)
+    return false;
+  const sstring digits = atom.substr (prefix.size(), atom.size() - prefix.size());
+  for (sstring::const_iterator c = digits.begin(); c != digits.end(); ++c)
+    if (!isdigit ((unsigned char) *c))
+      return false;
+  n = (size_t) digits.to_int();
+  return n < stashed.size();
+}
+
+void SExpr_literals::unwrap (SExpr& sexpr)
+{
+  bool again = true;
+  while (again)
+    {
+      again = false;
+      list<SExprIter> erase;
+      for_iterator (SExprIter, c, sexpr.child.begin(), sexpr.child.end())
+	if (is_literal (*c))
+	  {
+	    // put the contents where the form was, and drop the form
+	    sexpr.child.splice (c, c->child, ++c->child.begin(), c->child.end());
+	    erase.push_back (c);
+	    again = true;
+	  }
+      for_contents (list<SExprIter>, erase, e)
+	sexpr.child.erase (*e);
+    }
+  for_contents (list<SExpr>, sexpr.child, c)
+    unwrap (*c);
+}
+
+void SExpr_literals::visit (SExpr& parent_sexpr)
+{
+  for_contents (list<SExpr>, parent_sexpr.child, c)
+    if (is_literal (*c))
+      {
+	CTAG(2,SEXPR_MACROS) << "Holding " << *c << " back from expansion\n";
+	// Lift the contents out, leaving an atom behind. preorder_visit goes on
+	// to descend into that atom, which has nothing in it, so a (&literal
+	// ...) nested in these contents is never stashed separately; unwrap()
+	// deals with it when they come back.
+	stashed.push_back (list<SExpr>());
+	stashed.back().splice (stashed.back().end(), c->child,
+			       ++c->child.begin(), c->child.end());
+	c->child.clear();
+	c->atom = placeholder (stashed.size() - 1);
+      }
+}
+
+static bool is_scheme_block (const SExpr& sexpr)
+{
+  if (!sexpr.is_list() || sexpr.child.empty() || !sexpr.child.front().is_atom())
+    return false;
+  const sstring op (sexpr.child.front().atom);
+  return op == sstring (SEXPR_EVAL) || op == sstring (SEXPR_EXEC);
+}
+
+void SExpr_literals::restore (SExpr& parent_sexpr, bool in_scheme)
+{
+  list<SExprIter> erase;
+  for_iterator (SExprIter, c, parent_sexpr.child.begin(), parent_sexpr.child.end())
+    {
+      size_t n = 0;
+      if (c->is_atom() && placeholder_index (sstring (c->atom), n))
+	{
+	  SExpr held;
+	  held.child.swap (stashed[n]);
+	  if (in_scheme)
+	    unwrap (held);
+	  else
+	    {
+	      // wrap the contents up again, for the next pass to hold back
+	      SExpr form;
+	      form.child.push_back (SExpr (SEXPR_LITERAL));
+	      form.child.splice (form.child.end(), held.child);
+	      held.child.push_back (SExpr());
+	      held.child.back().child.swap (form.child);
+	    }
+	  parent_sexpr.child.splice (c, held.child);
+	  erase.push_back (c);
+	}
+      else
+	restore (*c, in_scheme || is_scheme_block (*c));
+    }
+  for_contents (list<SExprIter>, erase, e)
+    parent_sexpr.child.erase (*e);
+}
+
 void SExpr_macros::visit (SExpr& parent_sexpr)
 {
   // process substitutions at top level

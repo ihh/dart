@@ -56,8 +56,7 @@ Scheme blocks are evaluated after the other macros have been expanded (see
 [Order of expansion](macros.md#order-of-expansion)). Two consequences:
 
 - Macros *inside* Scheme code are expanded before Scheme sees it:
-  `(&scheme '(&cat a b))` gives `ab`. (Strings are left alone:
-  `(&scheme (string-length "(&cat a b)"))` gives 10.) In particular,
+  `(&scheme '(&cat a b))` gives `ab`. In particular,
   names defined with `&define`, and the variables of `&foreach` loops, are
   replaced by their values in Scheme code too. `grammars/autodiscgamma.eg`
   relies on this:
@@ -71,8 +70,19 @@ Scheme blocks are evaluated after the other macros have been expanded (see
     ... (rate ((&scheme (list-ref RATES (&- CLASS 1))) * (&. p DEST))) ...)
   ```
 
-  The substitution is textual, so don't give a Scheme variable the same
-  name as a `&define`d constant or a loop variable.
+  The substitution is textual, and a name is replaced wherever it appears,
+  inside a string as much as anywhere else: with `(&define SHOUT hi)` in the
+  file, `(&scheme (string-length "SHOUT"))` gives 2, not 5, and
+  `(&scheme (string-length "&TOKENS"))` gives the length of the alphabet size
+  rather than 7. The functions are different, since they rewrite lists rather
+  than names: `(&scheme (string-length "(&cat a b)"))` gives 10.
+
+  A name used by both systems therefore collides. `xrate` warns when a macro
+  replaces a name that a Scheme block goes on to bind, since the Scheme then
+  binds the macro's value instead, which is either an error or, where the
+  value happens to be a symbol, a binding of the wrong name. Either rename one
+  of the two, or wrap the Scheme in `&literal` (see
+  [macros.md](macros.md#suppressing-expansion)) to keep expansion out of it.
 - What Scheme produces is *not* macro-expanded afterwards: a `&foreach` in
   Scheme's output stays as it is. Generate the expanded form in Scheme
   instead.
@@ -115,13 +125,15 @@ build the enclosing form in Scheme with quasiquote and `,@`:
                  ,@(map mutation pairs)))
 ```
 
-Only plain data can be inserted: numbers, strings, symbols, characters,
-booleans, and lists of them. Inserting a procedure or an alignment is an
-error. Booleans and characters are written as `#t` and `#\a`, which few
-grammar keywords accept: `(const-rate (r (&scheme #t)))` fails with
-`Not a non-negative numeric constant: #t`. A vector is written as `#(1 2)`,
-which xrate's reader takes to be the symbol `#` followed by the list
-`(1 2)`; convert vectors with `vector->list` first.
+Only plain data can be inserted: numbers, strings, symbols, and lists or
+vectors of them. Inserting a procedure or an alignment is an error. A vector
+becomes a list, so `(vector 1 2)` and `(list 1 2)` both arrive as `(1 2)`.
+
+No grammar keyword accepts a boolean or a character, so inserting one is an
+error that names the value: `(const-rate (r (&scheme #t)))` fails with
+`A Scheme boolean cannot be included in a grammar: #t`. Return a number or a
+symbol in place of a boolean, and a one-character string or symbol in place of
+a character.
 
 ## Writing Scheme inside a grammar file
 

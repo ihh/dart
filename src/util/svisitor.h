@@ -3,6 +3,7 @@
 
 #include "util/sexpr.h"
 #include <map>
+#include <set>
 
 #include "util/sexpr-keywords.h"
 
@@ -38,6 +39,47 @@ struct SExpr_file_operations : SExpr_visitor
 {
   // methods
   void visit (SExpr& sexpr);
+};
+
+// The names that the Scheme blocks in a tree bind, by define, lambda or any of
+// the let forms. Collected once before expansion and once after, the two sets
+// say whether expansion rewrote a binding: a name bound afterwards that was not
+// bound before is one a macro put there, and the Scheme now binds the macro's
+// value rather than the name the file wrote. Comparing the sets is what makes
+// that exact, since a macro replacing the same name somewhere else in the
+// grammar, away from any Scheme, is no collision at all.
+struct SExpr_scheme_bindings : SExpr_visitor
+{
+  // data
+  set<sstring> name;
+  // methods
+  void visit (SExpr& sexpr);
+};
+
+// Keeps the contents of (&literal ...) out of macro expansion. stash() lifts
+// them out of the tree, leaving a placeholder atom in the form's place, and
+// restore() puts them back where the placeholder is; run the two either side of
+// the expansion passes. Lifting them out, rather than asking the expansion to
+// skip them, is what makes the guarantee independent of how the visitors walk
+// the tree. A (&literal ...) nested inside another is redundant, and is
+// unwrapped on the way back in rather than left in the grammar.
+struct SExpr_literals : SExpr_visitor
+{
+  // data
+  vector<list<SExpr> > stashed;
+  // methods
+  void visit (SExpr& sexpr);  // the stashing half; call it through preorder_visit
+  // Puts the contents back. Inside a Scheme block the (&literal ...) form goes
+  // with them, since the interpreter has to see the code itself; elsewhere the
+  // form is kept, so that a later expansion pass holds the contents back again.
+  // unwrap() drops whatever forms are left once no pass remains.
+  void restore (SExpr& sexpr, bool in_scheme = false);
+  bool empty() const { return stashed.empty(); }
+  static bool is_literal (const SExpr& sexpr);  // a (&literal ...) form
+  static void unwrap (SExpr& sexpr);  // drop (&literal ...) wrappers, keeping their contents
+private:
+  sstring placeholder (size_t n) const;
+  bool placeholder_index (const sstring& atom, size_t& n) const;
 };
 
 // SExpr substitutions, iterators & replacements

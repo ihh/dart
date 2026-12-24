@@ -1,0 +1,13 @@
+;; (&literal ...) keeps expansion out of a subform, so the Scheme block binds
+;; its own 'kappa' rather than the macro's value. The macro is still in force
+;; outside the literal, which the second line reports.
+(&define kappa 2)
+(&scheme-discard
+ (&literal (define kappa 5)
+	   (display "protected kappa is " (current-error-port))
+	   (display kappa (current-error-port))
+	   (newline (current-error-port)))
+ (display "unprotected kappa is " (current-error-port))
+ (display kappa (current-error-port))
+ (newline (current-error-port)))
+(&include tests/scheme/minimal.eg)

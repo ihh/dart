@@ -1253,7 +1253,16 @@ void ECFG_builder::init_grammars (Alphabet& alph, vector<ECFG_scores*>& ecfgs, S
   expand_macros (grammars_sexpr, alph_sexpr ? &alph : nullptr, align_db, stock_db);
 
   if (!alph_sexpr)
-    init_alphabet (alph, grammars_sexpr.find_or_die (PK_ALPHABET));
+    {
+      init_alphabet (alph, grammars_sexpr.find_or_die (PK_ALPHABET));
+      expand_token_macros (grammars_sexpr, alph);
+    }
+
+  warn_unexpanded_macros (grammars_sexpr);
+
+  // No expansion pass is left, so the (&literal ...) forms that were kept to
+  // hold their contents back from one have done their work.
+  SExpr_literals::unwrap (grammars_sexpr);
 
   // init all grammars
   const vector<SExpr*> all_grammar_sexpr = grammars_sexpr.find_all (EG_GRAMMAR);
@@ -1292,25 +1301,179 @@ void ECFG_builder::load_xgram_alphabet_and_grammars (SExpr& ecfg_sexpr, Alphabet
     (*ecfg)->set_infix_len (max_subseq_len);
 }
 
+// A name a Scheme block binds after expansion but did not bind before is one a
+// macro substituted, so the Scheme binds the macro's value instead of the name
+// the file wrote: an error where the value is not a symbol, and a binding of
+// the wrong name where it is. Report it, naming the macro where its value says
+// which one it was.
+void ECFG_builder::warn_scheme_collisions (SExpr& grammars_sexpr,
+					   const set<sstring>& bound_before,
+					   const map<sstring,sstring,less<> >& replace)
+{
+  SExpr_scheme_bindings bound_after;
+  bound_after.preorder_visit (grammars_sexpr);
+
+  for_const_contents (set<sstring>, bound_after.name, n)
+    {
+      if (bound_before.count (*n))
+	continue;
+
+      // which macro has this value? there is normally exactly one
+      typedef map<sstring,sstring,less<> > Replace_map;
+      vector<sstring> from;
+      for_const_contents (Replace_map, replace, r)
+	if (r->second == *n && bound_before.count (r->first))
+	  from.push_back (r->first);
+
+      ostringstream o;
+      o << "Warning: a Scheme block in this grammar binds '" << *n << "', which";
+      if (from.size())
+	{
+	  o << " the macro";
+	  for_const_contents (vector<sstring>, from, f)
+	    o << " '" << *f << '\'';
+	  o << " put there in place of the name the file wrote.";
+	}
+      else
+	o << " macro expansion put there in place of the name the file wrote.";
+      o << " Expansion replaces a name wherever it appears, inside Scheme code as"
+	   " well. Rename one of the two, or wrap the Scheme in ("
+	<< SEXPR_LITERAL << " ...) to keep expansion out of it.\n";
+      CLOGERR << o.str();
+    }
+}
+
+// Every atom beginning with '&' is a macro or a mistake. Expansion leaves one
+// it does not recognize alone, and leaves a macro it does recognize alone when
+// the data it reports are missing, so either way it reaches the parser and
+// surfaces as a syntax complaint about whatever form contains it, naming a line
+// that is usually correct. Collect them so the cause can be named instead. What
+// a (&literal ...) holds is not collected, since the grammar asked to keep it.
+struct SExpr_unexpanded_macros
+{
+  vector<sstring> known, unknown;
+
+  void scan (const SExpr& sexpr)
+  {
+    // whatever a (&literal ...) holds is there because the grammar asked for it
+    if (SExpr_literals::is_literal (sexpr))
+      return;
+
+    if (sexpr.is_atom())
+      {
+	const sstring name (sexpr.atom);
+	if (name.size() < 2 || name[0] != '&')
+	  return;
+	vector<sstring>& found = is_macro (name) ? known : unknown;
+	if (find (found.begin(), found.end(), name) == found.end())
+	  found.push_back (name);
+	return;
+      }
+
+    for_const_contents (list<SExpr>, sexpr.child, c)
+      scan (*c);
+  }
+
+  static bool is_macro (const sstring& name)
+  {
+    static const char* names[] = {
+      SEXPR_WARN, SEXPR_DEFINE, SEXPR_FOREACH, SEXPR_FOREACH_INT,
+      SEXPR_CONCATENATE, SEXPR_SUM, SEXPR_MULTIPLY, SEXPR_DIVIDE,
+      SEXPR_SUBTRACT, SEXPR_MODULUS, SEXPR_CONDITIONAL, SEXPR_EQUALS,
+      SEXPR_NOT_EQUALS, SEXPR_GREATER, SEXPR_LESS, SEXPR_GEQ, SEXPR_LEQ,
+      SEXPR_INCLUDE, SEXPR_AND, SEXPR_OR, SEXPR_NOT, SEXPR_INT, SEXPR_CHR,
+      SEXPR_ORD, SEXPR_EVAL, SEXPR_EXEC,
+      EG_FOREACH_TOKEN, EG_FOREACH_NODE, EG_FOREACH_BRANCH, EG_FOREACH_LEAF,
+      EG_FOREACH_ANCESTOR, EG_TOKENS, EG_NODES, EG_LEAVES, EG_ANCESTORS,
+      EG_BRANCHES, EG_COLUMNS, 0 };
+    for (const char** n = names; *n; ++n)
+      if (name == *n)
+	return true;
+    // the shorthand forms, which expand to the names above
+    return sexpr_macro_aliases.expand (name) != name;
+  }
+};
+
+// Report whatever the expansion passes left behind; see the struct above.
+void ECFG_builder::warn_unexpanded_macros (SExpr& grammars_sexpr)
+{
+  SExpr_unexpanded_macros left;
+  left.scan (grammars_sexpr);
+
+  if (left.known.size())
+    {
+      ostringstream o;
+      o << "Warning: the grammar still contains";
+      for_const_contents (vector<sstring>, left.known, n)
+	o << ' ' << *n;
+      o << " after macro expansion. A macro that Scheme returns is not expanded,"
+	   " and the alphabet, tree and alignment macros report nothing when this"
+	   " run has no alphabet, tree or alignment to report.\n";
+      CLOGERR << o.str();
+    }
+
+  if (left.unknown.size())
+    {
+      ostringstream o;
+      o << "Warning:";
+      for_const_contents (vector<sstring>, left.unknown, n)
+	o << " '" << *n << '\'';
+      o << (left.unknown.size() > 1 ? " begin" : " begins")
+	<< " with '&' but name" << (left.unknown.size() > 1 ? "" : "s")
+	<< " no macro, so the grammar keeps the name as written. Check the"
+	   " spelling against doc/macros.md.\n";
+      CLOGERR << o.str();
+    }
+}
+
+// The tokens of an alphabet, as the two macros that report them.
+void ECFG_builder::add_token_macros (SExpr_macros& macros, const Alphabet& alph)
+{
+  vector<sstring> tokens;
+  for (int sym = 0; sym < alph.size(); ++sym)
+    {
+      sstring tok;
+      tok << alph.int2char (sym);
+      tokens.push_back (tok);
+    }
+  macros.foreach[sstring (EG_FOREACH_TOKEN)] = tokens;
+
+  sstring tokens_str;
+  tokens_str << alph.size();
+  macros.replace[sstring (EG_TOKENS)] = tokens_str;
+}
+
+// An alphabet that macros or Scheme produced is only known once they have run,
+// by which time the pass that would have expanded the token macros is over, so
+// they are still in the tree. Expand them now, and then the functions that
+// expanding them can expose, in the order the main pass puts those two. Nothing
+// else is registered, so a grammar whose token macros were already expanded
+// against a literal alphabet has nothing here for this pass to find.
+void ECFG_builder::expand_token_macros (SExpr& grammars_sexpr, const Alphabet& alph)
+{
+  SExpr_literals literals;
+  literals.preorder_visit (grammars_sexpr);
+
+  SExpr_macros macros;
+  add_token_macros (macros, alph);
+  macros.preorder_visit (grammars_sexpr);
+
+  SExpr_list_operations list_ops;
+  list_ops.postorder_visit (grammars_sexpr);
+
+  if (!literals.empty())
+    literals.restore (grammars_sexpr);
+
+  if (CTAGGING(4,ECFG ECFG_MACROS))
+    CL << "Grammar S-expression following token macro expansion:\n" << grammars_sexpr << '\n';
+}
+
 void ECFG_builder::expand_macros (SExpr& grammars_sexpr, const Alphabet* alph, const Tree_alignment_database* align_db, const Stockholm_database* stock_db)
 {
   SExpr_macros macros;
 
   if (alph)
-    {
-      vector<sstring> tokens;
-      for (int sym = 0; sym < alph->size(); ++sym)
-	{
-	  sstring tok;
-	  tok << alph->int2char (sym);
-	  tokens.push_back (tok);
-	}
-      macros.foreach[sstring (EG_FOREACH_TOKEN)] = tokens;
-
-      sstring tokens_str;
-      tokens_str << alph->size();
-      macros.replace[sstring (EG_TOKENS)] = tokens_str;
-    }
+    add_token_macros (macros, *alph);
 
   const Stockholm* stock = 0;
   const Alignment* align = 0;
@@ -1382,10 +1545,27 @@ void ECFG_builder::expand_macros (SExpr& grammars_sexpr, const Alphabet* alph, c
   else if (!tree)
     CTAG(5,ECFG) << "Warning: I could not find a tree. Tree-related macros will be ignored.\n";
 
+  // Hold the contents of any (&literal ...) back over the passes below, and put
+  // them in before the Scheme runs, since a Scheme block holding one is the
+  // reason to write it and the block has to be whole before it is evaluated.
+  SExpr_literals literals;
+  literals.preorder_visit (grammars_sexpr);
+
+  // What the Scheme blocks bind, as the file wrote it, to compare with what they
+  // bind once the macros have run.
+  SExpr_scheme_bindings bound_before;
+  bound_before.preorder_visit (grammars_sexpr);
+
   macros.preorder_visit (grammars_sexpr);
 
   SExpr_list_operations list_ops;
   list_ops.postorder_visit (grammars_sexpr);
+
+  if (!literals.empty())
+    literals.restore (grammars_sexpr);
+
+  if (bound_before.name.size())
+    warn_scheme_collisions (grammars_sexpr, bound_before.name, macros.replace);
 
   // Evaluate Scheme blocks (the interpreter is only started if there are any)
   if (SExpr_Scheme_evaluator::contains_Scheme_expressions (grammars_sexpr))

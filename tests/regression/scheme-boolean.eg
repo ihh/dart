@@ -1,0 +1,3 @@
+;; No grammar keyword accepts #t, so inserting one names the value.
+(wrapper (&scheme #t))
+(&include tests/scheme/minimal.eg)

@@ -107,8 +107,12 @@ public:
   // True if x is plain data (numbers, strings, symbols, characters, booleans
   // and lists or vectors of them) whose printed form can be read back.
   static bool is_plain_data (sexp x);
-  // The printed form of x, for inclusion in a grammar. Throws if x is not plain data.
+  // The form of x for inclusion in a grammar, which is what the grammar's own
+  // reader accepts rather than what Scheme's 'write' produces: see the
+  // definition. Throws if x is not plain data, or is of a type no grammar
+  // keyword accepts.
   std::string write_datum (sexp x);
+  void write_grammar_datum (sexp x, std::string& out);
   SExpr to_sexpr (sexp x);              // write_datum(x), parsed as an SExpr
   sexp read (const std::string& text);  // read one datum (not evaluated)
   sexp from_sexpr (const SExpr& expr);  // the S-expression as a Scheme datum (not evaluated)

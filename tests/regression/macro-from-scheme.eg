@@ -1,0 +1,5 @@
+;; A macro that Scheme returns is not expanded, since expansion is over by the
+;; time the interpreter runs. The name is built at run time so that it does not
+;; appear in this file as text for expansion to find.
+(&scheme (list (string->symbol (string-append "&" "TOKENS"))))
+(&include tests/scheme/minimal.eg)

@@ -759,12 +759,70 @@ bool Scheme_interpreter::is_plain_data (sexp x)
     }
 }
 
+// Writes x as the grammar's reader will read it, which differs from Scheme's
+// 'write' in two places. A vector is written as a list, since the grammar has
+// no vector syntax and would take #(1 2) as the symbol '#' followed by a list.
+// A boolean or a character is refused, since no grammar keyword accepts #t or
+// #\a; saying so here names the value, where the grammar-level complaint that
+// would otherwise follow names only the form that contains it.
+void Scheme_interpreter::write_grammar_datum (sexp x, std::string& out)
+{
+  if (sexp_nullp (x))
+    {
+      out += "()";
+      return;
+    }
+
+  if (sexp_booleanp (x))
+    THROWEXPR ("A Scheme boolean cannot be included in a grammar: " << write_string (x)
+	       << "\n(No grammar keyword accepts #t or #f. Return a number or a symbol instead.)\n");
+
+  if (sexp_charp (x))
+    THROWEXPR ("A Scheme character cannot be included in a grammar: " << write_string (x)
+	       << "\n(No grammar keyword accepts a character. Return a one-character string or symbol instead.)\n");
+
+  if (sexp_vectorp (x))
+    {
+      out += '(';
+      for (sexp_uint_t i = 0; i < sexp_vector_length (x); ++i)
+	{
+	  if (i)
+	    out += ' ';
+	  write_grammar_datum (sexp_vector_ref (x, sexp_make_fixnum (i)), out);
+	}
+      out += ')';
+      return;
+    }
+
+  if (sexp_pairp (x))
+    {
+      out += '(';
+      sexp tail = x;
+      for (bool first = true; sexp_pairp (tail); tail = sexp_cdr (tail), first = false)
+	{
+	  if (!first)
+	    out += ' ';
+	  write_grammar_datum (sexp_car (tail), out);
+	}
+      if (!sexp_nullp (tail))  // an improper list, written as Scheme writes it
+	{
+	  out += " . ";
+	  write_grammar_datum (tail, out);
+	}
+      out += ')';
+      return;
+    }
+
+  out += write_string (x);
+}
+
 std::string Scheme_interpreter::write_datum (sexp x)
 {
-  const std::string text = write_string (x);
   if (!is_plain_data (x))
-    THROWEXPR ("A Scheme value that is not plain data (such as a procedure or an alignment) cannot be included in a grammar: " << text
-	       << "\n(Only numbers, strings, symbols, booleans, characters and lists or vectors of them can be.)\n");
+    THROWEXPR ("A Scheme value that is not plain data (such as a procedure or an alignment) cannot be included in a grammar: " << write_string (x)
+	       << "\n(Only numbers, strings, symbols and lists or vectors of them can be.)\n");
+  std::string text;
+  write_grammar_datum (x, text);
   return text;
 }
 

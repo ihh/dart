@@ -1,0 +1,6 @@
+;; A macro and a Scheme binding sharing a name. Expansion replaces the name
+;; wherever it appears, so the Scheme block below binds 'theta', not 'omega'.
+;; The warning names the macro that put it there.
+(&define omega theta)
+(&scheme-discard (define omega 5))
+(&include tests/scheme/minimal.eg)
