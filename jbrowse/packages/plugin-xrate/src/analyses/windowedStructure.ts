@@ -45,6 +45,10 @@ export interface WindowedStructureOptions {
   // fit the grammar before annotating, on a sample of the windows rather than
   // on the whole alignment, which at genome scale is beyond an SCFG. Every
   // window is then annotated with the fitted grammar.
+  // rows to constrain the run with, by tag, over the whole alignment; each
+  // window is given its own columns of them. xrate stops if the grammar has no
+  // annotation of that name, so a tag here is a claim about the grammar.
+  columnAnnotations?: Record<string, string>
   train?: {
     // how many windows to sample, spread evenly along the alignment
     windows: number
@@ -94,11 +98,16 @@ export async function windowedStructure(run: AnalysisRun, alignment: Alignment, 
     alignment,
     size,
     overlap,
-    (windowAlignment) => ({
+    (windowAlignment, _index, bounds) => ({
       alignment: windowAlignment,
       grammar,
       grammarName,
-      args: ['-l', String(options.maxSpan), '-pp', '-mpp', String(options.minProbability), ...(options.args ?? [])],
+      columnAnnotations: Object.fromEntries(
+        Object.entries(options.columnAnnotations ?? {}).map(([tag, row]) => [tag, row.slice(bounds.start, bounds.end)]),
+      ),
+      args: ['-l', String(options.maxSpan), '-pp', '-mpp', String(options.minProbability),
+        ...Object.keys(options.columnAnnotations ?? {}).flatMap((tag) => ['-cn', tag]),
+        ...(options.args ?? [])],
       wiggle: true,
       label: options.label,
     }),

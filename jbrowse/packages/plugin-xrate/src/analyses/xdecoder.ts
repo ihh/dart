@@ -6,6 +6,7 @@
 import xdecoder from '@grammars/XDecoder.eg?raw'
 
 import { referencePositions, reverseComplement } from '../core/alignment'
+import { frameAnnotation } from '../core/annotations'
 import { bandOverlapSpans } from '../core/mixing'
 import { basePairsTrack, segmentsTrack, structuresTrack, valuesTrack } from '../core/results'
 import { type WindowedStructure, windowedStructure } from './windowedStructure'
@@ -44,6 +45,8 @@ const analysis: Analysis = {
       help: 'Spread evenly along the alignment, and fitted together in one job, so the result is a model of the whole alignment rather than of one region. Only used when fitting' },
     { key: 'trainColumns', label: 'Columns to fit on per window', kind: 'integer', default: 250, min: 50, max: 2000,
       help: 'Each sampled window is cut to this many columns. Fitting costs what annotating does, once per round, and that grows with the cube of the columns' },
+    { key: 'frameTrack', label: 'Reading frame from a coding-sequence track', kind: 'track', default: '', reads: 'codingRegions',
+      help: "Holds each column the track's coding sequence covers to the frame that it gives, instead of letting the grammar infer one, and leaves every other column free. The structure is then predicted within a frame that is already known, which is worth having where the annotation is trustworthy and the alignment is not" },
   ],
   async run(run, input, params) {
     const { alignment, reference } = params.strand === 'reverse' ? reverseComplement(input.alignment, input.reference) : input
@@ -52,6 +55,13 @@ const analysis: Analysis = {
     const measured = params.tolerance === 'measured'
     const spans = measured ? 1 : bandOverlapSpans(Number(params.tolerance))
     const positions = referencePositions(withTree, reference)
+    // the frame each coding region gives, as a row for xrate to hold the parse
+    // to; '.' leaves a column free, so the run is constrained only where the
+    // annotation reaches
+    const regions = input.codingRegions ?? []
+    const columnAnnotations = regions.length
+      ? { RdFrame: frameAnnotation(positions, regions, params.strand === 'reverse') }
+      : undefined
     const toResult = (result: WindowedStructure): AnalysisResult => {
       // the reading frame of each column, relative to the genome: a codon
       // position X at genome position p means codons start at positions
@@ -118,6 +128,7 @@ const analysis: Analysis = {
         : {}),
       window: Math.max(params.window as number, 2 * spans * maxSpan + 1),
       minProbability: params.minProbability as number,
+      ...(columnAnnotations ? { columnAnnotations } : {}),
       ...(params.train
         ? {
             train: {

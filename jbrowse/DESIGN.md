@@ -892,7 +892,8 @@ constraints hide from ordinary folding methods.
   the grammar to the alignment first (EM on a sample of windows, fitted
   together in one job; what this moves is the four rate-class multipliers,
   since the rates and the 16 pairing probabilities are held at
-  RNA-Decoder's published values as `const-rate` and `const-pgroup`), and
+  RNA-Decoder's published values as `const-rate` and `const-pgroup`), a
+  coding-sequence track to take the reading frame from, and
   optionally a CDS track to constrain `RdFrame` (`--constrain`, see
   [Two extensions to xrate](#two-extensions-to-xrate)), which both speeds
   the run up and stops it inferring a frame that contradicts the
@@ -909,6 +910,17 @@ constraints hide from ordinary folding methods.
   | Pairing probability | `pairProb` wiggle | quantitative |
   | Reading frame | `RdFrame` | segments of consistent frame, labelled by frame relative to the genome ((position − codon position) mod 3), colored like CDS frames |
   | Rate class | `SubRate` | quantitative (1 to 4; blank inside structures) |
+
+  Choosing a coding-sequence track writes the frame that track gives into the
+  alignment as `#=GC RdFrame` and passes `--constrain RdFrame`, so each column
+  the annotation covers is held to its frame and every other column is left to
+  the grammar. xrate reads a grammar's annotation from the row of that name
+  whenever the input has one, and `.` in the row matches any state, which is
+  what makes a partial constraint possible; `--constrain` with a bare tag adds
+  the check that the row is there, so a frame that was asked for and not
+  supplied stops the run rather than passing unnoticed. Measured on a 104-column
+  alignment, holding the whole of it to one frame costs 508 bits against the
+  free parse, so the constraint is doing work and not merely echoing.
 
   The summary gives each window's log-likelihood, the trained parameters if
   any, and the command lines to reproduce the run.
@@ -1010,9 +1022,7 @@ deployments have; separate workers do not).
    (Pfold) as the first windowed analysis. *Done, and the overlap is now
    worked out from the grammar: see [Windows](#windows).*
 6. **XDecoder**: the outputs above, training, validation on viral
-   alignments. Done: the six tracks, fitting the rate classes on a sample of windows, the
-  three validations above. A reading frame taken from a CDS track, through
-  xrate's `--constrain`, is not wired up.
+   alignments. Done.
 7. **Alignment sources**: the extension point, MAF tracks through
    mafviewer, then the protein aligner with codons threaded back, then
    Nextclade's aligner and FastTree, then VIRULIGN; spliced CDSs for

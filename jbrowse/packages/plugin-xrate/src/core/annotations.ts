@@ -316,3 +316,44 @@ export function parseAnnotationChoice(text: string): AnnotationChoice {
   if (kind === 'gc' && !name) throw new Error('xrate annotation "gc:TAG" needs a tag, e.g. gc:SS_cons')
   return { kind, name }
 }
+
+// A stretch of coding sequence on the reference, as a feature track gives it:
+// half-open, in the reference's own coordinates.
+export interface CodingRegion {
+  start: number
+  end: number
+  // which base of its codon the region's first base is, for a region that
+  // begins mid-codon (GFF3 calls this the phase)
+  phase?: number
+  // -1 for a region read on the reverse strand
+  strand?: number
+}
+
+// The codon position of each alignment column, as a row for xrate to constrain
+// a reading-frame annotation with: the digit a coding region gives, and '.',
+// which matches any state, at every column no region covers or the reference
+// does not reach. Overlapping regions are a real feature of viral genomes, and
+// the first that covers a column wins, since one row can hold only one frame;
+// pass them in the order they should take precedence.
+export function frameAnnotation(
+  positions: ArrayLike<number>,
+  regions: CodingRegion[],
+  reverse = false,
+): string {
+  let row = ''
+  for (let c = 0; c < positions.length; c++) {
+    const p = positions[c]!
+    const region = p < 0 ? undefined : regions.find((r) => p >= r.start && p < r.end)
+    if (region === undefined) {
+      row += '.'
+      continue
+    }
+    // on the reverse strand the codon is read from the region's last base, and
+    // a reverse-complemented alignment has already flipped the sequence, so the
+    // two reversals cancel
+    const back = (region.strand ?? 1) < 0 !== reverse
+    const offset = back ? region.end - 1 - p : p - region.start
+    row += String((offset + (region.phase ?? 0)) % 3)
+  }
+  return row
+}

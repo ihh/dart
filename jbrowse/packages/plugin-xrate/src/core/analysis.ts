@@ -6,6 +6,7 @@
 import { type Alignment, type Reference, alignmentProblems, referenceIndex, toStockholm } from './alignment'
 import { type AnalysisContext, AnalysisRun } from './run'
 
+import type { CodingRegion } from './annotations'
 import type { AnalysisResult } from './results'
 
 export type ParamValue = number | boolean | string
@@ -23,11 +24,19 @@ export type ParamSpec = {
   // a grammar's text: the view offers the library (core/grammarLibrary.ts),
   // a file to open, and the text itself to edit
   | { kind: 'grammar'; default: string }
+  // a feature track of the session, by trackId, or '' for none. The analysis
+  // does not read the track: the view resolves it and puts what it holds in
+  // the input, which is what keeps JBrowse out of the analyses.
+  | { kind: 'track'; default: string; reads: 'codingRegions' }
 )
 
 export interface AnalysisInput {
   alignment: Alignment
   reference: Reference
+  // Coding sequence on the reference, where the view has a track that gives it.
+  // An analysis that can use a reading frame it is told constrains itself to
+  // this; the rest ignore it.
+  codingRegions?: CodingRegion[]
 }
 
 export interface Analysis {
@@ -61,6 +70,10 @@ export function resolveParams(analysis: Analysis, given: Partial<Params> = {}): 
     else if (spec.kind === 'grammar') {
       if (typeof value !== 'string' || !value.trim()) throw new Error(`${spec.label} is empty`)
       params[spec.key] = value
+    } else if (spec.kind === 'track') {
+      // the trackId of a track of the session, or '' for none; whether the
+      // session still holds it is the view's business, not this check's
+      params[spec.key] = String(value)
     } else if (spec.kind === 'choice') {
       if (!spec.choices.some((c) => c.value === value)) throw new Error(`${spec.label}: "${value}" is not one of the choices`)
       params[spec.key] = String(value)

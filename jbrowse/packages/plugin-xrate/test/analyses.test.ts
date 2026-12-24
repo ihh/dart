@@ -235,6 +235,28 @@ describe('RNA structure in coding regions (XDecoder)', async () => {
     expect(checked).toBeGreaterThan(90)
   })
 
+  it('holds the reading frame to a coding region it is given', async () => {
+    jobs.length = 0
+    // a coding region over the first 30 positions of the reference, starting on
+    // the first base of a codon: every column of it is then in frame 167 mod 3
+    const result = await runAnalysis(
+      analysis,
+      { alignment: purine, reference, codingRegions: [{ start: 167, end: 197 }] },
+      { maxSpan: 30 },
+      { run },
+    )
+    // xrate is told to read the frame from the row, and stops if it is missing
+    expect(jobs[0]).toContain('-cn')
+    expect(jobs[0]).toContain('RdFrame')
+    const frame = track(result, 'frame')
+    if (frame.kind !== 'features') throw new Error('expected features')
+    const inRegion = frame.features.filter((f) => f.start >= 167 && f.end <= 197)
+    expect(inRegion.length).toBeGreaterThan(0)
+    for (const f of inRegion) expect(f.name).toBe(`frame ${167 % 3}`)
+    // and the frame outside it is still the grammar's own
+    expect(frame.features.some((f) => f.start >= 197 && f.name !== `frame ${167 % 3}`)).toBe(true)
+  })
+
   it('fits the rate classes before annotating, when asked', async () => {
     const result = await runAnalysis(
       analysis,

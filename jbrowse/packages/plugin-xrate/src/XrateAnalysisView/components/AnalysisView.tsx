@@ -9,6 +9,7 @@ import {
   Checkbox,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   InputLabel,
   LinearProgress,
   MenuItem,
@@ -30,7 +31,8 @@ import { findAnalysis } from '../../analyses'
 import { type Alignment, columns, parseAlignment, parseUnalignedFasta, regionColumns, restrictToRegion, toStockholm } from '../../core/alignment'
 import { type AlignmentRequest, sourcesFor } from '../../core/alignmentSource'
 import { type Analysis, type ParamSpec, defaultParams, runAnalysis } from '../../core/analysis'
-import { parseRowName } from '../../core/annotations'
+import { type CodingRegion, parseRowName } from '../../core/annotations'
+import { codingRegions, featureTracks } from '../codingRegions'
 import type { AnalysisResult } from '../../core/results'
 import type { GenomeRegion } from '../../core/run'
 import { type ResultStore, IndexedDbStore, MemoryStore, cachedExecutor } from '../../core/cache'
@@ -175,6 +177,27 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
       return
     }
   }
+  // a parameter that names a feature track is resolved here, where the session
+  // is, so that the analyses themselves never reach into JBrowse
+  let regions: CodingRegion[] | undefined
+  for (const spec of analysis.params) {
+    if (spec.kind !== 'track' || spec.reads !== 'codingRegions') continue
+    const trackId = String(model.params[spec.key] ?? '')
+    if (!trackId) continue
+    try {
+      regions = await codingRegions(session as never, pluginManager, trackId, {
+        refName: reference.refName,
+        start: reference.start,
+        end: reference.start + columns(alignment),
+        assemblyName: model.assemblyName,
+      })
+    } catch (error) {
+      model.failRun(`${spec.label}: ${error instanceof Error ? error.message : String(error)}`)
+      return
+    }
+    if (!regions.length) model.appendLog(`${spec.label}: that track holds no coding sequence here, so the reading frame is left to the grammar`)
+  }
+
   const views = () => session.views as unknown as ViewLike[]
   const runId = `xrate-${analysis.id}-${Date.now()}`
   // the ids of the tracks added so far
@@ -224,7 +247,7 @@ async function run(model: Model, analysis: Analysis, alignment: Alignment) {
   }
   const pool = xratePool()
   try {
-    const result = await runAnalysis(analysis, { alignment, reference }, model.params, {
+    const result = await runAnalysis(analysis, { alignment, reference, codingRegions: regions }, model.params, {
       run: model.useCache ? cachedExecutor(pool.run, resultStore(), { build: xrateBuild }) : pool.run,
       progress: (progress) => model.setProgress(progress),
       log: (line) => model.appendLog(line),
@@ -365,6 +388,30 @@ const ParamField = observer(function ParamField({ model, spec }: { model: Model;
   }
   if (spec.kind === 'grammar') {
     return <GrammarField label={spec.label} help={spec.help} value={String(value)} onChange={(text) => model.setParam(spec.key, text)} />
+  }
+  if (spec.kind === 'track') {
+    const choices = featureTracks(getSession(model) as never)
+    return (
+      <FormControl size="small" sx={{ minWidth: 260 }}>
+        <InputLabel id={`${model.id}-${spec.key}`}>{spec.label}</InputLabel>
+        <Select
+          labelId={`${model.id}-${spec.key}`}
+          label={spec.label}
+          value={choices.some((c) => c.trackId === value) ? String(value) : ''}
+          onChange={(e) => model.setParam(spec.key, e.target.value)}
+        >
+          <MenuItem value="">
+            <em>none</em>
+          </MenuItem>
+          {choices.map((choice) => (
+            <MenuItem key={choice.trackId} value={choice.trackId}>
+              {choice.name}
+            </MenuItem>
+          ))}
+        </Select>
+        {spec.help ? <FormHelperText>{spec.help}</FormHelperText> : null}
+      </FormControl>
+    )
   }
   if (spec.kind === 'choice') {
     return (

@@ -13,6 +13,8 @@ import {
   treeLabels,
 } from '../src/core/alignment'
 import { alphabetProblems, resolveParams } from '../src/core/analysis'
+import { frameAnnotation } from '../src/core/annotations'
+import { codingRegionsOf, featureTracks } from '../src/XrateAnalysisView/codingRegions'
 import { basePairsTrack, segmentsTrack, structuresTrack, valuesTrack } from '../src/core/results'
 import { trackConfiguration, trackConfigurations } from '../src/core/tracks'
 import { covaryingPairs, dotBracket, pairProbabilities, pairedProbability, rowPairs, structuredRegions } from '../src/core/structure'
@@ -244,6 +246,26 @@ describe('structure', () => {
     expect(dotBracket(regions[0]!.pairs, 0, 13, (c) => c !== 3)).toBe('((.....(..)))')
   })
 
+  it('writes the codon position of each column a coding region covers', () => {
+    // positions 10-18, the reference gapped at the third and seventh columns
+    const positions = [10, 11, -1, 12, 13, 14, -1, 15, 16, 17]
+    // a region over positions 11-15, starting on the first base of a codon:
+    // the count runs over the reference's own positions, so a gapped column
+    // interrupts the digits without advancing them
+    const row = frameAnnotation(positions, [{ start: 11, end: 16 }])
+    expect(row).toBe('.0.120.1..')
+    // a region that begins mid-codon
+    expect(frameAnnotation([10, 11, 12], [{ start: 10, end: 13, phase: 2 }])).toBe('201')
+    // nothing outside a region, and nothing where the reference is gapped
+    expect(frameAnnotation([-1, 5, 6], [{ start: 6, end: 7 }])).toBe('..0')
+    // on the reverse strand the codon is read from the region's last base
+    expect(frameAnnotation([10, 11, 12], [{ start: 10, end: 13, strand: -1 }])).toBe('210')
+    // and a reverse-complemented alignment has flipped it back
+    expect(frameAnnotation([10, 11, 12], [{ start: 10, end: 13, strand: -1 }], true)).toBe('012')
+    // where two regions cover a column, the first wins
+    expect(frameAnnotation([10, 11], [{ start: 10, end: 13, phase: 1 }, { start: 10, end: 13 }])).toBe('12')
+  })
+
   it('counts the base pairs that covary', () => {
     // column 0 against column 4: gc, cg, gc, ug, so three kinds of pair
     expect(covaryingPairs(['gaaac', 'caaag', 'gaaac', 'uaaag'], [{ i: 0, j: 4 }])).toBe(1)
@@ -381,5 +403,64 @@ describe('track configurations', () => {
   it('leaves out empty tracks', () => {
     const result = { tracks: [pairsTrack('arcs'), { ...pairsTrack('probabilities'), pairs: [] }], summary: [], commands: [], files: {} }
     expect(trackConfigurations(result, both).map((t) => t.trackId)).toEqual(['run-arcs'])
+  })
+})
+
+describe('coding sequence from a feature track', () => {
+  const feature = (fields: Record<string, unknown>) => ({ get: (f: string) => fields[f] })
+
+  it('takes the CDS of a transcript, however it is nested', () => {
+    const gene = feature({
+      type: 'gene',
+      start: 100,
+      end: 400,
+      subfeatures: [
+        feature({ type: 'mRNA', start: 100, end: 400, subfeatures: [
+          feature({ type: 'CDS', start: 100, end: 200, strand: 1, phase: 0 }),
+          feature({ type: 'exon', start: 100, end: 200 }),
+          feature({ type: 'CDS', start: 300, end: 400, strand: 1, phase: 2 }),
+        ] }),
+      ],
+    })
+    expect(codingRegionsOf([gene])).toEqual([
+      // GFF3's phase counts the bases to skip, so phase 2 means one base of the
+      // previous codon is here and the first base is its third
+      { start: 100, end: 200, phase: 0, strand: 1 },
+      { start: 300, end: 400, phase: 1, strand: 1 },
+    ])
+  })
+
+  it('keeps the longest first, so an overlapping frame does not win the columns', () => {
+    const regions = codingRegionsOf([
+      feature({ type: 'CDS', start: 10, end: 40 }),
+      feature({ type: 'CDS', start: 0, end: 100 }),
+    ])
+    expect(regions.map((r) => r.end - r.start)).toEqual([100, 30])
+  })
+
+  it('reads the strand, and leaves everything that is not coding', () => {
+    expect(codingRegionsOf([feature({ type: 'CDS', start: 0, end: 9, strand: -1 })])).toEqual([
+      { start: 0, end: 9, phase: 0, strand: -1 },
+    ])
+    expect(codingRegionsOf([feature({ type: 'exon', start: 0, end: 9 })])).toEqual([])
+    // a feature with no extent is not a region
+    expect(codingRegionsOf([feature({ type: 'CDS', start: 5, end: 5 })])).toEqual([])
+  })
+
+  it('offers the feature tracks of the session, but not our own results', () => {
+    const session = {
+      tracks: [
+        { trackId: 'genes', type: 'FeatureTrack', name: 'Genes' },
+        { trackId: 'reads', type: 'AlignmentsTrack', name: 'Reads' },
+      ],
+      sessionTracks: [
+        { trackId: 'xrate-xdecoder-1', type: 'FeatureTrack', name: 'XDecoder base pairs' },
+        { trackId: 'extra', type: 'FeatureTrack' },
+      ],
+    }
+    expect(featureTracks(session)).toEqual([
+      { trackId: 'genes', name: 'Genes' },
+      { trackId: 'extra', name: 'extra' },
+    ])
   })
 })

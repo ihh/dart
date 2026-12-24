@@ -72,6 +72,12 @@ export interface RunSpec {
   // first. xrate trains on every alignment it is given, so this is how a
   // grammar is fitted to a sample of windows rather than to one of them.
   moreAlignments?: Alignment[]
+  // rows to write as #=GC lines of the alignment, by tag. xrate reads a
+  // grammar's annotation from the row of that name, so this is how a run is
+  // constrained to an annotation that is already known; '.' in the row leaves
+  // a column free. They go with `spec.alignment` alone, not with the further
+  // alignments of a training job.
+  columnAnnotations?: Record<string, string>
   // the grammar's text, or else one of xrate's presets
   grammar?: string
   grammarName?: string // its file name in the commands shown to the user
@@ -141,7 +147,7 @@ export class AnalysisRun {
   async xrate(spec: RunSpec, options: { priority?: () => number } = {}): Promise<RunOutput> {
     this.checkCancelled()
     const files: Record<string, string> = {
-      [ALIGNMENT]: [spec.alignment, ...(spec.moreAlignments ?? [])].map((a) => toStockholm(a)).join(''),
+      [ALIGNMENT]: [toStockholm(spec.alignment, spec.columnAnnotations ?? {}), ...(spec.moreAlignments ?? []).map((a) => toStockholm(a))].join(''),
     }
     const args: string[] = []
     if (spec.grammar !== undefined) {
@@ -197,7 +203,7 @@ export class AnalysisRun {
     alignment: Alignment,
     size: number,
     overlap: number,
-    spec: (window: Alignment, index: number) => RunSpec,
+    spec: (window: Alignment, index: number, bounds: Window) => RunSpec,
     options: {
       reference?: Reference
       onWindow?: (done: { window: Window; output: RunOutput }[]) => void
@@ -223,7 +229,7 @@ export class AnalysisRun {
     await Promise.all(
       order.map(async (k) => {
         const window = windows[k]!
-        outputs[k] = await this.xrate(spec(sliceColumns(alignment, window.start, window.end), k), { priority: priority(k) })
+        outputs[k] = await this.xrate(spec(sliceColumns(alignment, window.start, window.end), k, window), { priority: priority(k) })
         if (options.onWindow && outputs.filter(Boolean).length < windows.length) options.onWindow(finished())
       }),
     )
