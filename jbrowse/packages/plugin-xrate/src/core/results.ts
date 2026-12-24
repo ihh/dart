@@ -19,12 +19,30 @@ export type ResultTrack =
   // features, such as segments of an annotation row or structured regions
   | (TrackBase & { kind: 'features'; features: GenomeFeature[] })
   // a value at each genome position from start (0-based); null where there
-  // is none (e.g. the reference has a gap)
-  | (TrackBase & { kind: 'values'; refName: string; start: number; values: (number | null)[]; min?: number; max?: number })
+  // is none (e.g. the reference has a gap). columnValues is the same data
+  // before the genome mapping, one value per alignment column from the
+  // first, which a viewer of the alignment itself wants: the mapping drops
+  // every column the reference has a gap in, and those are columns too
+  | (TrackBase & {
+      kind: 'values'
+      refName: string
+      start: number
+      values: (number | null)[]
+      columnValues?: number[]
+      min?: number
+      max?: number
+    })
   // base pairs between genome positions i < j (0-based), with probabilities
   // if known: shown as arcs, or (show: 'probabilities') as a Hi-C-style
-  // triangle of pair probabilities
-  | (TrackBase & { kind: 'basePairs'; refName: string; pairs: BasePairData[]; show: 'arcs' | 'probabilities' })
+  // triangle of pair probabilities. columnPairs is the same data in
+  // 0-based alignment columns, before the mapping
+  | (TrackBase & {
+      kind: 'basePairs'
+      refName: string
+      pairs: BasePairData[]
+      columnPairs?: BasePairData[]
+      show: 'arcs' | 'probabilities'
+    })
 
 // The base-pair data contract shared with the RNA arcs and dot plot plugins:
 // [i, j] or [i, j, probability], 0-based genome positions, i < j.
@@ -80,7 +98,8 @@ export function valuesTrack(
   for (let c = 0; c < Math.min(positions.length, perColumn.length); c++) {
     if (positions[c]! >= 0) values[positions[c]! - lo] = round(perColumn[c]!)
   }
-  return { ...track, kind: 'values', refName: reference.refName, start: lo <= hi ? lo : 0, values }
+  const columnValues = perColumn.slice(0, positions.length).map((x) => round(x) ?? 0)
+  return { ...track, kind: 'values', refName: reference.refName, start: lo <= hi ? lo : 0, values, columnValues }
 }
 
 export interface SegmentLabel {
@@ -129,7 +148,11 @@ export function basePairsTrack(
     data.push(probability === undefined ? [lo, hi] : [lo, hi, round(probability, 3)!])
   }
   data.sort((x, y) => x[0] - y[0] || x[1] - y[1])
-  return { ...track, kind: 'basePairs', refName: reference.refName, pairs: data }
+  const columnPairs: BasePairData[] = pairs.map(({ i, j, probability }) => {
+    const [a, b] = i < j ? [i, j] : [j, i]
+    return probability === undefined ? [a, b] : [a, b, round(probability, 3)!]
+  })
+  return { ...track, kind: 'basePairs', refName: reference.refName, pairs: data, columnPairs }
 }
 
 // One feature per structured region (the span of an outermost base pair),

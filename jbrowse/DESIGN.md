@@ -351,11 +351,10 @@ In order of value for the effort:
    gives approximately-maximum-likelihood trees for far more sequences.
    Built; see [Trees](#trees).
 6. **Genes, by way of msaview**: msaview displays an alignment and builds a
-   neighbour-joining tree from it, and `msa-parsers` reads Stockholm, so it
-   both consumes xrate's output format and supplies the `#=GF NH` tree a
-   grammar needs. Send a gene's homologs, aligned by one of the sources
-   above, to an xrate analysis and show the per-column results (rates, ω,
-   conservation) as msaview `columnTracks`.
+   neighbor-joining tree from it, so it both consumes xrate's own format and
+   supplies the `#=GF NH` tree a grammar needs. Built, in both directions;
+   see [The alignment itself, through
+   msaview](#the-alignment-itself-through-msaview).
 
 #### Whole-genome alignment tracks
 
@@ -439,6 +438,49 @@ reports itself unavailable when the artefact is absent and the analyses fall
 back to xrate's own tree; `scripts/copy-xrate.mjs` copies it only if it is
 there, and says what including it means. See `third_party/fasttree/README.md`
 and the root `LICENSE`.
+
+#### The alignment itself, through msaview
+
+Every analysis reads alignment columns and reports on the genome, through
+the reference row. That loses the columns the reference has a gap in: they
+have a result and no genome position. [react-msaview](https://github.com/GMOD/react-msaview) draws the alignment
+itself, so it is where those columns can be seen, and `msa/` goes both ways.
+
+**Results out.** `msa/columnTracks.ts` turns an `AnalysisResult` into
+react-msaview `columnTracks`, whose marks are the result tracks' own kinds:
+`values` becomes a `bar`, `features` a `features` track, and base pairs
+`link` arcs. The coordinates are alignment columns, 1-based and inclusive,
+which is what xrate worked in; so `valuesTrack` and `basePairsTrack` keep
+the per-column data beside the mapped data (`columnValues`, `columnPairs`),
+and a features track needs nothing new, since each feature already records
+the columns it was found in. A probability track is capped at the strongest
+`MOST_ARCS` arcs, and says so rather than quietly dropping the rest.
+
+`msa/msaView.ts` sends them, to a view that is open (`setColumnTracks`) or
+to a new one, through the `LaunchView-MsaView` extension point. Nothing
+about a column track says which alignment it is for, so sending to an open
+view first checks that it is showing the one the analysis ran on: the same
+number of columns, and at least one row name in common.
+`extensionPointCallbackCount` is how the button knows msaview is installed:
+nothing here imports it, and the members used are the ones its model
+documents for other plugins, read structurally, so the plugin compiles and
+the buttons stay hidden without it.
+
+One trap is worth recording, because getting it wrong is silent. A launch
+spec's `query` row sets `relativeTo`, which is what makes the ruler and
+tooltips read the reference row's numbering — and it is also the row of
+every column track that names none, so an unqualified track's column
+numbers would be read as residues of that row. A spec naming a `query`
+therefore writes `row: null` on each track, which is how a track opts back
+out to alignment columns. `rowCoordinates` does not help: it renumbers what
+the ruler and tooltips show, while layer positions stay residues of the row.
+
+**Alignment in.** An open MSA view is an alignment source: `rowSequences`
+is the rows it displays and `treeNewick` the tree it draws, which is the
+neighbor-joining tree it built itself when no tree file was given. So a
+gene's homologs, aligned and shown there, become an xrate analysis without
+a file passing through the disk. The reference row is read from
+`NAME/START-END` coordinates in a row name where there are any.
 
 #### biowasm and Aioli
 
@@ -1152,13 +1194,16 @@ deployments have; separate workers do not).
    worked out from the grammar: see [Windows](#windows).*
 6. **XDecoder**: the outputs above, training, validation on viral
    alignments. Done.
-7. **Alignment sources**: the extension point and MAF tracks through
-   mafviewer are done (see [Whole-genome alignment
-   tracks](#whole-genome-alignment-tracks)); then the protein aligner with
-   codons threaded back, then Nextclade's aligner and FastTree, then
-   VIRULIGN; msaview interoperation. Spliced CDSs for dN/dS are done (see
-   [Splicing a coding sequence](#splicing-a-coding-sequence)), and so is
-   FastTree (see [Trees](#trees)).
+7. **Alignment sources**. Done: the extension point and MAF tracks through
+   mafviewer (see [Whole-genome alignment
+   tracks](#whole-genome-alignment-tracks)), Nextclade's aligner, FastTree
+   (see [Trees](#trees)), spliced CDSs for dN/dS (see [Splicing a coding
+   sequence](#splicing-a-coding-sequence)) and msaview interoperation (see
+   [The alignment itself, through
+   msaview](#the-alignment-itself-through-msaview)). The codon-aware
+   aligner of (2) and (4) above is [frameup](https://github.com/ihh/frameup),
+   a separate project, and comes back here as an alignment source; VIRULIGN
+   is what frameup supersedes, so it is not built.
 8. **General training and selected regions**, and the two xrate extensions
    (`--constrain`, `--params`). Done.
 9. **JBrowse 5**: the plugins are on it. *Done: the menus are

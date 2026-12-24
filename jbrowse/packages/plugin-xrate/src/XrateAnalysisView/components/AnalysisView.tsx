@@ -35,6 +35,8 @@ import { type Analysis, type ParamSpec, defaultParams, runAnalysis } from '../..
 import { type CodingRegion, type CodingTranscript, parseRowName } from '../../core/annotations'
 import { codingRegions, codingTranscripts, featureTracks } from '../codingRegions'
 import { mafAlignment, mafTracks } from '../mafAlignment'
+import { columnTracks } from '../../msa/columnTracks'
+import { type MsaViewModel, canLaunchMsaView, launchMsaView, msaViewAlignment, msaViews, sendColumnTracks, viewLabel } from '../../msa/msaView'
 import type { AnalysisResult } from '../../core/results'
 import type { GenomeRegion } from '../../core/run'
 import { type ResultStore, IndexedDbStore, MemoryStore, cachedExecutor } from '../../core/cache'
@@ -489,6 +491,26 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
     model.setReference(coordinates ? { row, ...coordinates } : { row })
   }
 
+  // Open MSA views (react-msaview): the alignment they display, and the tree
+  // they draw, which is their own neighbor-joining one when no tree was given
+  const views = msaViews(session as never)
+  const [msaMenu, setMsaMenu] = useState<HTMLElement | undefined>(undefined)
+  const takeFromMsaView = (view: MsaViewModel) => {
+    setMsaMenu(undefined)
+    try {
+      const taken = msaViewAlignment(view)
+      model.setAlignment(toStockholm(taken))
+      chooseRow(taken.names[0]!)
+      setAlignNote(
+        taken.tree
+          ? `${taken.names.length} rows and the tree the view draws`
+          : `${taken.names.length} rows; the view draws no tree, so one is estimated`,
+      )
+    } catch (e: unknown) {
+      setAlignNote(e instanceof Error ? e.message : String(e))
+    }
+  }
+
   // Whole-genome alignment tracks of the session (jbrowse-plugin-mafviewer):
   // a region of one is already an alignment in the reference's coordinates, so
   // it needs no aligning, only fetching.
@@ -542,6 +564,18 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
           {maf.map((track) => (
             <MenuItem key={track.trackId} onClick={() => takeFromTrack(track.trackId)}>
               {track.name}
+            </MenuItem>
+          ))}
+        </Menu>
+        {views.length > 0 && (
+          <Button size="small" variant="outlined" onClick={(e) => setMsaMenu(e.currentTarget)}>
+            From an MSA view…
+          </Button>
+        )}
+        <Menu anchorEl={msaMenu} open={Boolean(msaMenu)} onClose={() => setMsaMenu(undefined)}>
+          {views.map((view, index) => (
+            <MenuItem key={view.id} onClick={() => takeFromMsaView(view)}>
+              {viewLabel(view, index)}
             </MenuItem>
           ))}
         </Menu>
@@ -639,6 +673,71 @@ const Inputs = observer(function Inputs({ model, analysis }: { model: Model; ana
   )
 })
 
+// Results on the alignment itself, through react-msaview: either onto a view
+// that is already open or onto a new one. The coordinates are the alignment's
+// own columns, so a column the reference has a gap in keeps its result, which
+// the genome tracks cannot show.
+const ShowOnAlignment = observer(function ShowOnAlignment({ model, result }: { model: Model; result: AnalysisResult }) {
+  const { pluginManager } = getEnv<{ pluginManager: PluginManager }>(model)
+  const session = getSession(model)
+  const open = msaViews(session as never)
+  const [menu, setMenu] = useState<HTMLElement | undefined>(undefined)
+  const [note, setNote] = useState('')
+  if (!open.length && !canLaunchMsaView(pluginManager as never)) return null
+
+  const show = (view?: MsaViewModel) => {
+    setMenu(undefined)
+    const { tracks, notices } = columnTracks(result)
+    if (!tracks.length) {
+      setNote('These results have nothing that can be drawn on the alignment')
+      return
+    }
+    // the alignment as it was run, which carries the tree the analysis used
+    const msa = result.files['alignment.stk'] ?? model.alignment
+    const parsed = parseAlignment(msa)
+    const run = async () => {
+      if (view) {
+        sendColumnTracks(view, tracks, parsed)
+        return `${tracks.length === 1 ? 'One track' : `${tracks.length} tracks`} on ${viewLabel(view, open.indexOf(view))}`
+      }
+      await launchMsaView(pluginManager as never, session, {
+        msa,
+        ...(parsed.tree ? { tree: parsed.tree } : {}),
+        ...(model.referenceRow ? { query: model.referenceRow } : {}),
+        tracks,
+        name: `${findAnalysis(model.analysisId).name} on the alignment`,
+      })
+      return `${tracks.length === 1 ? 'One track' : `${tracks.length} tracks`} on a new MSA view`
+    }
+    run()
+      .then((done) => setNote([done, ...notices].join('. ')))
+      .catch((e: unknown) => setNote(e instanceof Error ? e.message : String(e)))
+  }
+
+  return (
+    <>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <Button size="small" variant="outlined" onClick={(e) => (open.length ? setMenu(e.currentTarget) : show())}>
+          Show on the alignment…
+        </Button>
+        {note ? (
+          <Typography variant="body2" color="text.secondary">
+            {note}
+          </Typography>
+        ) : null}
+      </Box>
+      <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(undefined)}>
+        {open.map((view, index) => (
+          <MenuItem key={view.id} onClick={() => show(view)}>
+            {viewLabel(view, index)}
+          </MenuItem>
+        ))}
+        <MenuItem onClick={() => show()}>New MSA view</MenuItem>
+      </Menu>
+    </>
+  )
+})
+
 const Results = observer(function Results({ model }: { model: Model }) {
   const { result } = model
   return (
@@ -720,6 +819,7 @@ const Results = observer(function Results({ model }: { model: Model }) {
               </Box>
             </>
           ) : null}
+          <ShowOnAlignment model={model} result={result} />
           <Typography variant="subtitle2">Reproduce with the xrate program</Typography>
           <Box component="pre" sx={{ ...mono, m: 0, p: 1, bgcolor: 'action.hover', borderRadius: 1, overflow: 'auto' }}>
             {result.commands.map((c) => `# ${c.label}\n${c.command}`).join('\n')}
