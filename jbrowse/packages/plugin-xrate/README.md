@@ -200,6 +200,12 @@ Web Crypto API, which browsers offer only on HTTPS pages and on
 
 ## Testing
 
+`pnpm test` runs xrate's real WebAssembly build rather than a stub, so it needs
+two build products that are not in the repository: the wasm, from `make wasm`
+in the repository root, and the runner and client that `pnpm copy-xrate` puts
+beside it. The suite checks for them before it runs anything and names
+whichever is missing.
+
 ```sh
 pnpm test        # unit tests, and the adapter's work on real xrate runs (Node.js)
 pnpm test:e2e    # JBrowse Web in headless Chromium (needs Playwright)

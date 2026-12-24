@@ -10,6 +10,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // fail with the missing build step named, not 'Cannot find module'
+    globalSetup: ['test/preflight.ts'],
     include: ['test/**/*.test.ts'],
     testTimeout: 120_000,
   },
