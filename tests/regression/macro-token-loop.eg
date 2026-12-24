@@ -1,0 +1,16 @@
+;; An iteration over the token count of an alphabet that Scheme produces. The
+;; count is known only after the iterations have run, and nothing runs an
+;; iteration a second time, so this is an error rather than a count of zero.
+(&scheme '(alphabet (name DNA) (token (a c g t)) (complement (t g c a)) (wildcard *)))
+(&foreach-integer I (1 &TOKENS) (&warn iteration I))
+(grammar
+ (name macro-token-loop)
+ (transform (from (S)) (to (X S*)))
+ (transform (from (S*)) (to (S)) (prob .5))
+ (transform (from (S*)) (to ()) (prob .5))
+ (chain
+  (terminal (X))
+  (update-policy rev)
+  (&foreach-token TOK (initial (state (TOK)) (prob (&div 1 &TOKENS))))
+  (mutate (from (a)) (to (g)) (rate 1))
+  (mutate (from (g)) (to (a)) (rate 1))))

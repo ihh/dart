@@ -88,6 +88,14 @@ struct SExpr_macros : SExpr_visitor
   // data
   map<sstring,sstring,less<> > replace;  // substitutions (less<> lets atoms be looked up without converting them to sstring's)
   map<sstring,vector<sstring> > foreach;  // predefined "foreach" lists
+  // Macro names a pass after this one will expand, as for
+  // SExpr_list_operations. A loop cannot wait for that pass, since nothing runs
+  // a loop twice, so one of these in a loop's range or list is an error rather
+  // than a count of zero. Empty unless a pass really is coming. defer_reason is
+  // what the error adds by way of explanation: this layer knows that something
+  // comes later, and the caller knows what.
+  set<sstring> defer;
+  sstring defer_reason;
   // methods
   void visit (SExpr& sexpr);
   void visit_child (SExpr& sexpr, SExprIter& child_iter, list<SExprIter>& erase_list);
@@ -99,6 +107,13 @@ struct SExpr_macros : SExpr_visitor
 // SExpr list & logic operations
 struct SExpr_list_operations : SExpr_visitor
 {
+  // Macro names that a pass after this one will expand. An operation over one
+  // of these is left in the tree for that pass, rather than read now with the
+  // macro's name in place of a number, which would make it zero. Empty unless a
+  // pass really is coming, so that a macro nothing will expand again -- a tree
+  // macro in a run with no tree -- is read as before; see
+  // ECFG_builder::expand_macros.
+  set<sstring> defer;
   // methods
   void visit (SExpr& sexpr);
 };

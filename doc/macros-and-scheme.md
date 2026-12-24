@@ -55,14 +55,14 @@ macros or Scheme is parsed after expansion, and the two token macros are
 expanded in a pass of their own at that point, so a grammar whose alphabet is a
 Scheme value can still be written with them.
 
-What the late pass cannot do is feed anything that has already run. A
-`&define`, a `&foreach` or a function such as `&div` is evaluated before the
-tokens of a generated alphabet are known, so `(&div 1 &TOKENS)` divides by
-zero there; `macros.md` records this under
-[order of expansion](macros.md#order-of-expansion). The pass is a full
-expansion pass rather than one restricted to the two macros, so `&literal`
-contents are held back from it as well, and the form is dropped once no pass
-is left.
+A function over the token count waits for that pass rather than reading the
+macro's name as a number, so `(&div 1 &TOKENS)` gives the same value whichever
+kind of alphabet the file has, and a `&define` can carry one since it holds the
+text. An iteration cannot: it would have to run before the count is known, and
+nothing runs an iteration a second time, so it is an error that says so rather
+than a count of zero. The late pass is a full expansion pass rather than one
+restricted to the two macros, so `&literal` contents are held back from it as
+well, and the form is dropped once no pass is left.
 
 ## A surviving macro is reported
 

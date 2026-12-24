@@ -2,9 +2,8 @@
 ;; are expanded once the alphabet has been parsed, which for a generated one is
 ;; after the Scheme has run, so the four initial probabilities and the twelve
 ;; mutate rates below are written by macros that could not have known the
-;; tokens when the file was read. The probability is written out rather than
-;; computed as (&div 1 &TOKENS), since the functions run before the tokens of a
-;; generated alphabet are known.
+;; tokens when the file was read. The probability is computed from &TOKENS, so
+;; the run also depends on the functions waiting for the pass that knows it.
 (&scheme '(alphabet (name DNA) (token (a c g t)) (complement (t g c a)) (wildcard *)))
 
 (grammar
@@ -15,7 +14,7 @@
  (chain
   (terminal (X))
   (update-policy rev)
-  (&foreach-token TOK (initial (state (TOK)) (prob 0.25)))
+  (&foreach-token TOK (initial (state (TOK)) (prob (&div 1 &TOKENS))))
   (&foreach-token SRC
    (&foreach-token DST
     (&if (&eq SRC DST) () (mutate (from (SRC)) (to (DST)) (rate 0.1)))))))

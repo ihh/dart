@@ -138,6 +138,7 @@ macro-literal            | -g tests/regression/macro-literal.eg -noa tests/data/
 macro-misspelt           | -g tests/regression/macro-misspelt.eg -noa tests/data/tree.stk | 0 | '&foreach-tokens' begins with '&' but names no macro
 macro-from-scheme        | -g tests/regression/macro-from-scheme.eg -noa tests/data/tree.stk | 0 | still contains &TOKENS after macro expansion
 macro-tokens             | -g tests/regression/macro-tokens.eg -x $OUT/expanded.eg -noa tests/data/tree.stk
+macro-token-loop         | -g tests/regression/macro-token-loop.eg -noa tests/data/tree.stk | 1 | iteration &foreach-integer is over &TOKENS
 scheme-vector            | -g tests/regression/scheme-vector.eg -x $OUT/expanded.eg -noa tests/data/tree.stk
 scheme-boolean           | -g tests/regression/scheme-boolean.eg -noa tests/data/tree.stk | 1 | A Scheme boolean cannot be included in a grammar
 scheme-character         | -g tests/regression/scheme-character.eg -noa tests/data/tree.stk | 1 | A Scheme character cannot be included in a grammar

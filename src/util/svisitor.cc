@@ -294,6 +294,21 @@ void SExpr_literals::restore (SExpr& parent_sexpr, bool in_scheme)
     parent_sexpr.child.erase (*e);
 }
 
+// A loop whose range or list still names a macro that only a later pass expands
+// would run the wrong number of times -- zero, where the name is read as a
+// number -- and no pass runs it again. Say so instead.
+static void check_loop_bounds (const sstring& op, const SExpr& bounds,
+			       const set<sstring>& defer, const sstring& reason)
+{
+  if (defer.empty())
+    return;
+  for_const_contents (list<SExpr>, bounds.child, c)
+    if (c->is_atom() && defer.count (sstring (c->atom)))
+      THROWEXPR ("The iteration " << op << " is over " << sstring (c->atom)
+		 << ", which a later pass expands, and nothing runs an iteration twice."
+		 << (reason.size() ? sstring (" ") + reason : sstring()));
+}
+
 void SExpr_macros::visit (SExpr& parent_sexpr)
 {
   // process substitutions at top level
@@ -365,6 +380,7 @@ void SExpr_macros::visit_child (SExpr& parent_sexpr, SExprIter& child_iter, list
 	      SExpr_list_operations list_ops;
 	      preorder_visit (sexpr[2]);
 	      list_ops.postorder_visit (sexpr[2]);
+	      check_loop_bounds (op, sexpr[2], defer, defer_reason);
 	      // do the iteration
 	      const vector<sstring> foreach_list = sexpr[2].atoms_to_strings();
 	      expand_foreach (parent_sexpr, child_iter, 3, foreach_list, erase);
@@ -384,6 +400,7 @@ void SExpr_macros::visit_child (SExpr& parent_sexpr, SExprIter& child_iter, list
 		  preorder_visit (*great_grandchild);
 		  list_ops.postorder_visit (*great_grandchild);
 		}
+	      check_loop_bounds (op, sexpr[2], defer, defer_reason);
 	      // do the iteration
 	      vector<sstring> foreach_list;
 	      for (int i = sexpr[2][0].atom.to_int(); i <= sexpr[2][1].atom.to_int(); ++i)
@@ -451,6 +468,53 @@ void SExpr_macros::expand_foreach (SExpr& parent_sexpr, SExprIter& parent_pos, u
   erase.push_back (parent_pos);
 }
 
+// True if the subtree holds one of the macros a later pass will expand; see
+// SExpr_list_operations::defer.
+static bool holds_deferred_macro (const SExpr& sexpr, const set<sstring>& defer)
+{
+  if (sexpr.is_atom())
+    return defer.count (sstring (sexpr.atom)) > 0;
+  for_const_contents (list<SExpr>, sexpr.child, c)
+    if (holds_deferred_macro (*c, defer))
+      return true;
+  return false;
+}
+
+// The operations this visitor evaluates, so that the test above is applied to
+// those forms alone and not to every list in the grammar.
+static bool is_list_operation (const sstring& op)
+{
+  return op == SEXPR_CONCATENATE || op == SEXPR_SUM || op == SEXPR_MULTIPLY
+    || op == SEXPR_MODULUS || op == SEXPR_AND || op == SEXPR_OR
+    || op == SEXPR_INT || op == SEXPR_CHR || op == SEXPR_ORD || op == SEXPR_NOT
+    || op == SEXPR_DIVIDE || op == SEXPR_SUBTRACT || op == SEXPR_GREATER
+    || op == SEXPR_LESS || op == SEXPR_GEQ || op == SEXPR_LEQ
+    || op == SEXPR_EQUALS || op == SEXPR_NOT_EQUALS || op == SEXPR_CONDITIONAL;
+}
+
+// For the conditional only the condition counts: its branches are expanded in
+// the ordinary way whichever one is taken, so a macro in there is no reason to
+// wait. Every other operation reads all of its arguments.
+static bool defer_operation (const sstring& op, const SExpr& sexpr, const set<sstring>& defer)
+{
+  if (defer.empty())
+    return false;
+
+  list<SExpr>::const_iterator arg = sexpr.child.begin();
+  if (op == SEXPR_CONDITIONAL)
+    {
+      if (sexpr.child.size() < 2)
+	return false;
+      ++arg;
+      return holds_deferred_macro (*arg, defer);
+    }
+
+  for (++arg; arg != sexpr.child.end(); ++arg)
+    if (holds_deferred_macro (*arg, defer))
+      return true;
+  return false;
+}
+
 void SExpr_list_operations::visit (SExpr& parent_sexpr)
 {
   for_iterator (list<SExpr>::iterator, child_iter, parent_sexpr.child.begin(), parent_sexpr.child.end())
@@ -461,6 +525,11 @@ void SExpr_list_operations::visit (SExpr& parent_sexpr)
 	  sstring op (sexpr[0].atom);  // make a copy, not a reference, since we will be tampering with the expression
 	  CTAG(2,SEXPR_MACROS) << "Considering " << op << '\n';
 	  op = sexpr_macro_aliases.expand(op);
+	  if (is_list_operation (op) && defer_operation (op, sexpr, defer))
+	    {
+	      CTAG(2,SEXPR_MACROS) << "Leaving " << op << " for a later pass\n";
+	      continue;
+	    }
 	  // list operations
 	  if (op == SEXPR_CONCATENATE || op == SEXPR_SUM || op == SEXPR_MULTIPLY || op == SEXPR_MODULUS
 	      || op == SEXPR_AND || op == SEXPR_OR)

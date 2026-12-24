@@ -1556,9 +1556,25 @@ void ECFG_builder::expand_macros (SExpr& grammars_sexpr, const Alphabet* alph, c
   SExpr_scheme_bindings bound_before;
   bound_before.preorder_visit (grammars_sexpr);
 
+  // With no literal alphabet the token macros are expanded in a pass of their
+  // own, once the alphabet has been parsed, so an operation over one of them
+  // waits for that pass instead of reading its name as a number, and an
+  // iteration over one, which no pass would run again, is an error. Every other
+  // macro still in the tree is final, and is read here as it always was.
+  if (!alph)
+    {
+      macros.defer.insert (sstring (EG_TOKENS));
+      macros.defer.insert (sstring (EG_FOREACH_TOKEN));
+      macros.defer_reason << "The tokens of an alphabet that macros or Scheme produce are"
+	" known only once it has been parsed, which is after the iterations have run. Write"
+	" the alphabet out as a literal (alphabet ...) form, or write the count out, or use "
+			  << EG_FOREACH_TOKEN << ", which does run against a generated alphabet.";
+    }
+
   macros.preorder_visit (grammars_sexpr);
 
   SExpr_list_operations list_ops;
+  list_ops.defer = macros.defer;
   list_ops.postorder_visit (grammars_sexpr);
 
   if (!literals.empty())
