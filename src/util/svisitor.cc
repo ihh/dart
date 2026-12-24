@@ -346,7 +346,10 @@ void SExpr_list_operations::visit (SExpr& parent_sexpr)
 		{
 		  if (atoms.size() != 2)
 		    THROWEXPR ("Modulus needs exactly two arguments");
-		  sexpr.atom << (atoms[0].to_int() % atoms[1].to_int());
+		  const int divisor = atoms[1].to_int();
+		  if (divisor == 0)
+		    THROWEXPR ("Modulus by zero: (" << SEXPR_MODULUS << ' ' << atoms[0] << " 0)");
+		  sexpr.atom << (atoms[0].to_int() % divisor);
 		}
 	      else
 		THROWEXPR ("Should never get here");

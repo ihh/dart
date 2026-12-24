@@ -1,0 +1,4 @@
+;; The remainder truncates both arguments towards zero, as C does, so a
+;; negative dividend gives a negative remainder.
+(&warn mod 7 4 is (&mod 7 4) and -7 4 is (&mod -7 4))
+(&include tests/scheme/minimal.eg)

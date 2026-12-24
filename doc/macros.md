@@ -202,7 +202,7 @@ Functions are evaluated innermost first, so their arguments may be other functio
 | `(&mul A ...)` | the product of the arguments |
 | `(&sub A B)` | `A - B` |
 | `(&div A B)` | `A / B` |
-| `(&mod A B)` | the remainder of `A / B`, after truncating both to integers |
+| `(&mod A B)` | the remainder of `A / B`, after truncating both to integers; a zero `B` is an error |
 | `(&int A)` | `A` truncated towards zero |
 | `(&chr N)` | the character with ASCII code `N` |
 | `(&ord C)` | the ASCII code of the first character of `C` |
@@ -333,5 +333,4 @@ Finer-grained logging is available with `-log SEXPR_EXPAND`, which prints a line
 - An `&include` at the top level of an included file is not expanded, so the contents of the file it names are missing. Includes nested inside a list in the included file work (`SExpr_file_operations::visit`, `src/util/svisitor.cc:129`).
 - `&define` cannot redefine a name, and its effect on forms nested before it depends on traversal order (`src/util/svisitor.cc:174`, `:194`).
 - The bounds of `&foreach-integer` cannot be function calls (`src/util/svisitor.cc:219`).
-- `(&mod A 0)` crashes `xrate` with a floating-point exception (`src/util/svisitor.cc:342`).
 - Reusing a loop variable in a nested loop is not reported as an error, although the code intends to (`src/util/svisitor.cc:262`): the inner variable name is replaced by the outer value before the check.
